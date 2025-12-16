@@ -45,6 +45,17 @@ namespace NeonRecall.Utilities
         public static event System.Action OnLevelCompleted;
         public static event System.Action OnProgressSaved;
 
+        // Run Events (New)
+        public static event System.Action<Game.Run.RunStatus> OnRunStatusChanged;
+        public static event System.Action<Game.Run.RunPhase> OnRunPhaseChanged;
+        public static event System.Action<int> OnDepthChanged;
+        public static event System.Action<int> OnStreakChanged;
+        public static event System.Action<Game.Run.RunController> OnRunStarted;
+        public static event System.Action<Game.Run.RunController> OnRunCompleted;
+        public static event System.Action<Game.Run.RunController> OnRunFailed;
+        public static event System.Action<Game.Config.DifficultyProfile> OnDifficultyProfileLocked;
+        public static event System.Action<Game.Config.LevelConfig> OnLevelConfigCompleted;
+
         // Audio Events
         public static event System.Action OnAudioPlayed;
         public static event System.Action OnMusicChanged;
@@ -84,6 +95,17 @@ namespace NeonRecall.Utilities
         public static void PublishWorldUnlocked(Progression.WorldData world) => OnWorldUnlocked?.Invoke(world);
         public static void PublishLevelCompleted() => OnLevelCompleted?.Invoke();
         public static void PublishProgressSaved() => OnProgressSaved?.Invoke();
+
+        // Run Event Publishers (New)
+        public static void PublishRunStatusChanged(Game.Run.RunStatus status) => OnRunStatusChanged?.Invoke(status);
+        public static void PublishRunPhaseChanged(Game.Run.RunPhase phase) => OnRunPhaseChanged?.Invoke(phase);
+        public static void PublishDepthChanged(int depth) => OnDepthChanged?.Invoke(depth);
+        public static void PublishStreakChanged(int streak) => OnStreakChanged?.Invoke(streak);
+        public static void PublishRunStarted(Game.Run.RunController run) => OnRunStarted?.Invoke(run);
+        public static void PublishRunCompleted(Game.Run.RunController run) => OnRunCompleted?.Invoke(run);
+        public static void PublishRunFailed(Game.Run.RunController run) => OnRunFailed?.Invoke(run);
+        public static void PublishDifficultyProfileLocked(Game.Config.DifficultyProfile profile) => OnDifficultyProfileLocked?.Invoke(profile);
+        public static void PublishLevelConfigCompleted(Game.Config.LevelConfig level) => OnLevelConfigCompleted?.Invoke(level);
 
         public static void PublishAudioPlayed() => OnAudioPlayed?.Invoke();
         public static void PublishMusicChanged() => OnMusicChanged?.Invoke();

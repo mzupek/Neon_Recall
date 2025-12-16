@@ -2,6 +2,7 @@ using NeonRecall.Game.Board;
 using NeonRecall.Game.Input;
 using NeonRecall.Game.Pattern;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NeonRecall.Game.Core
 {
@@ -36,9 +37,36 @@ namespace NeonRecall.Game.Core
         {
             Debug.Log("[GameStarter] Start button pressed. Spawning board and starting first round.");
 
-            // Hide the Start button
+            // Hide the Start button - find it if not assigned
+            if (startButton == null)
+            {
+                // Try to find button by searching for common names
+                Button[] allButtons = FindObjectsOfType<Button>();
+                foreach (Button btn in allButtons)
+                {
+                    string btnName = btn.name.ToLower();
+                    if (btnName.Contains("start") || 
+                        btnName.Contains("easy") || 
+                        btnName.Contains("play") ||
+                        (btnName.Contains("button") && btn.gameObject.activeSelf))
+                    {
+                        startButton = btn.gameObject;
+                        Debug.Log($"[GameStarter] Auto-found start button: {btn.name}");
+                        break;
+                    }
+                }
+            }
+
+            // Hide the button
             if (startButton != null)
+            {
                 startButton.SetActive(false);
+                Debug.Log($"[GameStarter] Start button hidden: {startButton.name}");
+            }
+            else
+            {
+                Debug.LogWarning("[GameStarter] Could not find start button to hide!");
+            }
 
             // Disable input during board spawn and pattern playback
             if (inputManager != null)

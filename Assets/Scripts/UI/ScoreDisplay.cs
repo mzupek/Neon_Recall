@@ -37,7 +37,7 @@ namespace NeonRecall.UI
 
         private void Start()
         {
-            UpdateScore(_scoringSystem != null ? _scoringSystem.CurrentScore : 0);
+            UpdateScore(_scoringSystem != null ? _scoringSystem.CurrentScoreInt : 0);
             UpdateCombo(0);
         }
 

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64f1891c7ff494c0d8f86b5215fd89e6, type: 3}
+  m_Name: ScoringConfig_Default
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Config.ScoringConfig
+  baseScorePerPattern: 100
+  depthScoreMultiplier: 10
+  streakTiers: 050000000a0000001400000032000000
+  streakMultipliers:
+  - 1.2
+  - 1.5
+  - 2
+  - 3
+  maxStreakMultiplier: 3
+  difficultyMultiplierEasy: 0.8
+  difficultyMultiplierNormal: 1
+  difficultyMultiplierHard: 1.5

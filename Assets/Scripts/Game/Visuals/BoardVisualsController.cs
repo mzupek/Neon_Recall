@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using NeonRecall.Game.Audio;
 using NeonRecall.Game.Tiles;
 using UnityEngine;
 
@@ -14,11 +15,26 @@ namespace NeonRecall.Game.Visuals
         [Header("Transition Settings")]
         [SerializeField] private float fadeDuration = 0.12f; // Smooth fade duration for dim/restore
 
+        [Header("Path Visualization")]
+        [SerializeField] private PathTimingConfig _pathTimingConfig = new PathTimingConfig();
+
         private List<TileController> _allTiles = new List<TileController>();
         private Dictionary<TileController, Color> _originalColors = new Dictionary<TileController, Color>();
         private Dictionary<TileController, float> _originalBrightness = new Dictionary<TileController, float>();
         private Dictionary<TileController, Color> _currentSpriteColors = new Dictionary<TileController, Color>();
         private Dictionary<TileController, float> _currentIntensities = new Dictionary<TileController, float>();
+        private Dictionary<TileController, Vector3> _originalScales = new Dictionary<TileController, Vector3>();
+
+        // Path visualization fields
+        // NOTE: Path visualizer uses single LineRenderer instance for v1.
+        // Designed to expand to multiple concurrent connections later (e.g., path memory,
+        // stacked glow effects) without requiring refactor. Current implementation keeps
+        // max active connections = 1 for simplicity and performance.
+        private bool _pathVisualizerEnabled = true; // Runtime-controlled, NOT serialized
+        private LineRenderer _activeConnectionLine; // v1: single instance (designed to expand later)
+        private GameObject _connectionLineContainer;
+        private Material _neonLineMaterial;
+        private Coroutine _activeConnectionCoroutine;
 
         /// <summary>
         /// Initializes the controller with the tile list.
@@ -29,13 +45,16 @@ namespace NeonRecall.Game.Visuals
             _allTiles = new List<TileController>(tiles);
             _originalColors.Clear();
             _originalBrightness.Clear();
+            _originalScales.Clear();
 
-            // Store original colors and brightness for each tile
+            // Store original colors, brightness, and scale for each tile
             foreach (var tile in _allTiles)
             {
                 if (tile != null && tile.SpriteRenderer != null)
                 {
                     _originalColors[tile] = tile.SpriteRenderer.color;
+                    // Store the scale at initialization (after board spawn scaling)
+                    _originalScales[tile] = tile.SpriteRenderer.transform.localScale;
                 }
                 if (tile != null && tile.Light2D != null)
                 {
@@ -43,7 +62,102 @@ namespace NeonRecall.Game.Visuals
                 }
             }
 
+            // Initialize path visualization system
+            InitializePathVisualization();
+
             Debug.Log($"[BoardVisualsController] Initialized with {_allTiles.Count} tiles.");
+        }
+
+        /// <summary>
+        /// Initializes the path visualization system (LineRenderer, material, container).
+        /// </summary>
+        private void InitializePathVisualization()
+        {
+            // Create container for connection lines
+            _connectionLineContainer = new GameObject("PathConnectionLines");
+            _connectionLineContainer.transform.SetParent(transform);
+            _connectionLineContainer.transform.localPosition = Vector3.zero;
+
+            // Create neon line material
+            CreateNeonLineMaterial();
+
+            // Create LineRenderer GameObject (disabled initially)
+            GameObject lineRendererObj = new GameObject("ActiveConnectionLine");
+            lineRendererObj.transform.SetParent(_connectionLineContainer.transform);
+            lineRendererObj.transform.localPosition = Vector3.zero;
+
+            _activeConnectionLine = lineRendererObj.AddComponent<LineRenderer>();
+            _activeConnectionLine.enabled = false;
+            _activeConnectionLine.useWorldSpace = true;
+            _activeConnectionLine.positionCount = 2;
+            _activeConnectionLine.startWidth = _pathTimingConfig.connectionLineWidth;
+            _activeConnectionLine.endWidth = _pathTimingConfig.connectionLineWidth;
+            _activeConnectionLine.material = _neonLineMaterial;
+            _activeConnectionLine.sortingOrder = 10; // Above tiles, below UI
+            
+            // Ensure LineRenderer is visible - set sorting layer if available
+            if (_activeConnectionLine.sortingLayerID == 0)
+            {
+                // Try to set to a visible sorting layer
+                _activeConnectionLine.sortingLayerName = "Default";
+            }
+            
+            // Set z-position to ensure it's visible (tiles are at z=0, so line should be slightly in front)
+            lineRendererObj.transform.position = new Vector3(0, 0, -0.1f);
+            
+            Debug.Log($"[BoardVisualsController] LineRenderer initialized: width={_pathTimingConfig.connectionLineWidth}, sortingOrder={_activeConnectionLine.sortingOrder}, material={(_neonLineMaterial != null ? _neonLineMaterial.name : "NULL")}");
+
+            Debug.Log("[BoardVisualsController] Path visualization system initialized.");
+        }
+
+        /// <summary>
+        /// Creates or loads neon material for LineRenderer.
+        /// </summary>
+        private void CreateNeonLineMaterial()
+        {
+            // Try to find a suitable shader for neon/emissive lines
+            // Priority: URP 2D shaders, then standard Unity shaders
+            Shader shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default");
+            if (shader == null)
+            {
+                shader = Shader.Find("Sprites/Default");
+            }
+            if (shader == null)
+            {
+                shader = Shader.Find("Unlit/Color");
+            }
+            if (shader == null)
+            {
+                shader = Shader.Find("Legacy Shaders/Particles/Additive");
+            }
+
+            if (shader != null)
+            {
+                _neonLineMaterial = new Material(shader);
+                // Set bright neon cyan color matching tile highlight
+                Color neonColor = new Color(0f, 1f, 1f, 1f); // Cyan/neon blue - fully opaque
+                _neonLineMaterial.color = neonColor;
+                
+                // Try to enable emission if the shader supports it
+                if (_neonLineMaterial.HasProperty("_EmissionColor"))
+                {
+                    _neonLineMaterial.SetColor("_EmissionColor", neonColor * 3f); // Brighter emission
+                    _neonLineMaterial.EnableKeyword("_EMISSION");
+                }
+                
+                // Set main color/texture properties if available
+                if (_neonLineMaterial.HasProperty("_MainTex"))
+                {
+                    // Ensure main texture is white (if using texture-based shader)
+                    _neonLineMaterial.SetColor("_Color", neonColor);
+                }
+                
+                Debug.Log($"[BoardVisualsController] Neon line material created with shader: {shader.name}, color: {neonColor}");
+            }
+            else
+            {
+                Debug.LogError("[BoardVisualsController] Could not find suitable shader for neon line material! Line will not be visible.");
+            }
         }
 
         /// <summary>
@@ -198,6 +312,39 @@ namespace NeonRecall.Game.Visuals
         }
 
         /// <summary>
+        /// Instantly restores all tiles to their original brightness and color (no fade).
+        /// Used to ensure no visual artifacts remain after pattern playback.
+        /// Also stops all pulse animations - but does NOT modify tile scales (they stay as spawned).
+        /// </summary>
+        public void RestoreAllTilesInstant()
+        {
+            Debug.Log("[BoardVisualsController] Instantly restoring all tiles to original state and stopping all effects.");
+
+            foreach (var tile in _allTiles)
+            {
+                if (tile == null) continue;
+
+                // Stop all pulse animations and effects (this will reset light intensity, but NOT scale)
+                tile.StopEffects();
+
+                // Restore sprite color
+                if (tile.SpriteRenderer != null && _originalColors.ContainsKey(tile))
+                {
+                    tile.SpriteRenderer.color = _originalColors[tile];
+                }
+
+                // Restore light intensity
+                if (tile.Light2D != null && _originalBrightness.ContainsKey(tile))
+                {
+                    tile.Light2D.intensity = _originalBrightness[tile];
+                }
+
+                // DO NOT modify tile scales - they should remain as spawned
+                // TilePulse.StopPulse() will handle resetting its own scale if needed
+            }
+        }
+
+        /// <summary>
         /// Flashes all tiles green briefly to indicate success.
         /// </summary>
         public IEnumerator FlashSuccess()
@@ -317,6 +464,203 @@ namespace NeonRecall.Game.Visuals
 
             yield return null;
         }
+
+        #region Path Visualization
+
+        /// <summary>
+        /// Sets whether the path visualizer is enabled at runtime.
+        /// Can be controlled by difficulty profiles, power-ups, or tutorial systems.
+        /// </summary>
+        public void SetPathVisualizerEnabled(bool enabled)
+        {
+            _pathVisualizerEnabled = enabled;
+            Debug.Log($"[BoardVisualsController] Path visualizer {(enabled ? "enabled" : "disabled")}.");
+        }
+
+        /// <summary>
+        /// Returns true if path visualizer should be shown for the given pattern length.
+        /// Checks both enable flag and minimum pattern length threshold.
+        /// </summary>
+        public bool ShouldShowPathVisualizer(int patternLength)
+        {
+            return _pathVisualizerEnabled && patternLength >= _pathTimingConfig.minPatternLengthForPath;
+        }
+
+        /// <summary>
+        /// Gets the path timing configuration for external systems (e.g., SequencePlayer).
+        /// </summary>
+        public PathTimingConfig GetPathTimingConfig()
+        {
+            return _pathTimingConfig;
+        }
+
+        /// <summary>
+        /// Draws a neon connection line from one tile to another.
+        /// Animates the line drawing and handles cleanup automatically.
+        /// </summary>
+        public void DrawNeonConnection(TileController from, TileController to)
+        {
+            if (from == null || to == null)
+            {
+                Debug.LogWarning("[BoardVisualsController] Cannot draw connection - null tile reference.");
+                return;
+            }
+
+            if (_activeConnectionLine == null)
+            {
+                Debug.LogWarning("[BoardVisualsController] Cannot draw connection - LineRenderer not initialized.");
+                return;
+            }
+
+            // Stop any active connection animation (edge case protection)
+            if (_activeConnectionCoroutine != null)
+            {
+                StopCoroutine(_activeConnectionCoroutine);
+                _activeConnectionCoroutine = null;
+            }
+
+            Debug.Log($"[PathVisualizer] Drawing connection from tile {from.TileIndex} → {to.TileIndex}");
+
+            // Play path visualizer sound effect
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayFX(); // Plays FX clip (path visualizer sound) for connection lines
+                Debug.Log("[PathVisualizer] Playing path visualizer sound effect");
+            }
+            else
+            {
+                Debug.LogWarning("[PathVisualizer] AudioManager.Instance is null - cannot play path visualizer sound");
+            }
+
+            // Start animation coroutine
+            _activeConnectionCoroutine = StartCoroutine(AnimateConnectionLine(_activeConnectionLine, from, to));
+        }
+
+        /// <summary>
+        /// Clears all active path connection lines with fade-out animation.
+        /// </summary>
+        public void ClearNeonConnections()
+        {
+            if (_activeConnectionLine == null || !_activeConnectionLine.enabled)
+            {
+                return;
+            }
+
+            Debug.Log("[PathVisualizer] Clearing path visuals");
+
+            // Stop any active animation
+            if (_activeConnectionCoroutine != null)
+            {
+                StopCoroutine(_activeConnectionCoroutine);
+                _activeConnectionCoroutine = null;
+            }
+
+            // Only start fade-out coroutine if GameObject is active
+            // If inactive (e.g., during OnDisable), just disable the line directly
+            if (gameObject.activeInHierarchy)
+            {
+                _activeConnectionCoroutine = StartCoroutine(FadeOutConnectionLine(_activeConnectionLine));
+            }
+            else
+            {
+                // GameObject is inactive - just disable the line directly
+                if (_activeConnectionLine != null)
+                {
+                    _activeConnectionLine.enabled = false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Animates the connection line from start tile to end tile.
+        /// </summary>
+        private IEnumerator AnimateConnectionLine(LineRenderer line, TileController from, TileController to)
+        {
+            if (line == null || from == null || to == null)
+            {
+                Debug.LogWarning("[PathVisualizer] Cannot animate connection - null reference");
+                yield break;
+            }
+
+            // Enable the line renderer
+            line.enabled = true;
+
+            // Set start position (ensure z-depth is slightly in front of tiles)
+            Vector3 startPos = from.transform.position;
+            Vector3 endPos = to.transform.position;
+            startPos.z = -0.1f; // Ensure line is in front of tiles
+            endPos.z = -0.1f;
+
+            // Set initial positions
+            line.SetPosition(0, startPos);
+            line.SetPosition(1, startPos);
+            
+            Debug.Log($"[PathVisualizer] Drawing line from {startPos} to {endPos}, line enabled={line.enabled}, width={line.startWidth}, material={line.material?.name ?? "NULL"}");
+
+            // Animate line from start to end
+            float elapsed = 0f;
+            float duration = _pathTimingConfig.pathAnimationDuration;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+
+                // Interpolate end position from start to target
+                Vector3 currentEndPos = Vector3.Lerp(startPos, endPos, t);
+                line.SetPosition(1, currentEndPos);
+
+                yield return null;
+            }
+
+            // Ensure final position
+            line.SetPosition(1, endPos);
+
+            // Line is now fully drawn, will fade out when ClearNeonConnections() is called
+            _activeConnectionCoroutine = null;
+        }
+
+        /// <summary>
+        /// Fades out the connection line before disabling it.
+        /// </summary>
+        private IEnumerator FadeOutConnectionLine(LineRenderer line)
+        {
+            if (line == null || !line.enabled)
+                yield break;
+
+            float elapsed = 0f;
+            float duration = _pathTimingConfig.pathFadeDuration;
+            Color startColor = line.material.color;
+            Color endColor = new Color(startColor.r, startColor.g, startColor.b, 0f);
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+
+                // Fade alpha
+                Color currentColor = Color.Lerp(startColor, endColor, t);
+                line.material.color = currentColor;
+
+                yield return null;
+            }
+
+            // Disable and reset
+            line.enabled = false;
+            line.material.color = startColor; // Reset color for next use
+            _activeConnectionCoroutine = null;
+        }
+
+        /// <summary>
+        /// Defensive cleanup on disable/interruption.
+        /// Prevents orphaned path visuals if playback coroutine is interrupted.
+        /// </summary>
+        private void OnDisable()
+        {
+            ClearNeonConnections();
+        }
+
+        #endregion
     }
 }
 

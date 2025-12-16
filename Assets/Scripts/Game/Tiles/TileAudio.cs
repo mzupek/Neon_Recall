@@ -6,15 +6,19 @@ namespace NeonRecall.Game.Tiles
 {
     /// <summary>
     /// Handles musical pitch generation and playback for tiles.
-    /// Generates pitches programmatically and maps tile indices to musical notes.
+    /// Uses pulse audio clip (e.g., Soft_xylophone_ping_with_gentle_attack_and_rounded_variation3)
+    /// with pitch mapping for touch input feedback.
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public class TileAudio : MonoBehaviour
     {
         [Header("Audio Settings")]
         [SerializeField] private AudioSource audioSource;
+        [Tooltip("Pulse audio clip for touch input feedback (e.g., Soft_xylophone_ping_with_gentle_attack_and_rounded_variation3). Auto-assigned from PatternAudioController if not set.")]
+        [SerializeField] private AudioClip _duneToneClip;
         [SerializeField] private float baseVolume = 0.5f;
-        [SerializeField] private float noteDuration = 0.15f;
+        [Tooltip("Maximum duration to play the note (0 = play full clip length). Set to 0 to let the clip play naturally.")]
+        [SerializeField] private float noteDuration = 0f; // 0 = play full clip length
 
         // Musical note frequencies (C3 to F6 range)
         // C3 = 130.81 Hz, F6 = 1396.91 Hz
@@ -39,6 +43,39 @@ namespace NeonRecall.Game.Tiles
                 audioSource.loop = false;
                 audioSource.spatialBlend = 0f; // 2D audio
                 audioSource.volume = baseVolume;
+                
+                // CRITICAL: Stop any audio that might be playing (defensive cleanup)
+                if (audioSource.isPlaying)
+                {
+                    audioSource.Stop();
+                    Debug.LogWarning($"[TileAudio] Stopped audio that was playing during Awake for tile {_tileIndex}!");
+                }
+            }
+        }
+
+        private void Start()
+        {
+            // Try to auto-assign pulse clip from PatternAudioController if not assigned
+            // Do this in Start() instead of Awake() to ensure PatternAudioController is initialized
+            if (_duneToneClip == null)
+            {
+                PatternAudioController patternAudio = FindObjectOfType<PatternAudioController>();
+                if (patternAudio != null)
+                {
+                    _duneToneClip = patternAudio.GetPulseClip();
+                    if (_duneToneClip != null)
+                    {
+                        Debug.Log($"[TileAudio] Auto-assigned pulse clip from PatternAudioController for tile {_tileIndex}");
+                    }
+                    else
+                    {
+                        Debug.LogWarning($"[TileAudio] PatternAudioController found but pulse clip is null. Assign Soft_xylophone_ping_with_gentle_attack_and_rounded_variation3 (or your pulse clip) to PatternAudioController.");
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning($"[TileAudio] PatternAudioController not found. Assign Soft_xylophone_ping_with_gentle_attack_and_rounded_variation3 (or your pulse clip) directly to TileAudio or create PatternAudioController GameObject.");
+                }
             }
         }
 
@@ -57,6 +94,7 @@ namespace NeonRecall.Game.Tiles
 
         /// <summary>
         /// Plays the assigned musical note using coroutine-based playback.
+        /// Allows the audio clip to play its full natural length without cutting it off.
         /// </summary>
         public void PlayNote()
         {
@@ -66,12 +104,18 @@ namespace NeonRecall.Game.Tiles
                 return;
             }
 
-            Debug.Log($"[TileAudio] Playing tile {_tileIndex} with pitch {_assignedFrequency:F2} Hz");
-
-            // Stop any existing playback
+            // Stop any existing playback on THIS tile only (allow other tiles to play simultaneously)
+            // But only stop if we're starting a new note (don't interrupt if already playing the same note)
             if (_playNoteCoroutine != null)
             {
                 StopCoroutine(_playNoteCoroutine);
+                _playNoteCoroutine = null;
+            }
+            
+            // Stop audio on this tile's AudioSource (but don't stop other tiles)
+            if (audioSource.isPlaying)
+            {
+                audioSource.Stop();
             }
 
             // Start the coroutine
@@ -80,32 +124,137 @@ namespace NeonRecall.Game.Tiles
 
         /// <summary>
         /// Coroutine that plays the note for the specified duration.
+        /// Uses pulse audio clip with pitch mapping if available, otherwise falls back to procedural generation.
         /// </summary>
         private IEnumerator PlayNoteCoroutine()
         {
-            // Ensure we have an audio clip
-            if (audioSource.clip == null)
+            // Use pulse clip if assigned, otherwise generate procedural tone
+            if (_duneToneClip != null)
             {
-                Debug.Log($"[TileAudio] No AudioClip assigned — generating procedural tone.");
-                GenerateProceduralClip();
-            }
-
-            // Play the audio
-            if (audioSource.clip != null)
-            {
+                // Calculate musical pitch based on tile index (same as PatternAudioController)
+                float musicalPitch = CalculatePitchFromTileIndex(_tileIndex);
+                
+                // Apply base pitch multiplier from PatternAudioController if available
+                float basePitch = 0.75f; // Default base pitch (lowered for deeper tones)
+                PatternAudioController patternAudio = FindObjectOfType<PatternAudioController>();
+                if (patternAudio != null)
+                {
+                    // Use reflection or add a public getter - for now use default
+                    // We'll add a public getter method to PatternAudioController
+                    basePitch = patternAudio.GetBasePitch();
+                }
+                
+                // Final pitch = basePitch * musicalPitch (matching PatternAudioController formula)
+                float finalPitch = basePitch * musicalPitch;
+                
+                // Stop any currently playing audio
+                if (audioSource.isPlaying)
+                {
+                    audioSource.Stop();
+                }
+                
+                // Set pitch and play directly (PlayOneShot doesn't respect pitch)
+                audioSource.pitch = Mathf.Clamp(finalPitch, 0.5f, 3.0f);
+                audioSource.clip = _duneToneClip;
+                audioSource.volume = baseVolume;
+                
+                // Small delay to ensure AudioSource is ready
+                yield return null;
+                
                 audioSource.Play();
+                
+                Debug.Log($"[TileAudio] Playing pulse clip for tile {_tileIndex} at pitch {finalPitch:F3}x (musical: {musicalPitch:F3}x, base: {basePitch:F3}x), clip length={_duneToneClip.length:F3}s");
+                
+                // Calculate actual clip duration accounting for pitch
+                // Higher pitch = shorter duration, lower pitch = longer duration
+                float clipDuration = _duneToneClip.length / finalPitch;
+                
+                // If noteDuration is set (> 0), use it; otherwise play full clip length
+                float playDuration = noteDuration > 0f ? Mathf.Min(noteDuration, clipDuration) : clipDuration;
+                
+                Debug.Log($"[TileAudio] Waiting {playDuration:F3}s for clip to finish (pitch-adjusted duration)");
+                
+                // Wait for the audio to finish playing naturally
+                // Use WaitWhile to wait until audio stops (more reliable than WaitForSeconds)
+                float startTime = Time.time;
+                while (audioSource != null && audioSource.isPlaying && (Time.time - startTime) < playDuration + 0.1f) // Small buffer
+                {
+                    yield return null; // Wait one frame
+                }
+                
+                // Audio should have finished naturally by now
+                Debug.Log($"[TileAudio] Audio playback complete for tile {_tileIndex} (played for {Time.time - startTime:F3}s)");
             }
-
-            // Wait for note duration
-            yield return new WaitForSeconds(noteDuration);
-
-            // Stop after duration (do NOT use looping)
-            if (audioSource != null && audioSource.isPlaying)
+            else if (audioSource.clip == null)
             {
-                audioSource.Stop();
+                Debug.Log($"[TileAudio] No pulse clip assigned — generating procedural tone for tile {_tileIndex}.");
+                GenerateProceduralClip();
+                
+                if (audioSource.clip != null)
+                {
+                    audioSource.Play();
+                    // For procedural clips, use noteDuration or clip length
+                    float playDuration = noteDuration > 0f ? noteDuration : audioSource.clip.length;
+                    yield return new WaitForSeconds(playDuration);
+                    if (audioSource != null && audioSource.isPlaying)
+                    {
+                        audioSource.Stop();
+                    }
+                }
+            }
+            else
+            {
+                // Use existing clip (procedural)
+                Debug.Log($"[TileAudio] Playing procedural tone for tile {_tileIndex} with pitch {_assignedFrequency:F2} Hz");
+                audioSource.Play();
+                float playDuration = noteDuration > 0f ? noteDuration : audioSource.clip.length;
+                yield return new WaitForSeconds(playDuration);
+                if (audioSource != null && audioSource.isPlaying)
+                {
+                    audioSource.Stop();
+                }
             }
 
             _playNoteCoroutine = null;
+        }
+
+        /// <summary>
+        /// Calculates pitch for tile index using pentatonic scale (matching PatternAudioController).
+        /// Gets pitch calculation parameters from PatternAudioController if available.
+        /// </summary>
+        private float CalculatePitchFromTileIndex(int tileIndex)
+        {
+            // Try to get pitch from PatternAudioController to ensure consistency
+            PatternAudioController patternAudio = FindObjectOfType<PatternAudioController>();
+            if (patternAudio != null)
+            {
+                return patternAudio.CalculateMusicalPitch(tileIndex);
+            }
+            
+            // Fallback: use same calculation as PatternAudioController with default values
+            // Pentatonic scale: C, D, E, G, A (semitone offsets: 0, 2, 4, 7, 9)
+            int[] pentatonicSemitones = { 0, 2, 4, 7, 9 };
+            const int pentatonicNotes = 5;
+            const int maxOctaves = 4; // Match PatternAudioController default
+            const int startingOctaveOffset = -1; // Match PatternAudioController default
+            
+            // Determine which pentatonic note (0-4: C, D, E, G, A)
+            int pentatonicNote = tileIndex % pentatonicNotes;
+            
+            // Calculate octave (every 5 tiles = one octave, clamped to max octaves)
+            int octave = Mathf.Min(tileIndex / pentatonicNotes, maxOctaves - 1);
+            
+            // Apply starting octave offset
+            int totalOctave = octave + startingOctaveOffset;
+            
+            // Get semitone offset for this pentatonic note
+            int semitoneOffset = pentatonicSemitones[pentatonicNote];
+            
+            // Total semitones = octave offset + pentatonic note offset
+            int totalSemitones = (totalOctave * 12) + semitoneOffset;
+            
+            // Calculate pitch multiplier: 2^(semitones/12)
+            return Mathf.Pow(2f, totalSemitones / 12f);
         }
 
         /// <summary>

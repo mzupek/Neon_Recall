@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using NeonRecall.Game.Audio;
 using NeonRecall.Game.Systems;
 using NeonRecall.Game.Tiles;
 using NeonRecall.Game.Visuals;
@@ -15,15 +16,30 @@ namespace NeonRecall.Game.Pattern
     {
         [SerializeField] private BeatSynchronizer _beatSynchronizer;
         [SerializeField] private BoardVisualsController _visualsController;
+        [SerializeField] private PatternAudioController _patternAudioController;
         [SerializeField] private TileHighlight _highlightPrefab;
         [SerializeField] private float _playbackSpeed = 1f;
         [SerializeField] private float pulseDuration = 0.45f;
         [SerializeField] private float pauseBetweenSteps = 0.25f;
         [SerializeField] private float pulsePauseDuration = 0.15f;
 
+        /// <summary>
+        /// Gets the effective BPM of pattern playback based on pulse duration and pauses.
+        /// BPM = 60 / (pulseDuration + pauseBetweenSteps)
+        /// </summary>
+        public float GetEffectiveBPM()
+        {
+            float timePerBeat = pulseDuration + pauseBetweenSteps;
+            if (timePerBeat <= 0f) return 120f; // Fallback to 120 BPM
+            
+            float bpm = 60f / timePerBeat;
+            return bpm;
+        }
+
         private bool _isPlaying = false;
         private List<TileController> _tiles;
         private TileHighlight _highlightInstance;
+        private TileController _previousTile = null; // Track previous tile for path visualization
 
         public bool IsPlaying => _isPlaying;
         public float PlaybackSpeed => _playbackSpeed;
@@ -37,6 +53,19 @@ namespace NeonRecall.Game.Pattern
 
             if (_visualsController == null)
                 _visualsController = FindObjectOfType<BoardVisualsController>();
+
+            if (_patternAudioController == null)
+            {
+                _patternAudioController = FindObjectOfType<PatternAudioController>();
+                if (_patternAudioController == null)
+                {
+                    Debug.LogWarning("[SequencePlayer] PatternAudioController not found! Pattern audio will not play. Create a GameObject with PatternAudioController component.");
+                }
+                else
+                {
+                    Debug.Log("[SequencePlayer] Found PatternAudioController via auto-search.");
+                }
+            }
 
             // Instantiate highlight if prefab is assigned
             if (_highlightPrefab != null && _highlightInstance == null)
@@ -71,6 +100,7 @@ namespace NeonRecall.Game.Pattern
         private IEnumerator PlaySequenceCoroutine(List<int> tileIndices, List<TileController> allTiles)
         {
             _isPlaying = true;
+            _previousTile = null; // Reset for new playback
 
             int stepIndex = 0;
             foreach (int tileIndex in tileIndices)
@@ -92,20 +122,45 @@ namespace NeonRecall.Game.Pattern
                     // Show highlight on active tile (optional)
                     if (_highlightInstance != null)
                     {
+                        // Ensure highlight GameObject is active (needed for coroutines)
+                        if (!_highlightInstance.gameObject.activeSelf)
+                        {
+                            _highlightInstance.gameObject.SetActive(true);
+                        }
                         _highlightInstance.SetTarget(tile.transform);
                         _highlightInstance.Show();
                         Debug.Log($"[SequencePlayer] Highlighting tile {tileIndex}");
                     }
 
+                    // Draw path connection if conditions are met
+                    if (_visualsController != null && 
+                        _previousTile != null &&
+                        _visualsController.ShouldShowPathVisualizer(tileIndices.Count))
+                    {
+                        // Get timing config for delay
+                        var timingConfig = _visualsController.GetPathTimingConfig();
+                        yield return new WaitForSeconds(timingConfig.pathConnectionDelay);
+                        
+                        _visualsController.DrawNeonConnection(_previousTile, tile);
+                    }
+                    
+                    // Update previous tile for next iteration
+                    _previousTile = tile;
+
                     // Pulse the active tile with enhanced visual feedback
                     tile.PlayPulse(_playbackSpeed);
                     
-                    // Play audio note (concurrent, no yield)
-                    if (tile.TileAudio != null)
+                    // Play pattern pulse audio using PatternAudioController (pentatonic pitch mapping)
+                    if (_patternAudioController != null)
                     {
-                        tile.TileAudio.PlayNote();
-                        Debug.Log($"[SequencePlayer] Playing audio for tile {tileIndex} during sequence");
+                        _patternAudioController.PlayPatternPulse(tileIndex, 0f);
+                        Debug.Log($"[SequencePlayer] Playing pattern pulse audio for tile {tileIndex} during sequence");
                     }
+                    else
+                    {
+                        Debug.LogWarning($"[SequencePlayer] PatternAudioController is null! Cannot play pattern audio for tile {tileIndex}.");
+                    }
+                    // Note: TileAudio.PlayNote() is kept for player tap feedback, not pattern playback
 
                     // Log beat sync (optional)
                     if (_beatSynchronizer != null)
@@ -117,10 +172,10 @@ namespace NeonRecall.Game.Pattern
                         Debug.Log($"[BeatSync] (beat integration pending)");
                     }
 
-                    // Wait for pulse duration
+                    // Wait for pulse duration (keep highlight visible during pulse)
                     yield return new WaitForSeconds(pulseDuration);
 
-                    // Hide highlight
+                    // Hide highlight after pulse completes
                     if (_highlightInstance != null)
                     {
                         _highlightInstance.Hide();
@@ -146,17 +201,52 @@ namespace NeonRecall.Game.Pattern
 
             Debug.Log("[SequencePlayer] Pattern playback complete.");
             
+            // Stop all pulse animations first
+            foreach (var tile in allTiles)
+            {
+                if (tile != null)
+                {
+                    tile.StopEffects();
+                }
+            }
+            
+            // Ensure all tiles are fully restored to original state
+            if (_visualsController != null)
+            {
+                _visualsController.RestoreAllTilesInstant();
+                _visualsController.ClearNeonConnections();
+            }
+            
+            // Ensure highlight is completely hidden (but keep GameObject active for coroutines)
+            if (_highlightInstance != null)
+            {
+                _highlightInstance.HideInstant();
+                _highlightInstance.SetTarget(null);
+                // Don't deactivate GameObject - we need it active for coroutines to work
+            }
+            
+            // Reset previous tile reference
+            _previousTile = null;
+            
             _isPlaying = false;
             OnPlaybackComplete?.Invoke();
         }
 
         /// <summary>
-        /// Stops the current playback.
+        /// Stops the current playback and hides the highlight.
         /// </summary>
         public void StopPlayback()
         {
             StopAllCoroutines();
             _isPlaying = false;
+            
+            // Hide highlight when stopping playback (e.g., when starting a new game)
+            if (_highlightInstance != null)
+            {
+                _highlightInstance.HideInstant();
+                _highlightInstance.SetTarget(null);
+                Debug.Log("[SequencePlayer] Stopped playback and hid highlight.");
+            }
         }
 
         /// <summary>
@@ -181,6 +271,12 @@ namespace NeonRecall.Game.Pattern
 
             if (tileIndex < 0 || tiles == null)
                 return;
+
+            // Ensure highlight GameObject is active (needed for coroutines)
+            if (!_highlightInstance.gameObject.activeSelf)
+            {
+                _highlightInstance.gameObject.SetActive(true);
+            }
 
             // Find the tile by index
             TileController tile = tiles.Find(t => t.TileIndex == tileIndex);

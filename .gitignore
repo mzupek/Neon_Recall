@@ -57,6 +57,9 @@ sysinfo.txt
 *.unitypackage
 *.app
 
+# iOS Build output
+iOS_Build/
+
 # Crashlytics generated file
 crashlytics-build.properties
 

@@ -19,8 +19,8 @@ namespace NeonRecall.Game.Tiles
 
         [Header("Scale Punch Settings")]
         [SerializeField] private SpriteRenderer spriteRenderer;
-        [SerializeField] private bool useScalePunch = true;
-        [SerializeField] private float scalePunchAmount = 0.12f; // Adjusted for playback clarity
+        [SerializeField] private bool useScalePunch = false; // DISABLED: Don't scale tiles, use highlight ring instead
+        [SerializeField] private float scalePunchAmount = 0.12f; // Not used when useScalePunch is false
         [SerializeField] private float intensityMultiplier = 1.5f;
 
         [Header("Animation Curves")]
@@ -89,6 +89,7 @@ namespace NeonRecall.Game.Tiles
 
         /// <summary>
         /// Stops the current pulse animation.
+        /// Only resets light intensity, NOT scale (scale should remain as spawned).
         /// </summary>
         public void StopPulse()
         {
@@ -98,7 +99,13 @@ namespace NeonRecall.Game.Tiles
                 _pulseCoroutine = null;
             }
 
-            ResetToBase();
+            // Only reset light intensity, NOT scale (scale is managed by BoardSpawner)
+            if (light2D != null)
+            {
+                light2D.intensity = _baseIntensity;
+            }
+            
+            // DO NOT reset scale - tiles should keep their spawned scale
         }
 
         /// <summary>
@@ -122,13 +129,13 @@ namespace NeonRecall.Game.Tiles
                     light2D.intensity = intensity;
                 }
 
-                // Animate sprite scale punch
-                if (useScalePunch && spriteRenderer != null)
-                {
-                    float scaleT = scaleCurve.Evaluate(t);
-                    float scaleMultiplier = 1f + (scalePunchAmount * (1f - scaleT));
-                    spriteRenderer.transform.localScale = _baseScale * scaleMultiplier;
-                }
+                // Scale punch is DISABLED - tiles should never scale during pulses
+                // Only the highlight ring sprite should appear, not tile scaling
+                // This prevents conflicts with board spawn scaling
+                // if (useScalePunch && spriteRenderer != null)
+                // {
+                //     // DISABLED: Don't scale tiles, use highlight ring instead
+                // }
 
                 yield return null;
             }
@@ -139,7 +146,8 @@ namespace NeonRecall.Game.Tiles
         }
 
         /// <summary>
-        /// Resets light intensity and scale to base values.
+        /// Resets light intensity to base value.
+        /// Does NOT reset scale - scale is managed by BoardSpawner and should not be modified.
         /// </summary>
         private void ResetToBase()
         {
@@ -148,10 +156,8 @@ namespace NeonRecall.Game.Tiles
                 light2D.intensity = _baseIntensity;
             }
 
-            if (spriteRenderer != null)
-            {
-                spriteRenderer.transform.localScale = _baseScale;
-            }
+            // DO NOT reset scale - tiles should keep their spawned scale from BoardSpawner
+            // Scale punch is disabled (useScalePunch = false) so this shouldn't be needed anyway
         }
 
         /// <summary>

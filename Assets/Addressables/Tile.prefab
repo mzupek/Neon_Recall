@@ -276,6 +276,7 @@ MonoBehaviour:
   spriteRenderer: {fileID: 0}
   useScalePunch: 1
   scalePunchAmount: 0.15
+  intensityMultiplier: 1.5
   intensityCurve:
     serializedVersion: 2
     m_Curve:
@@ -335,7 +336,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: daaad7d22583242a5aae5e56429d183d, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1
@@ -434,7 +435,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Audio.TileAudio
   audioSource: {fileID: 0}
-  volume: 0.5
+  _duneToneClip: {fileID: 0}
+  baseVolume: 0.5
   noteDuration: 0.2
 --- !u!114 &643886355743761446
 MonoBehaviour:
@@ -454,6 +456,8 @@ MonoBehaviour:
   tilePulse: {fileID: 7076495681946553464}
   tileIndex: -1
   tileColor: {r: 1, g: 1, b: 1, a: 1}
+  pulseIntensityMultiplier: 1.5
+  scalePunchAmount: 0.1
 --- !u!114 &2199834720387448258
 MonoBehaviour:
   m_ObjectHideFlags: 0

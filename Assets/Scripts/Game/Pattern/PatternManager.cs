@@ -1,8 +1,11 @@
 using System.Collections;
 using System.Collections.Generic;
+using NeonRecall.Game.Config;
 using NeonRecall.Game.Input;
+using NeonRecall.Game.Run;
 using NeonRecall.Game.Tiles;
 using NeonRecall.Game.Visuals;
+using NeonRecall.Scoring;
 using UnityEngine;
 
 namespace NeonRecall.Game.Pattern
@@ -10,12 +13,16 @@ namespace NeonRecall.Game.Pattern
     /// <summary>
     /// Manages pattern generation, game state, and correctness tracking.
     /// Switches between "pattern playback" and "player input" modes.
+    /// Integrates with RunController for run-level state management.
     /// </summary>
     public class PatternManager : MonoBehaviour
     {
         [SerializeField] private SequencePlayer _sequencePlayer;
         [SerializeField] private InputManager _inputManager;
         [SerializeField] private BoardVisualsController _visualsController;
+        [SerializeField] private RunController _runController;
+        [SerializeField] private ScoringSystem _scoringSystem;
+        [SerializeField] private PowerUps.PowerUpManager _powerUpManager;
         [SerializeField] private int _initialPatternLength = 3;
         [SerializeField] private int _patternLengthIncrement = 1;
 
@@ -103,6 +110,15 @@ namespace NeonRecall.Game.Pattern
             if (_visualsController == null)
                 _visualsController = FindObjectOfType<BoardVisualsController>();
 
+            if (_runController == null)
+                _runController = FindObjectOfType<RunController>();
+
+            if (_scoringSystem == null)
+                _scoringSystem = FindObjectOfType<ScoringSystem>();
+
+            if (_powerUpManager == null)
+                _powerUpManager = FindObjectOfType<PowerUps.PowerUpManager>();
+
             if (_inputManager != null)
             {
                 // NOTE: InputManager calls HandleTileTapped() directly AND invokes the event
@@ -118,6 +134,30 @@ namespace NeonRecall.Game.Pattern
         }
 
         /// <summary>
+        /// Initializes PatternManager with configuration from RunController.
+        /// </summary>
+        public void Initialize(RunController runController)
+        {
+            _runController = runController;
+
+            if (_runController != null && _runController.ActiveProfile != null)
+            {
+                var profile = _runController.ActiveProfile;
+                _initialPatternLength = profile.initialPatternLength;
+                _patternLengthIncrement = profile.patternLengthIncrement;
+
+                // Override with LevelConfig if in Guided mode
+                if (_runController.CurrentLevel != null)
+                {
+                    _initialPatternLength = _runController.CurrentLevel.initialPatternLength;
+                    _patternLengthIncrement = _runController.CurrentLevel.patternLengthIncrement; // LevelConfig takes precedence
+                }
+
+                Debug.Log($"[PatternManager] Initialized - InitialLength: {_initialPatternLength}, Increment: {_patternLengthIncrement}");
+            }
+        }
+
+        /// <summary>
         /// Registers a tile with the pattern manager.
         /// </summary>
         public void RegisterTile(TileController tile)
@@ -126,6 +166,12 @@ namespace NeonRecall.Game.Pattern
             {
                 Debug.Log($"[PatternManager] RegisterTile: TileIndex={tile.TileIndex}");
                 _allTiles.Add(tile);
+                
+                // Update SequencePlayer with current tile list
+                if (_sequencePlayer != null)
+                {
+                    _sequencePlayer.SetTiles(_allTiles);
+                }
             }
         }
 
@@ -148,6 +194,11 @@ namespace NeonRecall.Game.Pattern
             // If starting fresh or after completion/failure, append one new tile
             if (_state == RoundState.Failed || _state == RoundState.Idle || _state == RoundState.RoundComplete)
             {
+                // Update RunController phase to Playback
+                if (_runController != null && _runController.Status == RunStatus.Active)
+                {
+                    _runController.SetPhase(RunPhase.Playback);
+                }
                 if (_allTiles.Count == 0)
                 {
                     Debug.LogWarning("[PatternManager] No tiles registered! Cannot generate pattern.");
@@ -160,8 +211,14 @@ namespace NeonRecall.Game.Pattern
                 int tileIndex = _allTiles[randomTileIndex].TileIndex;
                 _pattern.Add(tileIndex);
                 
+                // Increment depth in RunController (only when adding new tile)
+                if (_runController != null)
+                {
+                    _runController.IncrementDepth();
+                }
+                
                 string newPatternStr = string.Join(",", _pattern);
-                Debug.Log($"[PatternManager] Pattern creation: Added tile {tileIndex} to pattern. pattern=[{newPatternStr}], patternLength={_pattern.Count}");
+                Debug.Log($"[PatternManager] Pattern creation: Added tile {tileIndex} to pattern. pattern=[{newPatternStr}], patternLength={_pattern.Count}, Depth: {_runController?.CurrentDepth ?? 0}");
                 Debug.Log($"[PatternManager] Starting new round {_currentRound}. Pattern length: {_pattern.Count}, pattern=[{newPatternStr}], currentStep={_currentInputIndex}");
             }
             else
@@ -203,6 +260,7 @@ namespace NeonRecall.Game.Pattern
 
             if (_inputManager != null)
             {
+                Debug.Log($"[PatternManager] Disabling input - starting pattern playback. Pattern length={_pattern.Count}, state={_state}");
                 _inputManager.SetInputEnabled(false);
             }
 
@@ -282,6 +340,12 @@ namespace NeonRecall.Game.Pattern
             
             SetState(RoundState.WaitingForInput, "pattern playback completed");
 
+            // Update RunController phase to WaitingForInput
+            if (_runController != null && _runController.Status == RunStatus.Active)
+            {
+                _runController.SetPhase(RunPhase.WaitingForInput);
+            }
+
             // CRITICAL: Double-check that reset worked (we already reset above, but verify)
             if (_currentInputIndex != 0)
             {
@@ -304,8 +368,9 @@ namespace NeonRecall.Game.Pattern
                 }
                 
                 // expectedFirstTile is already declared above, reuse it
+                Debug.Log($"[PatternManager] ENABLING INPUT - playback complete. currentStep={_currentInputIndex}, expected first tile={expectedFirstTile}, _inputPhaseStarted={_inputPhaseStarted}, pattern=[{string.Join(",", _pattern)}]");
                 _inputManager.SetInputEnabled(true);
-                Debug.Log($"[PatternManager] Input enabled. currentStep={_currentInputIndex}, expected first tile={expectedFirstTile}, _inputPhaseStarted={_inputPhaseStarted}");
+                Debug.Log($"[InputManager] Input enabled by PatternManager. Ready for player taps. Expected first tile: {expectedFirstTile}");
                 
                 // CRITICAL: One final verification AFTER enabling input
                 // This catches any race conditions or unexpected modifications
@@ -441,6 +506,7 @@ namespace NeonRecall.Game.Pattern
 
         /// <summary>
         /// Handles successful pattern completion with visual feedback.
+        /// Integrates with RunController and ScoringSystem.
         /// </summary>
         private IEnumerator HandleSuccess()
         {
@@ -451,7 +517,20 @@ namespace NeonRecall.Game.Pattern
             
             if (_inputManager != null)
             {
+                Debug.Log($"[PatternManager] Disabling input - pattern completed successfully. Round={_currentRound}");
                 _inputManager.SetInputEnabled(false);
+            }
+
+            // Update RunController: Increment streak
+            if (_runController != null)
+            {
+                _runController.IncrementStreak();
+            }
+
+            // Calculate and add score via ScoringSystem
+            if (_scoringSystem != null)
+            {
+                _scoringSystem.OnSequenceCompleted();
             }
 
             // Flash success feedback
@@ -470,6 +549,7 @@ namespace NeonRecall.Game.Pattern
 
         /// <summary>
         /// Handles pattern failure with visual feedback.
+        /// Integrates with RunController for mistake tolerance and run failure.
         /// </summary>
         private IEnumerator HandleFailure(TileController wrongTile)
         {
@@ -482,8 +562,12 @@ namespace NeonRecall.Game.Pattern
             // Disable input immediately
             if (_inputManager != null)
             {
+                Debug.Log($"[PatternManager] Disabling input - pattern failed. Wrong tile tapped. Round={_currentRound}");
                 _inputManager.SetInputEnabled(false);
             }
+
+            // NOTE: Streak is NOT reset on failure - it persists so it can be shown in Game Over panel
+            // Streak will only reset when a new run starts (via RunController.Reset())
 
             // Flash failure feedback
             if (_visualsController != null)
@@ -491,9 +575,61 @@ namespace NeonRecall.Game.Pattern
                 yield return _visualsController.FlashFailure(wrongTile);
             }
 
-            // Set state to Failed after animation
-            SetState(RoundState.Failed, "wrong tile selected");
-            OnPatternFailed?.Invoke();
+            // Check for SecondChancePowerUp before failing
+            bool mistakeForgiven = false;
+            if (_powerUpManager != null)
+            {
+                var secondChance = _powerUpManager.GetActivePowerUp<PowerUps.SecondChancePowerUp>();
+                if (secondChance != null && secondChance.IsActive)
+                {
+                    mistakeForgiven = secondChance.ForgiveMistake();
+                    if (mistakeForgiven)
+                    {
+                        Debug.Log("[PatternManager] Mistake forgiven by SecondChancePowerUp. Continuing run...");
+                        // Don't fail - continue the round
+                        SetState(RoundState.WaitingForInput, "mistake forgiven by power-up");
+                        if (_inputManager != null)
+                        {
+                            _inputManager.SetInputEnabled(true);
+                        }
+                        // Reset input index to allow retry
+                        CurrentInputIndex = 0;
+                        _tapHandledForCurrentStep = false;
+                        yield break; // Exit coroutine - don't fail
+                    }
+                }
+
+                // Also check ShieldPowerUp (legacy support)
+                if (!mistakeForgiven && _powerUpManager.CheckShield())
+                {
+                    mistakeForgiven = true;
+                    Debug.Log("[PatternManager] Mistake absorbed by ShieldPowerUp. Continuing run...");
+                    SetState(RoundState.WaitingForInput, "mistake absorbed by shield");
+                    if (_inputManager != null)
+                    {
+                        _inputManager.SetInputEnabled(true);
+                    }
+                    CurrentInputIndex = 0;
+                    _tapHandledForCurrentStep = false;
+                    yield break;
+                }
+            }
+
+            // If mistake was not forgiven, proceed with failure
+            if (!mistakeForgiven)
+            {
+                // Set state to Failed after animation
+                SetState(RoundState.Failed, "wrong tile selected");
+                OnPatternFailed?.Invoke();
+
+                // Missing always causes game over (no mistake tolerance)
+                // Power-ups can forgive mistakes, but if not forgiven, run fails immediately
+                if (_runController != null)
+                {
+                    _runController.SetStatus(RunStatus.Failed);
+                    Debug.Log("[PatternManager] Pattern failed - run ended. Streak preserved for Game Over display.");
+                }
+            }
         }
 
         /// <summary>
@@ -515,6 +651,7 @@ namespace NeonRecall.Game.Pattern
         public void ResetPattern()
         {
             _pattern.Clear();
+            _allTiles.Clear(); // Clear tile references when resetting (tiles may have been destroyed)
             _currentInputIndex = 0;
             Debug.Log("[PatternManager] Reset currentStep to 0 (reason: pattern reset)");
             _currentRound = 1;
@@ -523,12 +660,16 @@ namespace NeonRecall.Game.Pattern
             if (_sequencePlayer != null)
             {
                 _sequencePlayer.StopPlayback();
+                _sequencePlayer.SetTiles(_allTiles); // Update SequencePlayer with empty list
             }
 
             if (_inputManager != null)
             {
+                Debug.Log($"[PatternManager] Disabling input - Reset() called. Cleaning up state.");
                 _inputManager.SetInputEnabled(false);
             }
+            
+            Debug.Log("[PatternManager] Pattern and tile list reset.");
         }
     }
 }

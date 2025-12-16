@@ -12,9 +12,15 @@ namespace NeonRecall.Game.Visuals
         [Header("Visual Settings")]
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private CanvasGroup canvasGroup;
-        [SerializeField] private float fadeDuration = 0.1f;
-        [SerializeField] private float scaleAnimationDuration = 0.15f;
-        [SerializeField] private float scaleAmount = 1.1f;
+        [SerializeField] private bool useSimpleShowHide = false; // Use subtle pulse animation for visibility
+        [SerializeField] private float fadeDuration = 0.15f;
+        [SerializeField] private float pulseScaleAmount = 1.15f; // Slight scale pulse for visibility
+        [SerializeField] private float pulseSpeed = 2f; // Pulses per second
+        [SerializeField] private int sortingOrder = 10; // Higher than tiles to render on top
+        
+        // Legacy fields for old animation system (kept for compatibility)
+        private float scaleAnimationDuration => fadeDuration;
+        private float scaleAmount => pulseScaleAmount;
 
         private Transform _targetTransform;
         private Vector3 _baseScale;
@@ -30,6 +36,12 @@ namespace NeonRecall.Game.Visuals
 
             if (canvasGroup == null)
                 canvasGroup = GetComponent<CanvasGroup>();
+
+            // Set sorting order to render above tiles
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.sortingOrder = sortingOrder;
+            }
 
             _baseScale = transform.localScale;
 
@@ -48,6 +60,7 @@ namespace NeonRecall.Game.Visuals
 
         /// <summary>
         /// Sets the target tile transform to follow.
+        /// Also matches the tile's scale so highlight fits perfectly.
         /// </summary>
         public void SetTarget(Transform tileTransform)
         {
@@ -55,6 +68,26 @@ namespace NeonRecall.Game.Visuals
             if (tileTransform != null)
             {
                 transform.position = tileTransform.position;
+                
+                // Match tile's scale so highlight ring fits the tile perfectly
+                // Get scale from tile's sprite renderer or transform
+                SpriteRenderer tileSprite = tileTransform.GetComponent<SpriteRenderer>();
+                if (tileSprite != null && tileSprite.transform != null)
+                {
+                    transform.localScale = tileSprite.transform.localScale;
+                    _baseScale = transform.localScale; // Update base scale to match tile
+                    
+                    // Ensure highlight renders above tile
+                    if (spriteRenderer != null && tileSprite != null)
+                    {
+                        spriteRenderer.sortingOrder = tileSprite.sortingOrder + 1; // Always above tile
+                    }
+                }
+                else
+                {
+                    transform.localScale = tileTransform.localScale;
+                    _baseScale = transform.localScale;
+                }
             }
         }
 
@@ -81,7 +114,72 @@ namespace NeonRecall.Game.Visuals
                 StopCoroutine(_showCoroutine);
             }
 
-            _showCoroutine = StartCoroutine(ShowCoroutine());
+            // Simple instant show for performance (no animations)
+            if (useSimpleShowHide)
+            {
+                ShowInstant();
+            }
+            else
+            {
+                _showCoroutine = StartCoroutine(ShowCoroutine());
+            }
+        }
+
+        /// <summary>
+        /// Instantly shows the highlight and starts a subtle pulse animation.
+        /// </summary>
+        private void ShowInstant()
+        {
+            _isVisible = true;
+
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.enabled = true;
+                Color color = spriteRenderer.color;
+                color.a = 1f;
+                spriteRenderer.color = color;
+                Debug.Log($"[TileHighlight] ShowInstant - Sprite enabled, alpha={color.a}, position={transform.position}, scale={transform.localScale}");
+            }
+            else
+            {
+                Debug.LogWarning("[TileHighlight] ShowInstant - spriteRenderer is null!");
+            }
+
+            if (canvasGroup != null)
+            {
+                canvasGroup.alpha = 1f;
+                canvasGroup.blocksRaycasts = false;
+            }
+
+            transform.localScale = _baseScale;
+            
+            // Start subtle pulse animation for visibility
+            if (_showCoroutine != null)
+            {
+                StopCoroutine(_showCoroutine);
+            }
+            _showCoroutine = StartCoroutine(PulseCoroutine());
+        }
+        
+        /// <summary>
+        /// Subtle pulse animation to make highlight visible.
+        /// </summary>
+        private IEnumerator PulseCoroutine()
+        {
+            while (_isVisible)
+            {
+                float time = 0f;
+                float pulseDuration = 1f / pulseSpeed;
+                
+                while (time < pulseDuration && _isVisible)
+                {
+                    time += Time.deltaTime;
+                    float t = Mathf.PingPong(time * pulseSpeed * 2f, 1f);
+                    float scale = Mathf.Lerp(1f, pulseScaleAmount, t);
+                    transform.localScale = _baseScale * scale;
+                    yield return null;
+                }
+            }
         }
 
         /// <summary>
@@ -101,30 +199,54 @@ namespace NeonRecall.Game.Visuals
                 StopCoroutine(_hideCoroutine);
             }
 
-            _hideCoroutine = StartCoroutine(HideCoroutine());
+            // Simple instant hide for performance (no animations)
+            if (useSimpleShowHide)
+            {
+                HideInstant();
+            }
+            else
+            {
+                _hideCoroutine = StartCoroutine(HideCoroutine());
+            }
         }
 
         /// <summary>
         /// Instantly hides the highlight without animation.
         /// </summary>
-        private void HideInstant()
+        public void HideInstant()
         {
             _isVisible = false;
+            _targetTransform = null; // Clear target
+
+            // Stop any running coroutines
+            if (_showCoroutine != null)
+            {
+                StopCoroutine(_showCoroutine);
+                _showCoroutine = null;
+            }
+            if (_hideCoroutine != null)
+            {
+                StopCoroutine(_hideCoroutine);
+                _hideCoroutine = null;
+            }
 
             if (spriteRenderer != null)
             {
                 Color color = spriteRenderer.color;
                 color.a = 0f;
                 spriteRenderer.color = color;
+                // Don't disable renderer - keep it enabled but invisible for performance
             }
 
             if (canvasGroup != null)
             {
                 canvasGroup.alpha = 0f;
                 canvasGroup.blocksRaycasts = false;
+                canvasGroup.interactable = false;
             }
 
             transform.localScale = _baseScale;
+            // Don't move off-screen - keep position for smooth transitions
         }
 
         /// <summary>
@@ -133,6 +255,13 @@ namespace NeonRecall.Game.Visuals
         private IEnumerator ShowCoroutine()
         {
             _isVisible = true;
+            
+            // Re-enable sprite renderer if it was disabled
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.enabled = true;
+            }
+            
             float elapsed = 0f;
 
             while (elapsed < fadeDuration)
