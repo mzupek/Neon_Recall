@@ -17,6 +17,8 @@ namespace NeonRecall.Game.Config
         [Header("Grid Configuration")]
         [Tooltip("Grid size (3-9). Small grids for onboarding.")]
         public int gridSize = 3;
+        [Tooltip("Optional layout preset. If assigned, this overrides gridSize with rows/columns from the definition.")]
+        public BoardDefinition boardDefinition;
 
         [Header("Goal Configuration")]
         [Tooltip("Type of goal for this level.")]
@@ -28,6 +30,8 @@ namespace NeonRecall.Game.Config
         [Header("Pattern Configuration")]
         [Tooltip("Initial pattern length for this level.")]
         public int initialPatternLength = 2;
+        [Tooltip("Optional deterministic sequence source. If assigned, random sequence generation is bypassed.")]
+        public PatternSequenceSet sequenceSet;
         
         [Tooltip("Pattern length increment per round. NOTE: Overrides DifficultyProfile.patternLengthIncrement in Guided mode.")]
         public int patternLengthIncrement = 1;
@@ -61,6 +65,11 @@ namespace NeonRecall.Game.Config
 
         private void OnValidate()
         {
+            if (boardDefinition != null)
+            {
+                gridSize = Mathf.Max(boardDefinition.rows, boardDefinition.columns);
+            }
+
             // Clamp grid size to valid range
             gridSize = Mathf.Clamp(gridSize, 3, 9);
             

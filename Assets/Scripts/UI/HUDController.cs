@@ -30,6 +30,10 @@ namespace NeonRecall.UI
         [SerializeField] private Transform _powerUpIconsContainer;
         [SerializeField] private Button _quitButton; // Quit button in HUD
 
+        [Header("Round System Meters")]
+        [SerializeField] private DepthMeterController _depthMeterController;
+        [SerializeField] private RoundMeterController _roundMeterController;
+
         [Header("Visual Feedback")]
         [SerializeField] private CanvasGroup _hudCanvasGroup;
         [SerializeField] private float _milestonePulseDuration = 0.3f;
@@ -91,6 +95,7 @@ namespace NeonRecall.UI
             EventBus.OnPowerUpExpired += HidePowerUpIcon;
             EventBus.OnRunStatusChanged += OnRunStatusChanged;
             EventBus.OnRunStarted += OnRunStarted; // Show HUD when run starts
+            EventBus.OnRoundChanged += OnRoundChanged; // Track rounds for meter updates
 
             // Check if text fields are assigned
             string depthStatus = _depthText != null ? "Unity Text" : "null";
@@ -112,9 +117,94 @@ namespace NeonRecall.UI
                 UpdateDepthInternal(_runController.CurrentDepth, false);
                 UpdateStreakInternal(_runController.CurrentStreak, false);
                 UpdateScoreInternal((int)_runController.TotalScore, false);
+                
+                // Initialize meters if available
+                InitializeMeters();
             }
 
             Debug.Log("[HUDController] Initialized with intensity scaling.");
+        }
+
+        /// <summary>
+        /// Initializes depth and round meters with current difficulty settings.
+        /// </summary>
+        private void InitializeMeters()
+        {
+            if (_runController == null) return;
+
+            // Find RoundSystem to get depths per round
+            var roundSystem = FindObjectOfType<Game.Run.RoundSystem>();
+            if (roundSystem != null && roundSystem.Config != null && _runController.ActiveProfile != null)
+            {
+                int maxDepth = roundSystem.Config.GetDepthsPerRound(_runController.ActiveProfile);
+                
+                // Initialize depth meter
+                if (_depthMeterController != null)
+                {
+                    _depthMeterController.SetMaxDepth(maxDepth);
+                    _depthMeterController.UpdateDepth(_runController.CurrentDepth, maxDepth);
+                    Debug.Log($"[HUDController] Depth meter initialized - MaxDepth: {maxDepth}, CurrentDepth: {_runController.CurrentDepth}");
+                }
+                else
+                {
+                    Debug.LogWarning("[HUDController] Depth meter controller not assigned! Assign _depthMeterController in Inspector.");
+                }
+
+                // Initialize round meter
+                if (_roundMeterController != null)
+                {
+                    _roundMeterController.UpdateRound(roundSystem.CurrentRound);
+                    _roundMeterController.SetPowerUpMilestoneInterval(roundSystem.Config.powerUpMilestoneInterval);
+                    Debug.Log($"[HUDController] Round meter initialized - CurrentRound: {roundSystem.CurrentRound}, PowerUpInterval: {roundSystem.Config.powerUpMilestoneInterval}");
+                }
+                else
+                {
+                    Debug.LogWarning("[HUDController] Round meter controller not assigned! Assign _roundMeterController in Inspector.");
+                }
+
+                Debug.Log($"[HUDController] Meters initialized - MaxDepth: {maxDepth}, CurrentRound: {roundSystem.CurrentRound}");
+            }
+            else
+            {
+                Debug.LogWarning("[HUDController] RoundSystem not found - meters will not be initialized");
+            }
+        }
+
+        /// <summary>
+        /// Called when round changes - update round meter.
+        /// Also tries to initialize meters if they weren't initialized before (RoundSystem might not have been ready).
+        /// </summary>
+        private void OnRoundChanged(int roundNumber)
+        {
+            // Try to initialize meters if they weren't initialized before (RoundSystem might not have been ready)
+            if (_runController != null && (_depthMeterController != null || _roundMeterController != null))
+            {
+                var roundSystem = FindObjectOfType<Game.Run.RoundSystem>();
+                if (roundSystem != null && roundSystem.Config != null && _runController.ActiveProfile != null)
+                {
+                    // Check if meters need initialization
+                    bool needsInit = false;
+                    if (_depthMeterController != null && !_depthMeterController.IsInitialized)
+                    {
+                        needsInit = true;
+                    }
+                    if (_roundMeterController != null && !_roundMeterController.IsInitialized)
+                    {
+                        needsInit = true;
+                    }
+                    
+                    if (needsInit)
+                    {
+                        Debug.Log("[HUDController] RoundSystem now available - initializing meters");
+                        InitializeMeters();
+                    }
+                }
+            }
+            
+            if (_roundMeterController != null)
+            {
+                _roundMeterController.UpdateRound(roundNumber);
+            }
         }
         
         /// <summary>
@@ -213,6 +303,7 @@ namespace NeonRecall.UI
             EventBus.OnPowerUpExpired -= HidePowerUpIcon;
             EventBus.OnRunStatusChanged -= OnRunStatusChanged;
             EventBus.OnRunStarted -= OnRunStarted;
+            EventBus.OnRoundChanged -= OnRoundChanged;
         }
 
         /// <summary>
@@ -225,10 +316,31 @@ namespace NeonRecall.UI
         
         /// <summary>
         /// Updates depth display with pop-out animation.
+        /// Shows X/Y format if RoundSystem is active, otherwise just X.
         /// </summary>
         private void UpdateDepthInternal(int depth, bool animate = true)
         {
-            string text = $"Depth: {depth}";
+            // Check if RoundSystem is active to determine display format
+            var roundSystem = FindObjectOfType<Game.Run.RoundSystem>();
+            string text;
+            
+            if (roundSystem != null && roundSystem.Config != null && _runController != null && _runController.ActiveProfile != null)
+            {
+                // Show X/Y format (e.g., "Depth: 3/5")
+                int maxDepth = roundSystem.Config.GetDepthsPerRound(_runController.ActiveProfile);
+                text = $"Depth: {depth}/{maxDepth}";
+                
+                // Update depth meter if available
+                if (_depthMeterController != null)
+                {
+                    _depthMeterController.UpdateDepth(depth, maxDepth);
+                }
+            }
+            else
+            {
+                // Show simple format (e.g., "Depth: 3")
+                text = $"Depth: {depth}";
+            }
             
             Transform targetTransform = null;
             if (_depthText != null)
@@ -345,11 +457,12 @@ namespace NeonRecall.UI
                     StartCoroutine(PulseMilestone(targetTransform));
                     Debug.Log($"[HUDController] Streak milestone reached: {tierThresholds[currentTier]}");
                     
-                    // Play FX sound for streak milestone
-                    if (AudioManager.Instance != null)
-                    {
-                        AudioManager.Instance.PlayFX();
-                    }
+                    // Streak milestone sound effect disabled
+                    // Original code:
+                    // if (AudioManager.Instance != null)
+                    // {
+                    //     AudioManager.Instance.PlayFX();
+                    // }
                 }
             }
             else if (animate && targetTransform != null)

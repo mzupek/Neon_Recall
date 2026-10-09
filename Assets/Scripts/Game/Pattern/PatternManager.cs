@@ -6,6 +6,7 @@ using NeonRecall.Game.Run;
 using NeonRecall.Game.Tiles;
 using NeonRecall.Game.Visuals;
 using NeonRecall.Scoring;
+using NeonRecall.Utilities;
 using UnityEngine;
 
 namespace NeonRecall.Game.Pattern
@@ -23,8 +24,20 @@ namespace NeonRecall.Game.Pattern
         [SerializeField] private RunController _runController;
         [SerializeField] private ScoringSystem _scoringSystem;
         [SerializeField] private PowerUps.PowerUpManager _powerUpManager;
+        [SerializeField] private GameplayFeatureFlags _featureFlags;
+        [SerializeField] private PatternSequenceSet _sequenceSet;
         [SerializeField] private int _initialPatternLength = 3;
         [SerializeField] private int _patternLengthIncrement = 1;
+        
+        [Header("Input Timing")]
+        [Tooltip("Delay before enabling input after pattern playback completes (in seconds)")]
+        [SerializeField] private float _inputDelayAfterPlayback = 0.5f;
+        
+        [Header("Pattern Timing")]
+        [Tooltip("Delay before starting next pattern after user completes input (in seconds). Longer delay gives more time to prepare.")]
+        [SerializeField] private float _delayBeforeNextPattern = 2.0f;
+        
+        private float _inputPhaseStartTime = 0f; // Track when input phase started for timing comparison
 
         private List<int> _pattern = new List<int>();
         private List<TileController> _allTiles = new List<TileController>();
@@ -32,10 +45,11 @@ namespace NeonRecall.Game.Pattern
         private int _lastResetFrame = -1; // Track when we last reset _currentInputIndex
         
         // Property wrapper to log ALL modifications to _currentInputIndex
-        private int CurrentInputIndex
+        // Made public to expose for Predict power-up (read-only access from outside)
+        public int CurrentInputIndex
         {
             get => _currentInputIndex;
-            set
+            private set
             {
                 if (_currentInputIndex != value)
                 {
@@ -63,6 +77,84 @@ namespace NeonRecall.Game.Pattern
         
         // Snapshot of pattern order when playback starts - used to detect if pattern is modified
         private List<int> _patternSnapshotAtPlaybackStart = new List<int>();
+        
+        // Flag to keep pattern tiles lit for the next round (set by Reveal power-up)
+        private bool _keepTilesLitForNextPattern = false;
+        
+        // Preserved pattern for RevealPowerUp replay (set when playback starts, cleared when round advances)
+        private List<int> _preservedPatternForReplay = new List<int>();
+        
+        // Preserved round number for when pattern is restored after pause
+        private int _preservedRoundForReplay = 1;
+        
+        // Flag to track if playback was requested while game was paused
+        private bool _pendingPlaybackWhilePaused = false;
+
+        // Level-up transition support: while held, StartNewRound defers until released
+        // (the board may be respawning; no pattern must play or accept input meanwhile).
+        private bool _transitionHold = false;
+        private bool _pendingRoundStartAfterHold = false;
+
+        // Shuffle-bag state for SequenceSelectionMode.ShuffleBag (runtime only, never stored on the SO)
+        private readonly List<int> _sequenceBag = new List<int>();
+        private PatternSequenceSet _bagSourceSet;
+        private int _lastDrawnSequenceIndex = -1;
+
+        // Allowed sequence-length range for shuffle-bag refills (0 = no filter).
+        // Set per level by the arcade progression so early levels draw short sequences.
+        private int _minSequenceLength = 0;
+        private int _maxSequenceLength = 0;
+
+        // Active gameplay twist for the current level (Arcade modifiers).
+        private LevelModifierType _activeModifier = LevelModifierType.None;
+
+        // One-time Reverse teaching hint: when set, the correct starting tile (the
+        // pattern's LAST tile) is highlighted as input opens. Consumed on first use.
+        private bool _reverseHintPending;
+
+        /// <summary>Fired when the one-time Reverse hint was actually shown.</summary>
+        public event System.Action OnReverseHintShown;
+
+        public LevelModifierType ActiveModifier => _activeModifier;
+
+        /// <summary>
+        /// Requests the one-time Reverse teaching hint for the next input phase.
+        /// </summary>
+        public void SetReverseHintPending(bool pending)
+        {
+            _reverseHintPending = pending;
+        }
+
+        /// <summary>True when the Reverse modifier requires backwards input.</summary>
+        private bool IsReverseActive => _activeModifier == LevelModifierType.Reverse;
+
+        /// <summary>
+        /// The tile the player must tap at a given input step, honoring the
+        /// Reverse modifier (input order = playback order reversed).
+        /// </summary>
+        private int ExpectedTileAtStep(int inputStep)
+        {
+            if (_pattern.Count == 0)
+            {
+                return -1;
+            }
+            int index = IsReverseActive ? _pattern.Count - 1 - inputStep : inputStep;
+            index = Mathf.Clamp(index, 0, _pattern.Count - 1);
+            return _pattern[index];
+        }
+
+        // Energy bar (Endless Arcade life resource). Added at runtime by EndlessArcadeMode,
+        // so it's resolved lazily instead of in Awake.
+        private EnergySystem _energySystem;
+
+        private EnergySystem GetEnergySystem()
+        {
+            if (_energySystem == null)
+            {
+                _energySystem = FindObjectOfType<EnergySystem>();
+            }
+            return _energySystem;
+        }
 
         public enum RoundState
         {
@@ -80,10 +172,115 @@ namespace NeonRecall.Game.Pattern
         // This ensures the internal _pattern list order is never changed
         public List<int> CurrentPattern => new List<int>(_pattern);
         public int CurrentRound => _currentRound;
+        // CurrentInputIndex is exposed as public property above (for Predict power-up)
         
         // Expose SequencePlayer and tile list for external use (e.g., InputManager highlight)
         public SequencePlayer SequencePlayer => _sequencePlayer;
         public List<TileController> Tiles => _allTiles;
+        
+        /// <summary>
+        /// Sets a flag to keep pattern tiles lit for the next pattern playback.
+        /// Called by Reveal power-up to provide visual assistance.
+        /// </summary>
+        public void SetKeepTilesLitForNextPattern(bool keepLit)
+        {
+            _keepTilesLitForNextPattern = keepLit;
+            Debug.Log($"[PatternManager] Keep tiles lit flag set to: {keepLit}");
+        }
+        
+        /// <summary>
+        /// Keeps pattern tiles lit after playback completes (for Reveal power-up effect).
+        /// Sets glow intensity high on all tiles in the current pattern.
+        /// </summary>
+        private void KeepPatternTilesLit()
+        {
+            KeepPatternTilesLit(_pattern);
+        }
+        
+        /// <summary>
+        /// Keeps specific pattern tiles lit (for Reveal power-up effect).
+        /// Sets glow intensity high on all tiles in the provided pattern.
+        /// </summary>
+        public void KeepPatternTilesLit(List<int> patternToKeepLit)
+        {
+            if (patternToKeepLit == null || patternToKeepLit.Count == 0)
+            {
+                Debug.LogWarning("[PatternManager] Cannot keep tiles lit - pattern is empty!");
+                return;
+            }
+            
+            Debug.Log($"[PatternManager] Keeping {patternToKeepLit.Count} pattern tiles lit for visual assistance: [{string.Join(",", patternToKeepLit)}]");
+            
+            // Use _allTiles if available, otherwise find tiles from scene
+            List<TileController> tilesToUse = _allTiles;
+            if (tilesToUse == null || tilesToUse.Count == 0)
+            {
+                TileController[] sceneTiles = FindObjectsOfType<TileController>();
+                if (sceneTiles != null && sceneTiles.Length > 0)
+                {
+                    tilesToUse = new List<TileController>(sceneTiles);
+                    Debug.Log($"[PatternManager] Using {tilesToUse.Count} tiles from scene for keeping pattern lit.");
+                }
+                else
+                {
+                    Debug.LogError("[PatternManager] Cannot keep tiles lit - no tiles available!");
+                    return;
+                }
+            }
+            
+            // Set high glow intensity on all pattern tiles and show order numbers
+            int orderNumber = 1;
+            foreach (int tileIndex in patternToKeepLit)
+            {
+                TileController tile = tilesToUse.Find(t => t != null && t.TileIndex == tileIndex);
+                if (tile != null)
+                {
+                    // Set glow intensity to high (0.8 = 80% of max intensity)
+                    tile.SetGlowIntensity(0.8f);
+                    
+                    // Show order number on tile
+                    
+                    tile.ShowOrderNumber(orderNumber);
+                    
+                    Debug.Log($"[PatternManager] Tile {tileIndex} kept lit with high glow intensity and order number {orderNumber}.");
+                }
+                else
+                {
+                    Debug.LogWarning($"[PatternManager] Tile {tileIndex} not found - cannot keep it lit.");
+                }
+                
+                orderNumber++;
+            }
+        }
+        
+        /// <summary>
+        /// Clears order numbers from all tiles (called when pattern is completed or power-up effect ends).
+        /// </summary>
+        public void ClearOrderNumbers()
+        {
+            if (_allTiles != null)
+            {
+                foreach (TileController tile in _allTiles)
+                {
+                    if (tile != null)
+                    {
+                        tile.HideOrderNumber();
+                    }
+                }
+            }
+            
+            // Also check scene tiles as fallback
+            TileController[] sceneTiles = FindObjectsOfType<TileController>();
+            foreach (TileController tile in sceneTiles)
+            {
+                if (tile != null)
+                {
+                    tile.HideOrderNumber();
+                }
+            }
+            
+            Debug.Log("[PatternManager] Cleared order numbers from all tiles.");
+        }
 
         /// <summary>
         /// Sets the state with logging for debugging.
@@ -99,10 +296,23 @@ namespace NeonRecall.Game.Pattern
         public event System.Action<int> OnRoundComplete;
         public event System.Action OnPatternFailed;
 
+        public void SetFeatureFlags(GameplayFeatureFlags featureFlags)
+        {
+            _featureFlags = featureFlags;
+        }
+
+        private bool ArePowerUpsEnabled()
+        {
+            return _featureFlags == null || _featureFlags.powerUpsEnabled;
+        }
+
         private void Awake()
         {
             if (_sequencePlayer == null)
+            {
                 _sequencePlayer = FindObjectOfType<SequencePlayer>();
+                
+            }
 
             if (_inputManager == null)
                 _inputManager = FindObjectOfType<InputManager>();
@@ -131,6 +341,58 @@ namespace NeonRecall.Game.Pattern
             {
                 _sequencePlayer.OnPlaybackComplete += OnPatternPlaybackComplete;
             }
+            
+            // Subscribe to game resume event to handle pending playback
+            EventBus.OnGameResumed += OnGameResumed;
+        }
+        
+        private void OnDestroy()
+        {
+            // Unsubscribe from events
+            EventBus.OnGameResumed -= OnGameResumed;
+        }
+        
+        /// <summary>
+        /// Called when game resumes - starts pending playback if one was requested while paused.
+        /// </summary>
+        private void OnGameResumed()
+        {
+            
+            if (_pendingPlaybackWhilePaused)
+            {
+                _pendingPlaybackWhilePaused = false;
+                Debug.Log("[PatternManager] Game resumed - starting pending pattern playback.");
+                
+                // CRITICAL: If _pattern is empty but preserved pattern exists, restore it
+                // This happens when StartNewRound was paused before adding the new tile
+                if (_pattern.Count == 0 && _preservedPatternForReplay.Count > 0)
+                {
+                    _pattern = new List<int>(_preservedPatternForReplay);
+                    // CRITICAL: Also restore the round number if it was preserved
+                    if (_preservedRoundForReplay > 0)
+                    {
+                        _currentRound = _preservedRoundForReplay;
+                        Debug.Log($"[PatternManager] Restored round number from preserved: {_currentRound}");
+                    }
+                    Debug.Log($"[PatternManager] Restored pattern from preserved pattern: [{string.Join(",", _pattern)}]");
+                    
+                }
+                
+                // CRITICAL: Ensure state is correct before starting playback
+                // If state is Idle, we need to set it to PlayingPattern
+                if (_state == RoundState.Idle)
+                {
+                    SetState(RoundState.PlayingPattern, "resuming from pause");
+                    Debug.Log($"[PatternManager] State was Idle, set to PlayingPattern for playback. CurrentRound: {_currentRound}");
+                    
+                }
+                
+                StartPatternPlayback(); // Retry now that game is resumed
+                
+            }
+            else
+            {
+            }
         }
 
         /// <summary>
@@ -140,20 +402,105 @@ namespace NeonRecall.Game.Pattern
         {
             _runController = runController;
 
+            // New run: clear any modifier left over from a previous run's level
+            SetActiveModifier(LevelModifierType.None);
+
             if (_runController != null && _runController.ActiveProfile != null)
             {
                 var profile = _runController.ActiveProfile;
                 _initialPatternLength = profile.initialPatternLength;
                 _patternLengthIncrement = profile.patternLengthIncrement;
+                _sequenceSet = profile.sequenceSet;
 
                 // Override with LevelConfig if in Guided mode
                 if (_runController.CurrentLevel != null)
                 {
                     _initialPatternLength = _runController.CurrentLevel.initialPatternLength;
                     _patternLengthIncrement = _runController.CurrentLevel.patternLengthIncrement; // LevelConfig takes precedence
+                    if (_runController.CurrentLevel.sequenceSet != null)
+                    {
+                        _sequenceSet = _runController.CurrentLevel.sequenceSet;
+                    }
                 }
 
-                Debug.Log($"[PatternManager] Initialized - InitialLength: {_initialPatternLength}, Increment: {_patternLengthIncrement}");
+                Debug.Log($"[PatternManager] Initialized - InitialLength: {_initialPatternLength}, Increment: {_patternLengthIncrement}, DeterministicSet: {(_sequenceSet != null ? _sequenceSet.name : "none")}");
+            }
+        }
+
+        /// <summary>
+        /// Swaps the active sequence set mid-run (used by Endless Arcade level-ups).
+        /// Resets shuffle-bag state so the new pack starts fresh.
+        /// </summary>
+        public void SetSequenceSet(PatternSequenceSet sequenceSet)
+        {
+            _sequenceSet = sequenceSet;
+            _sequenceBag.Clear();
+            _bagSourceSet = sequenceSet;
+            _lastDrawnSequenceIndex = -1;
+            Debug.Log($"[PatternManager] Sequence set swapped to: {(sequenceSet != null ? sequenceSet.name : "none")}");
+        }
+
+        /// <summary>
+        /// Restricts shuffle-bag draws to sequences whose length falls in [min, max].
+        /// Pass 0/0 to clear the filter. The bag is rebuilt on the next draw; if the
+        /// filter matches nothing in the pack, refills fall back to the full pack.
+        /// </summary>
+        public void SetSequenceLengthRange(int minLength, int maxLength)
+        {
+            if (_minSequenceLength == minLength && _maxSequenceLength == maxLength)
+            {
+                return;
+            }
+
+            _minSequenceLength = minLength;
+            _maxSequenceLength = maxLength;
+            _sequenceBag.Clear(); // Force a refill so the new filter takes effect immediately
+            Debug.Log($"[PatternManager] Sequence length range set to {minLength}-{maxLength}.");
+        }
+
+        /// <summary>
+        /// Sets the gameplay twist for the current level (Arcade modifiers).
+        /// Reverse flips input order, Blackout dims the board during recall, and
+        /// Decoy flags are forwarded to the SequencePlayer.
+        /// </summary>
+        public void SetActiveModifier(LevelModifierType modifier, Color? decoyColor = null)
+        {
+            // Always forward the decoy state: the contrast color changes per world
+            // even when the modifier type itself is unchanged.
+            if (_sequencePlayer != null)
+            {
+                _sequencePlayer.SetDecoysEnabled(modifier == LevelModifierType.Decoy, decoyColor);
+            }
+
+            if (_activeModifier == modifier)
+            {
+                return;
+            }
+
+            _activeModifier = modifier;
+            Debug.Log($"[PatternManager] Active level modifier: {modifier}");
+        }
+
+        /// <summary>
+        /// While held, StartNewRound requests are deferred instead of executed.
+        /// Used by level-up transitions so no pattern starts while the board is respawning.
+        /// Releasing the hold starts the deferred round, if one was requested.
+        /// </summary>
+        public void SetTransitionHold(bool hold)
+        {
+            if (_transitionHold == hold)
+            {
+                return;
+            }
+
+            _transitionHold = hold;
+            Debug.Log($"[PatternManager] Transition hold {(hold ? "SET" : "RELEASED")}.");
+
+            if (!hold && _pendingRoundStartAfterHold)
+            {
+                _pendingRoundStartAfterHold = false;
+                Debug.Log("[PatternManager] Starting round that was deferred during transition.");
+                StartNewRound();
             }
         }
 
@@ -181,11 +528,24 @@ namespace NeonRecall.Game.Pattern
         /// </summary>
         public void StartNewRound()
         {
+
+            // Level-up transition in progress (board respawn / theme swap): defer this round
+            if (_transitionHold)
+            {
+                _pendingRoundStartAfterHold = true;
+                Debug.Log("[PatternManager] StartNewRound deferred - level transition in progress.");
+                return;
+            }
+            
             // CRITICAL: Reset currentStep to 0 when starting new round
             _currentInputIndex = 0;
             _tapHandledForCurrentStep = false; // Reset per-step lock for new round
             _inputPhaseStarted = false; // Reset input phase flag
             Debug.Log($"[PatternManager] StartNewRound: resetting currentStep=0, _inputPhaseStarted=false");
+
+            // Clear preserved pattern when starting a new round (old pattern is no longer valid)
+            _preservedPatternForReplay.Clear();
+            _preservedRoundForReplay = 1; // Reset preserved round
 
             // Log current state before starting round
             string patternStr = string.Join(",", _pattern);
@@ -194,6 +554,7 @@ namespace NeonRecall.Game.Pattern
             // If starting fresh or after completion/failure, append one new tile
             if (_state == RoundState.Failed || _state == RoundState.Idle || _state == RoundState.RoundComplete)
             {
+                
                 // Update RunController phase to Playback
                 if (_runController != null && _runController.Status == RunStatus.Active)
                 {
@@ -205,20 +566,21 @@ namespace NeonRecall.Game.Pattern
                     return;
                 }
 
-                // Generate random tile index and add to pattern
-                // CRITICAL: Use .Add() to append, NEVER .Insert(0, ...) which would reverse order
-                int randomTileIndex = Random.Range(0, _allTiles.Count);
-                int tileIndex = _allTiles[randomTileIndex].TileIndex;
-                _pattern.Add(tileIndex);
-                
-                // Increment depth in RunController (only when adding new tile)
-                if (_runController != null)
+                bool appliedDeterministicSequence = TryApplyDeterministicSequenceForRound(_currentRound);
+                if (!appliedDeterministicSequence)
                 {
-                    _runController.IncrementDepth();
+                    // Legacy fallback if no deterministic set is assigned.
+                    int randomTileIndex = Random.Range(0, _allTiles.Count);
+                    int tileIndex = _allTiles[randomTileIndex].TileIndex;
+                    _pattern.Add(tileIndex);
+
+                    // NOTE: depth (the level meter) now increments on sequence COMPLETION
+                    // (see HandleSuccess/SkipRound), not when the sequence starts.
+
+                    string fallbackPatternStr = string.Join(",", _pattern);
+                    Debug.Log($"[PatternManager] Pattern creation: Added tile {tileIndex} to pattern. pattern=[{fallbackPatternStr}], patternLength={_pattern.Count}, Depth: {_runController?.CurrentDepth ?? 0}");
                 }
-                
                 string newPatternStr = string.Join(",", _pattern);
-                Debug.Log($"[PatternManager] Pattern creation: Added tile {tileIndex} to pattern. pattern=[{newPatternStr}], patternLength={_pattern.Count}, Depth: {_runController?.CurrentDepth ?? 0}");
                 Debug.Log($"[PatternManager] Starting new round {_currentRound}. Pattern length: {_pattern.Count}, pattern=[{newPatternStr}], currentStep={_currentInputIndex}");
             }
             else
@@ -228,6 +590,15 @@ namespace NeonRecall.Game.Pattern
             }
 
             // Start pattern playback
+            // CRITICAL: Check if game was paused by power-up reward notification
+            // If so, set pending playback flag and return - playback will start when game resumes
+            if (Time.timeScale == 0f)
+            {
+                _pendingPlaybackWhilePaused = true;
+                Debug.LogWarning("[PatternManager] Game paused before pattern playback - playback will start when game resumes.");
+                return; // Don't start playback while paused
+            }
+            
             StartPatternPlayback();
         }
 
@@ -237,9 +608,50 @@ namespace NeonRecall.Game.Pattern
         /// </summary>
         public void StartPatternPlayback()
         {
-            if (_pattern.Count == 0)
+            
+            // CRITICAL FIX: Never start playback when game is paused - coroutines will complete instantly when resumed
+            if (Time.timeScale == 0f)
+            {
+                Debug.LogWarning("[PatternManager] Cannot start playback while game is paused. Will start when game resumes.");
+                _pendingPlaybackWhilePaused = true;
+                
+                return;
+            }
+            
+            // CRITICAL FIX: Always stop any running/paused coroutines before starting a new playback.
+            // This prevents paused coroutines from completing when the game resumes and clearing the pattern.
+            // This ensures RevealPowerUp can replay the pattern even if a previous playback was paused.
+            if (_sequencePlayer != null)
+            {
+                // Stop any running coroutines (including paused ones) to prevent them from completing
+                // when Time.timeScale changes back to 1
+                if (_sequencePlayer.IsPlaying)
+                {
+                    Debug.LogWarning("[PatternManager] Stopping paused/interrupted playback before starting new one.");
+                    _sequencePlayer.StopPlayback();
+                    
+                }
+                else
+                {
+                    // Even if IsPlaying is false, there might be a paused coroutine still running
+                    // Stop all coroutines to be safe (this is a no-op if no coroutines are running)
+                    _sequencePlayer.StopPlayback();
+                    
+                }
+            }
+            
+            // CRITICAL FIX: If pattern is empty but we have a preserved pattern, use it for replay
+            // This handles the case where a paused playback completed and cleared the pattern
+            if (_pattern.Count == 0 && _preservedPatternForReplay.Count > 0)
+            {
+                Debug.LogWarning($"[PatternManager] Pattern is empty, but using preserved pattern for replay: [{string.Join(",", _preservedPatternForReplay)}]");
+                _pattern = new List<int>(_preservedPatternForReplay);
+                
+            }
+            else if (_pattern.Count == 0)
             {
                 Debug.LogWarning("[PatternManager] No pattern to play!");
+                
                 return;
             }
 
@@ -256,6 +668,11 @@ namespace NeonRecall.Game.Pattern
             // Take snapshot of pattern order to detect any modifications
             _patternSnapshotAtPlaybackStart = new List<int>(_pattern);
             
+            // CRITICAL: Preserve pattern for RevealPowerUp replay
+            // This ensures the pattern is available even if playback completes and clears it
+            _preservedPatternForReplay = new List<int>(_pattern);
+            Debug.Log($"[PatternManager] Preserved pattern for replay: [{string.Join(",", _preservedPatternForReplay)}]");
+            
             SetState(RoundState.PlayingPattern, "starting pattern playback");
 
             if (_inputManager != null)
@@ -266,17 +683,29 @@ namespace NeonRecall.Game.Pattern
 
             if (_sequencePlayer != null)
             {
+                
                 // Ensure event subscription is active (defensive check)
-                _sequencePlayer.OnPlaybackComplete -= OnPatternPlaybackComplete; // Remove old subscription
-                _sequencePlayer.OnPlaybackComplete += OnPatternPlaybackComplete; // Add fresh subscription
+                // CRITICAL: The -= operator only removes the specific delegate instance, not all subscribers
+                // So this is safe - it won't remove RevealPowerUp's subscription
+                // Remove our subscription if it exists (safe even if it doesn't exist)
+                int subscriberCountBefore = _sequencePlayer.GetOnPlaybackCompleteSubscriberCount();
+                _sequencePlayer.OnPlaybackComplete -= OnPatternPlaybackComplete;
+                int subscriberCountAfterRemove = _sequencePlayer.GetOnPlaybackCompleteSubscriberCount();
+                
+                // Add our subscription (will be a no-op if already subscribed, but safe to do)
+                _sequencePlayer.OnPlaybackComplete += OnPatternPlaybackComplete;
+                int subscriberCountAfterAdd = _sequencePlayer.GetOnPlaybackCompleteSubscriberCount();
                 
                 // Pass a copy to SequencePlayer to ensure it cannot modify the original
                 List<int> patternCopy = new List<int>(_pattern);
+                
                 _sequencePlayer.PlaySequence(patternCopy, _allTiles);
+                
             }
             else
             {
                 Debug.LogError("[PatternManager] StartPatternPlayback: _sequencePlayer is null! Cannot play pattern.");
+                
             }
         }
 
@@ -285,6 +714,7 @@ namespace NeonRecall.Game.Pattern
         /// </summary>
         public void OnPatternPlaybackComplete()
         {
+            
             Debug.Log($"[PatternManager] ===== OnPatternPlaybackComplete CALLED =====");
             Debug.Log($"[PatternManager] Pattern playback complete. Waiting for input... currentStep BEFORE reset={_currentInputIndex}, _inputPhaseStarted={_inputPhaseStarted}");
             
@@ -309,7 +739,7 @@ namespace NeonRecall.Game.Pattern
             
             string patternStr = string.Join(",", _pattern);
             string snapshotStr = string.Join(",", _patternSnapshotAtPlaybackStart);
-            int expectedFirstTile = _pattern.Count > 0 ? _pattern[0] : -1;
+            int expectedFirstTile = ExpectedTileAtStep(0); // Reverse modifier aware
             Debug.Log($"[PatternManager] OnPatternPlaybackComplete → RESET currentStep: {oldValue} → 0. pattern=[{patternStr}], patternLength={_pattern.Count}");
             Debug.Log($"[PatternManager] INPUT pattern order (after playback) = {patternStr}");
             Debug.Log($"[PatternManager] ENTER input mode, currentStep={_currentInputIndex}, expected={expectedFirstTile}");
@@ -356,6 +786,36 @@ namespace NeonRecall.Game.Pattern
             
             Debug.Log($"[PatternManager] OnPatternPlaybackComplete: Verified currentStep={_currentInputIndex}. Ready for input.");
 
+            // Blackout modifier: the board goes dark for the recall phase. Applied
+            // BEFORE the Reveal check below so Reveal can still light pattern tiles
+            // over the darkness (a satisfying counter to this twist).
+            if (_activeModifier == LevelModifierType.Blackout && _visualsController != null)
+            {
+                _visualsController.DimAllInstant(LevelModifierInfo.BlackoutBrightness);
+                Debug.Log("[PatternManager] Blackout modifier: board dimmed for recall phase.");
+            }
+
+            // Check if we should keep tiles lit for this pattern (set by Reveal power-up)
+            if (_keepTilesLitForNextPattern)
+            {
+                KeepPatternTilesLit();
+                _keepTilesLitForNextPattern = false; // Clear flag after using it
+                Debug.Log("[PatternManager] Pattern tiles kept lit (Reveal power-up effect).");
+            }
+
+            // TIMING FIX: Add delay before enabling input to give player time to prepare
+            // This prevents the pattern from feeling like it's jumping in too quick
+            StartCoroutine(EnableInputAfterDelay(expectedFirstTile));
+        }
+        
+        /// <summary>
+        /// Coroutine that waits before enabling input after pattern playback completes.
+        /// </summary>
+        private IEnumerator EnableInputAfterDelay(int expectedFirstTile)
+        {
+            
+            yield return new WaitForSeconds(_inputDelayAfterPlayback);
+            
             if (_inputManager != null)
             {
                 // CRITICAL: Final safety check right before enabling input
@@ -367,10 +827,24 @@ namespace NeonRecall.Game.Pattern
                     _tapHandledForCurrentStep = false;
                 }
                 
+                // Track when input phase actually starts for timing comparison
+                _inputPhaseStartTime = Time.time;
+                
                 // expectedFirstTile is already declared above, reuse it
                 Debug.Log($"[PatternManager] ENABLING INPUT - playback complete. currentStep={_currentInputIndex}, expected first tile={expectedFirstTile}, _inputPhaseStarted={_inputPhaseStarted}, pattern=[{string.Join(",", _pattern)}]");
                 _inputManager.SetInputEnabled(true);
                 Debug.Log($"[InputManager] Input enabled by PatternManager. Ready for player taps. Expected first tile: {expectedFirstTile}");
+
+                // One-time Reverse teaching hint: point at the correct starting tile
+                // (the LAST tile of the pattern) so "enter backwards" is learned by
+                // seeing, not by reading. Shown once per player, ever.
+                if (_reverseHintPending && IsReverseActive && _pattern.Count > 0 && _sequencePlayer != null)
+                {
+                    _reverseHintPending = false;
+                    _sequencePlayer.PreviewNextTile(ExpectedTileAtStep(0), _allTiles, 2.5f);
+                    Debug.Log("[PatternManager] Reverse hint shown: highlighted the pattern's last tile as the starting tap.");
+                    OnReverseHintShown?.Invoke();
+                }
                 
                 // CRITICAL: One final verification AFTER enabling input
                 // This catches any race conditions or unexpected modifications
@@ -463,9 +937,13 @@ namespace NeonRecall.Game.Pattern
                 }
 
                 string patternStr = string.Join(",", _pattern);
-                int expectedTile = _pattern[_currentInputIndex];
+                int expectedTile = ExpectedTileAtStep(_currentInputIndex); // Reverse modifier aware
+                float tapTime = Time.time;
+                float timeSinceInputPhaseStart = tapTime - _inputPhaseStartTime;
+                
                 Debug.Log($"[PatternManager] INPUT pattern order = {patternStr}");
                 Debug.Log($"[PatternManager] HandleTileTapped EVALUATING: tile={tileIndex}, step={_currentInputIndex}/{_pattern.Count}, expected={expectedTile}, pattern=[{patternStr}], state={_state}");
+                Debug.Log($"[PatternManager] Input timing: timeSinceInputStart={timeSinceInputPhaseStart:F3}s");
 
                 if (tileIndex != expectedTile)
                 {
@@ -510,7 +988,19 @@ namespace NeonRecall.Game.Pattern
         /// </summary>
         private IEnumerator HandleSuccess()
         {
+            
             Debug.Log("[PatternManager] Pattern completed successfully. Playing success feedback.");
+            
+            // CRITICAL: Preserve pattern BEFORE clearing it (for RevealPowerUp replay)
+            // This ensures the pattern is available even if power-up notification appears after round completion
+            if (_pattern.Count > 0)
+            {
+                _preservedPatternForReplay = new List<int>(_pattern);
+                // CRITICAL: Also preserve the current round number
+                _preservedRoundForReplay = _currentRound;
+                Debug.Log($"[PatternManager] Preserved pattern for replay on round completion: [{string.Join(",", _preservedPatternForReplay)}], round: {_currentRound}");
+                
+            }
             
             SetState(RoundState.RoundComplete, "pattern completed successfully");
             OnRoundComplete?.Invoke(_currentRound);
@@ -521,10 +1011,29 @@ namespace NeonRecall.Game.Pattern
                 _inputManager.SetInputEnabled(false);
             }
 
+            // Blackout modifier: lift the darkness before the success flash
+            if (_activeModifier == LevelModifierType.Blackout && _visualsController != null)
+            {
+                _visualsController.RestoreAllTilesInstant();
+            }
+
             // Update RunController: Increment streak
             if (_runController != null)
             {
                 _runController.IncrementStreak();
+
+                // Level meter: +1 per completed sequence. Doing this on COMPLETION (not at
+                // sequence start) means the meter fills the moment the player succeeds, and
+                // any level-up triggered by crossing the threshold fires while the round is
+                // safely in RoundComplete state (before the next pattern starts).
+                _runController.IncrementDepth();
+            }
+
+            // Energy bar: completing a sequence restores some life (Endless Arcade)
+            var successEnergy = GetEnergySystem();
+            if (successEnergy != null && successEnergy.EnabledForRun)
+            {
+                successEnergy.OnSequenceCompleted();
             }
 
             // Calculate and add score via ScoringSystem
@@ -545,6 +1054,83 @@ namespace NeonRecall.Game.Pattern
             // Advance to next round
             _currentRound++;
             StartCoroutine(AdvanceToNextRound());
+        }
+
+        /// <summary>
+        /// Skips the current round, completing it instantly.
+        /// Fires the same completion events as a successful player input.
+        /// Used by Skip power-up.
+        /// </summary>
+        public void SkipRound()
+        {
+            if (_state != RoundState.WaitingForInput)
+            {
+                Debug.LogWarning($"[PatternManager] Cannot skip round - not in input phase. State: {_state}");
+                return;
+            }
+
+            Debug.Log("[PatternManager] Round skipped via power-up. Triggering completion logic.");
+
+            // Fire completion events (same as HandleSuccess but without visual feedback)
+            SetState(RoundState.RoundComplete, "round skipped via power-up");
+            OnRoundComplete?.Invoke(_currentRound);
+
+            if (_inputManager != null)
+            {
+                _inputManager.SetInputEnabled(false);
+            }
+
+            // Blackout modifier: lift the darkness (no flash restores it on skip)
+            if (_activeModifier == LevelModifierType.Blackout && _visualsController != null)
+            {
+                _visualsController.RestoreAllTilesInstant();
+            }
+
+            // Update RunController: Increment streak + level meter (same as HandleSuccess)
+            if (_runController != null)
+            {
+                _runController.IncrementStreak();
+                _runController.IncrementDepth();
+            }
+
+            // Calculate and add score via ScoringSystem
+            if (_scoringSystem != null)
+            {
+                _scoringSystem.OnSequenceCompleted();
+            }
+
+            // Advance to next round immediately (no visual feedback delay)
+            _currentRound++;
+            StartCoroutine(AdvanceToNextRound());
+        }
+
+        /// <summary>
+        /// Undoes the last input (for Undo power-up).
+        /// Reverts _currentInputIndex and unlocks the step for retry.
+        /// Returns true if undo was successful, false otherwise.
+        /// </summary>
+        public bool UndoLastInput()
+        {
+            if (_state != RoundState.WaitingForInput)
+            {
+                Debug.LogWarning($"[PatternManager] Cannot undo - not in input phase. State: {_state}");
+                return false;
+            }
+
+            // Can only undo if we've made at least one input
+            if (_currentInputIndex <= 0)
+            {
+                Debug.LogWarning("[PatternManager] Cannot undo - no input to undo.");
+                return false;
+            }
+
+            // Revert to previous step
+            int previousStep = _currentInputIndex - 1;
+            CurrentInputIndex = previousStep;
+            _tapHandledForCurrentStep = false; // Unlock the step for retry
+
+            Debug.Log($"[PatternManager] Undo successful - reverted to step {previousStep}/{_pattern.Count}");
+            return true;
         }
 
         /// <summary>
@@ -569,6 +1155,12 @@ namespace NeonRecall.Game.Pattern
             // NOTE: Streak is NOT reset on failure - it persists so it can be shown in Game Over panel
             // Streak will only reset when a new run starts (via RunController.Reset())
 
+            // Blackout modifier: lift the darkness so the failure flash reads clearly
+            if (_activeModifier == LevelModifierType.Blackout && _visualsController != null)
+            {
+                _visualsController.RestoreAllTilesInstant();
+            }
+
             // Flash failure feedback
             if (_visualsController != null)
             {
@@ -577,7 +1169,7 @@ namespace NeonRecall.Game.Pattern
 
             // Check for SecondChancePowerUp before failing
             bool mistakeForgiven = false;
-            if (_powerUpManager != null)
+            if (ArePowerUpsEnabled() && _powerUpManager != null)
             {
                 var secondChance = _powerUpManager.GetActivePowerUp<PowerUps.SecondChancePowerUp>();
                 if (secondChance != null && secondChance.IsActive)
@@ -599,6 +1191,30 @@ namespace NeonRecall.Game.Pattern
                     }
                 }
 
+                // Check ExtraLifePowerUp
+                if (!mistakeForgiven)
+                {
+                    var extraLife = _powerUpManager.GetActivePowerUp<PowerUps.ExtraLifePowerUp>();
+                    if (extraLife != null && extraLife.IsActive)
+                    {
+                        mistakeForgiven = extraLife.ForgiveMistake();
+                        if (mistakeForgiven)
+                        {
+                            Debug.Log("[PatternManager] Mistake forgiven by ExtraLifePowerUp. Continuing run...");
+                            // Don't fail - continue the round
+                            SetState(RoundState.WaitingForInput, "mistake forgiven by extra life");
+                            if (_inputManager != null)
+                            {
+                                _inputManager.SetInputEnabled(true);
+                            }
+                            // Reset input index to allow retry
+                            CurrentInputIndex = 0;
+                            _tapHandledForCurrentStep = false;
+                            yield break; // Exit coroutine - don't fail
+                        }
+                    }
+                }
+
                 // Also check ShieldPowerUp (legacy support)
                 if (!mistakeForgiven && _powerUpManager.CheckShield())
                 {
@@ -612,6 +1228,32 @@ namespace NeonRecall.Game.Pattern
                     CurrentInputIndex = 0;
                     _tapHandledForCurrentStep = false;
                     yield break;
+                }
+            }
+
+            // Energy bar (Endless Arcade): the mistake drains energy. If any remains,
+            // the player survives and the SAME sequence replays from the start.
+            if (!mistakeForgiven)
+            {
+                var energySystem = GetEnergySystem();
+                if (energySystem != null && energySystem.EnabledForRun &&
+                    _runController != null && _runController.IsEndlessArcadeMode &&
+                    _runController.Status == RunStatus.Active)
+                {
+                    if (energySystem.TryAbsorbMistake())
+                    {
+                        Debug.Log("[PatternManager] Mistake absorbed by energy bar - replaying the same sequence.");
+
+                        // Let the red flash read before the replay starts
+                        yield return new WaitForSeconds(0.5f);
+
+                        CurrentInputIndex = 0;
+                        _tapHandledForCurrentStep = false;
+                        StartPatternPlayback(); // Re-uses _pattern: same sequence, from the top
+                        yield break;
+                    }
+
+                    Debug.Log("[PatternManager] Energy bar empty - run over.");
                 }
             }
 
@@ -637,12 +1279,194 @@ namespace NeonRecall.Game.Pattern
         /// </summary>
         private IEnumerator AdvanceToNextRound()
         {
+            // Clear order numbers from tiles (in case they were shown by Reveal power-up)
+            ClearOrderNumbers();
+            
+            // Restore tiles to normal brightness before starting next round
+            // (in case they were kept lit by Reveal power-up)
+            if (_visualsController != null)
+            {
+                _visualsController.RestoreAllTilesInstant();
+                Debug.Log("[PatternManager] Restored all tiles to normal brightness before next round.");
+            }
+            
             // CRITICAL: Reset currentStep to 0 before advancing to next round
             _currentInputIndex = 0;
             Debug.Log($"[PatternManager] AdvanceToNextRound: resetting currentStep=0 before starting new round");
-            
-            yield return new WaitForSeconds(1.0f);
+            yield return new WaitForSeconds(_delayBeforeNextPattern);
             StartNewRound();
+        }
+
+        private bool TryApplyDeterministicSequenceForRound(int roundNumber)
+        {
+            if (_sequenceSet == null)
+            {
+                return false;
+            }
+
+            List<int> sequenceForRound;
+            if (_sequenceSet.selectionMode == SequenceSelectionMode.ShuffleBag)
+            {
+                if (!TryDrawFromShuffleBag(out sequenceForRound))
+                {
+                    return false;
+                }
+            }
+            else if (!_sequenceSet.TryGetSequenceForRound(roundNumber, out sequenceForRound))
+            {
+                return false;
+            }
+
+            if (sequenceForRound == null || sequenceForRound.Count == 0)
+            {
+                return false;
+            }
+
+            foreach (int tileIndex in sequenceForRound)
+            {
+                bool tileExists = _allTiles.Exists(t => t != null && t.TileIndex == tileIndex);
+                if (!tileExists)
+                {
+                    Debug.LogWarning($"[PatternManager] Sequence set '{_sequenceSet.name}' references inactive/missing tile index {tileIndex} for round {roundNumber}. Falling back to random generation.");
+                    return false;
+                }
+            }
+
+            _pattern = new List<int>(sequenceForRound);
+
+            Debug.Log($"[PatternManager] Using deterministic sequence for round {roundNumber}: [{string.Join(",", _pattern)}]");
+            return true;
+        }
+
+        /// <summary>
+        /// Draws the next sequence index from the shuffle bag (Tetris-style):
+        /// all sequences play once in random order before any repeats, and the
+        /// first draw after a refill never repeats the previously drawn sequence.
+        /// </summary>
+        private bool TryDrawFromShuffleBag(out List<int> sequence)
+        {
+            sequence = null;
+            if (_sequenceSet == null || _sequenceSet.sequences == null || _sequenceSet.sequences.Count == 0)
+            {
+                return false;
+            }
+
+            // Reset bag state if the sequence set was swapped without going through SetSequenceSet
+            if (_bagSourceSet != _sequenceSet)
+            {
+                _sequenceBag.Clear();
+                _bagSourceSet = _sequenceSet;
+                _lastDrawnSequenceIndex = -1;
+            }
+
+            // At most one refill per draw; entries with empty tile lists are skipped
+            for (int refills = 0; refills < 2; refills++)
+            {
+                while (_sequenceBag.Count > 0)
+                {
+                    int drawnIndex = _sequenceBag[_sequenceBag.Count - 1];
+                    _sequenceBag.RemoveAt(_sequenceBag.Count - 1);
+
+                    if (_sequenceSet.TryGetSequenceAt(drawnIndex, out sequence))
+                    {
+                        _lastDrawnSequenceIndex = drawnIndex;
+                        Debug.Log($"[PatternManager] ShuffleBag drew sequence {drawnIndex} from '{_sequenceSet.name}' ({_sequenceBag.Count} left in bag).");
+                        return true;
+                    }
+                }
+
+                RefillShuffleBag();
+            }
+
+            return false;
+        }
+
+        private void RefillShuffleBag()
+        {
+            _sequenceBag.Clear();
+
+            // Length filter first (arcade progression sets a per-level range)
+            bool filterActive = _minSequenceLength > 0 && _maxSequenceLength >= _minSequenceLength;
+            if (filterActive)
+            {
+                for (int i = 0; i < _sequenceSet.sequences.Count; i++)
+                {
+                    PatternSequenceEntry entry = _sequenceSet.sequences[i];
+                    int length = entry?.tileIndices != null ? entry.tileIndices.Count : 0;
+                    if (length >= _minSequenceLength && length <= _maxSequenceLength)
+                    {
+                        _sequenceBag.Add(i);
+                    }
+                }
+
+                if (_sequenceBag.Count == 0)
+                {
+                    Debug.LogWarning($"[PatternManager] No sequences in '{_sequenceSet.name}' match length range " +
+                                     $"{_minSequenceLength}-{_maxSequenceLength} - falling back to the full pack.");
+                }
+            }
+
+            // No filter (or filter matched nothing): use the full pack
+            if (_sequenceBag.Count == 0)
+            {
+                for (int i = 0; i < _sequenceSet.sequences.Count; i++)
+                {
+                    _sequenceBag.Add(i);
+                }
+            }
+
+            // Fisher-Yates shuffle
+            for (int i = _sequenceBag.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                int temp = _sequenceBag[i];
+                _sequenceBag[i] = _sequenceBag[j];
+                _sequenceBag[j] = temp;
+            }
+
+            // Draws pop from the end of the list - make sure the first draw of the new
+            // bag doesn't repeat the last sequence the player just played
+            int lastSlot = _sequenceBag.Count - 1;
+            if (_sequenceBag.Count > 1 && _sequenceBag[lastSlot] == _lastDrawnSequenceIndex)
+            {
+                int temp = _sequenceBag[0];
+                _sequenceBag[0] = _sequenceBag[lastSlot];
+                _sequenceBag[lastSlot] = temp;
+            }
+
+            Debug.Log($"[PatternManager] ShuffleBag refilled with {_sequenceBag.Count} sequences.");
+        }
+
+        /// <summary>
+        /// Preserves the current pattern for replay (used by RevealPowerUp).
+        /// Can be called externally to ensure pattern is preserved even if it gets cleared.
+        /// </summary>
+        public void PreservePatternForReplay()
+        {
+            if (_pattern.Count > 0)
+            {
+                _preservedPatternForReplay = new List<int>(_pattern);
+                // CRITICAL: Also preserve the current round number
+                _preservedRoundForReplay = _currentRound;
+                Debug.Log($"[PatternManager] Pattern preserved for replay (external call): [{string.Join(",", _preservedPatternForReplay)}], round: {_currentRound}");
+                
+            }
+            else if (_preservedPatternForReplay.Count > 0)
+            {
+                Debug.Log($"[PatternManager] Current pattern is empty, but preserved pattern exists: [{string.Join(",", _preservedPatternForReplay)}]");
+            }
+            else
+            {
+                Debug.LogWarning("[PatternManager] Cannot preserve pattern - both current and preserved patterns are empty!");
+            }
+        }
+        
+        /// <summary>
+        /// Gets the preserved pattern for replay (used by RevealPowerUp to keep tiles lit).
+        /// </summary>
+        public List<int> GetPreservedPatternForReplay()
+        {
+            return new List<int>(_preservedPatternForReplay);
         }
 
         /// <summary>
@@ -655,6 +1479,14 @@ namespace NeonRecall.Game.Pattern
             _currentInputIndex = 0;
             Debug.Log("[PatternManager] Reset currentStep to 0 (reason: pattern reset)");
             _currentRound = 1;
+            // During a level-up transition the board is reset mid-flow and the deferred
+            // round request must survive (it's what starts play on the new board when the
+            // hold releases). On real resets (quit to menu, run end) there is no hold,
+            // so stale deferred rounds are cleared as before.
+            if (!_transitionHold)
+            {
+                _pendingRoundStartAfterHold = false;
+            }
             SetState(RoundState.Idle, "pattern reset");
 
             if (_sequencePlayer != null)

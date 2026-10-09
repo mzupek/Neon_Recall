@@ -317,14 +317,31 @@ namespace NeonRecall.UI
 #endif
             }
 
-            // Update depth text with label
+            // Update depth text with label. Arcade runs show the level reached and,
+            // once the campaign has been beaten, the campaign-complete status.
             if (_depthText != null)
             {
-#if TMP_PRESENT || UNITY_TEXTMESHPRO
-                _depthText.text = $"Depth: {run.CurrentDepth}";
-#else
-                _depthText.text = $"Depth: {run.CurrentDepth}";
-#endif
+                string depthLine;
+                if (run.IsEndlessArcadeMode)
+                {
+                    var endlessMode = FindObjectOfType<EndlessArcadeMode>();
+                    int level = endlessMode != null
+                        ? Mathf.Max(endlessMode.CurrentLevel, run.CurrentRound)
+                        : run.CurrentRound;
+
+                    var progression = FindObjectOfType<NeonRecall.Progression.ProgressionManager>();
+                    bool campaignBeaten = progression != null && progression.CampaignBeaten;
+
+                    depthLine = campaignBeaten
+                        ? $"Level: {level}  -  CAMPAIGN COMPLETE"
+                        : $"Level: {level}";
+                }
+                else
+                {
+                    depthLine = $"Depth: {run.CurrentDepth}";
+                }
+
+                _depthText.text = depthLine;
             }
 
             // Update streak text with label
@@ -451,6 +468,19 @@ namespace NeonRecall.UI
             // Return to main menu by ending the run (if not already ended) and showing difficulty buttons
             if (_gameModeController != null)
             {
+                // The HUD (and pause button) only hide on a NotStarted status. The run
+                // usually already ended (status Failed) by the time the Game Over
+                // screen shows, so publish the transition explicitly.
+                RunController currentRun = _gameModeController.CurrentRun;
+                if (currentRun != null)
+                {
+                    currentRun.SetStatus(RunStatus.NotStarted);
+                }
+                else
+                {
+                    EventBus.PublishRunStatusChanged(RunStatus.NotStarted);
+                }
+
                 // End the current run (cleans up board, resets systems, etc.)
                 // This is safe to call even if the run already ended - it checks for null
                 _gameModeController.EndRun();

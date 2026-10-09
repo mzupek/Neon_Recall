@@ -109,3 +109,8 @@ _ReSharper*/
 ehthumbs.db
 Thumbs.db
 
+
+# Local tool noise
+.DS_Store
+.cursor/debug.log
+iOS_Build/

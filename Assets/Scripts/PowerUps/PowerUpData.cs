@@ -31,7 +31,13 @@ namespace NeonRecall.PowerUps
         Rewind,
         TempoFreeze,
         DoubleScore,
-        SlowMotion
+        SlowMotion,
+        Reveal,
+        SlowMo,
+        Skip,
+        ExtraLife,
+        Undo,
+        Predict
     }
 }
 

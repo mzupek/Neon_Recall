@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NeonRecall.Game.Audio;
 using UnityEngine;
 
@@ -19,6 +20,11 @@ namespace NeonRecall.Game.Tiles
         [SerializeField] private float baseVolume = 0.5f;
         [Tooltip("Maximum duration to play the note (0 = play full clip length). Set to 0 to let the clip play naturally.")]
         [SerializeField] private float noteDuration = 0f; // 0 = play full clip length
+        
+        [Header("Instrument Settings")]
+        [Tooltip("Number of AudioSources for overlapping notes (allows notes to ring out like an instrument). Default 2 allows the same tile to play overlapping notes.")]
+        [Range(1, 4)]
+        [SerializeField] private int _audioSourcePoolSize = 2; // Allow 2 simultaneous notes per tile
 
         // Musical note frequencies (C3 to F6 range)
         // C3 = 130.81 Hz, F6 = 1396.91 Hz
@@ -30,6 +36,8 @@ namespace NeonRecall.Game.Tiles
         private float _assignedFrequency;
         private int _tileIndex = -1;
         private Coroutine _playNoteCoroutine;
+        private List<AudioSource> _audioSourcePool = new List<AudioSource>(); // Pool for overlapping notes
+        private int _currentSourceIndex = 0; // Round-robin index
 
         private void Awake()
         {
@@ -49,6 +57,22 @@ namespace NeonRecall.Game.Tiles
                 {
                     audioSource.Stop();
                     Debug.LogWarning($"[TileAudio] Stopped audio that was playing during Awake for tile {_tileIndex}!");
+                }
+            }
+            
+            // Create pool of AudioSources for overlapping notes (instrument feel)
+            if (_audioSourcePoolSize > 1)
+            {
+                for (int i = 0; i < _audioSourcePoolSize; i++)
+                {
+                    GameObject sourceObj = new GameObject($"TileAudioSource_{i}");
+                    sourceObj.transform.SetParent(transform);
+                    AudioSource source = sourceObj.AddComponent<AudioSource>();
+                    source.playOnAwake = false;
+                    source.loop = false;
+                    source.spatialBlend = 0f; // 2D audio
+                    source.volume = baseVolume;
+                    _audioSourcePool.Add(source);
                 }
             }
         }
@@ -93,7 +117,36 @@ namespace NeonRecall.Game.Tiles
         }
 
         /// <summary>
+        /// Gets an available AudioSource from the pool for overlapping notes.
+        /// Returns the main AudioSource if pool is disabled (size = 1).
+        /// </summary>
+        private AudioSource GetAvailableAudioSource()
+        {
+            // If pool is disabled or not created, use main source
+            if (_audioSourcePoolSize <= 1 || _audioSourcePool.Count == 0)
+            {
+                return audioSource;
+            }
+
+            // Find an AudioSource that's not playing (preferred)
+            for (int i = 0; i < _audioSourcePool.Count; i++)
+            {
+                int index = (_currentSourceIndex + i) % _audioSourcePool.Count;
+                if (!_audioSourcePool[index].isPlaying)
+                {
+                    _currentSourceIndex = index;
+                    return _audioSourcePool[index];
+                }
+            }
+
+            // All sources playing, use round-robin (will allow overlap - oldest note continues ringing)
+            _currentSourceIndex = (_currentSourceIndex + 1) % _audioSourcePool.Count;
+            return _audioSourcePool[_currentSourceIndex];
+        }
+
+        /// <summary>
         /// Plays the assigned musical note using coroutine-based playback.
+        /// Uses AudioSource pool to allow notes to ring out and overlap (instrument feel).
         /// Allows the audio clip to play its full natural length without cutting it off.
         /// </summary>
         public void PlayNote()
@@ -104,19 +157,15 @@ namespace NeonRecall.Game.Tiles
                 return;
             }
 
-            // Stop any existing playback on THIS tile only (allow other tiles to play simultaneously)
-            // But only stop if we're starting a new note (don't interrupt if already playing the same note)
+            // Stop any existing playback coroutine (but don't stop audio - let it ring out)
             if (_playNoteCoroutine != null)
             {
                 StopCoroutine(_playNoteCoroutine);
                 _playNoteCoroutine = null;
             }
-            
-            // Stop audio on this tile's AudioSource (but don't stop other tiles)
-            if (audioSource.isPlaying)
-            {
-                audioSource.Stop();
-            }
+
+            // INSTRUMENT FIX: Don't stop previous audio - allow notes to overlap and ring out
+            // The AudioSource pool handles multiple simultaneous notes
 
             // Start the coroutine
             _playNoteCoroutine = StartCoroutine(PlayNoteCoroutine());
@@ -124,10 +173,31 @@ namespace NeonRecall.Game.Tiles
 
         /// <summary>
         /// Coroutine that plays the note for the specified duration.
+        /// Uses AudioSource pool to allow notes to overlap and ring out (instrument feel).
         /// Uses pulse audio clip with pitch mapping if available, otherwise falls back to procedural generation.
         /// </summary>
         private IEnumerator PlayNoteCoroutine()
         {
+            // Get an available AudioSource from the pool (allows overlapping notes)
+            AudioSource sourceToUse = GetAvailableAudioSource();
+            bool isTemporarySource = false;
+            
+            // CRITICAL FIX: If all sources are playing, create a temporary AudioSource
+            // This ensures notes never get cut off - they always ring out fully
+            if (sourceToUse.isPlaying)
+            {
+                // Create a temporary AudioSource for this note
+                GameObject tempSourceObj = new GameObject($"TileAudioTemp_{_tileIndex}_{Time.time}");
+                tempSourceObj.transform.SetParent(transform);
+                sourceToUse = tempSourceObj.AddComponent<AudioSource>();
+                sourceToUse.playOnAwake = false;
+                sourceToUse.loop = false;
+                sourceToUse.spatialBlend = 0f; // 2D audio
+                sourceToUse.volume = baseVolume;
+                isTemporarySource = true;
+                Debug.Log($"[TileAudio] All AudioSources busy for tile {_tileIndex} - created temporary source for overlapping note");
+            }
+            
             // Use pulse clip if assigned, otherwise generate procedural tone
             if (_duneToneClip != null)
             {
@@ -139,79 +209,87 @@ namespace NeonRecall.Game.Tiles
                 PatternAudioController patternAudio = FindObjectOfType<PatternAudioController>();
                 if (patternAudio != null)
                 {
-                    // Use reflection or add a public getter - for now use default
-                    // We'll add a public getter method to PatternAudioController
                     basePitch = patternAudio.GetBasePitch();
                 }
                 
                 // Final pitch = basePitch * musicalPitch (matching PatternAudioController formula)
                 float finalPitch = basePitch * musicalPitch;
                 
-                // Stop any currently playing audio
-                if (audioSource.isPlaying)
-                {
-                    audioSource.Stop();
-                }
-                
                 // Set pitch and play directly (PlayOneShot doesn't respect pitch)
-                audioSource.pitch = Mathf.Clamp(finalPitch, 0.5f, 3.0f);
-                audioSource.clip = _duneToneClip;
-                audioSource.volume = baseVolume;
+                sourceToUse.pitch = Mathf.Clamp(finalPitch, 0.5f, 3.0f);
+                sourceToUse.clip = _duneToneClip;
+                sourceToUse.volume = baseVolume;
                 
                 // Small delay to ensure AudioSource is ready
                 yield return null;
                 
-                audioSource.Play();
+                // Play the note - it will ring out fully without being cut off
+                sourceToUse.Play();
                 
-                Debug.Log($"[TileAudio] Playing pulse clip for tile {_tileIndex} at pitch {finalPitch:F3}x (musical: {musicalPitch:F3}x, base: {basePitch:F3}x), clip length={_duneToneClip.length:F3}s");
+                Debug.Log($"[TileAudio] Playing pulse clip for tile {_tileIndex} at pitch {finalPitch:F3}x (musical: {musicalPitch:F3}x, base: {basePitch:F3}x) using source {(_audioSourcePoolSize > 1 ? sourceToUse.name : "main")}, clip length={_duneToneClip.length:F3}s");
                 
                 // Calculate actual clip duration accounting for pitch
                 // Higher pitch = shorter duration, lower pitch = longer duration
                 float clipDuration = _duneToneClip.length / finalPitch;
                 
-                // If noteDuration is set (> 0), use it; otherwise play full clip length
-                float playDuration = noteDuration > 0f ? Mathf.Min(noteDuration, clipDuration) : clipDuration;
+                // INSTRUMENT FIX: For instrument feel, always play full clip length
+                // Don't limit by noteDuration - let notes ring out fully
+                float playDuration = clipDuration; // Always use full clip duration
                 
                 Debug.Log($"[TileAudio] Waiting {playDuration:F3}s for clip to finish (pitch-adjusted duration)");
                 
                 // Wait for the audio to finish playing naturally
-                // Use WaitWhile to wait until audio stops (more reliable than WaitForSeconds)
+                // INSTRUMENT FIX: Wait until audio naturally stops, not based on time limit
+                // This ensures notes ring out fully like an instrument
                 float startTime = Time.time;
-                while (audioSource != null && audioSource.isPlaying && (Time.time - startTime) < playDuration + 0.1f) // Small buffer
+                // Remove time limit - only wait while audio is playing
+                while (sourceToUse != null && sourceToUse.isPlaying)
                 {
                     yield return null; // Wait one frame
                 }
                 
                 // Audio should have finished naturally by now
                 Debug.Log($"[TileAudio] Audio playback complete for tile {_tileIndex} (played for {Time.time - startTime:F3}s)");
+                
+                // Clean up temporary source if we created one
+                if (isTemporarySource && sourceToUse != null && sourceToUse.gameObject != null)
+                {
+                    Destroy(sourceToUse.gameObject);
+                }
             }
-            else if (audioSource.clip == null)
+            else if (sourceToUse.clip == null)
             {
                 Debug.Log($"[TileAudio] No pulse clip assigned — generating procedural tone for tile {_tileIndex}.");
-                GenerateProceduralClip();
+                GenerateProceduralClip(sourceToUse);
                 
-                if (audioSource.clip != null)
+                if (sourceToUse.clip != null)
                 {
-                    audioSource.Play();
+                    sourceToUse.Play();
                     // For procedural clips, use noteDuration or clip length
-                    float playDuration = noteDuration > 0f ? noteDuration : audioSource.clip.length;
+                    float playDuration = noteDuration > 0f ? noteDuration : sourceToUse.clip.length;
                     yield return new WaitForSeconds(playDuration);
-                    if (audioSource != null && audioSource.isPlaying)
-                    {
-                        audioSource.Stop();
-                    }
+                    // Don't stop - let it ring out naturally
+                }
+                
+                // Clean up temporary source if we created one
+                if (isTemporarySource && sourceToUse != null && sourceToUse.gameObject != null)
+                {
+                    Destroy(sourceToUse.gameObject);
                 }
             }
             else
             {
                 // Use existing clip (procedural)
                 Debug.Log($"[TileAudio] Playing procedural tone for tile {_tileIndex} with pitch {_assignedFrequency:F2} Hz");
-                audioSource.Play();
-                float playDuration = noteDuration > 0f ? noteDuration : audioSource.clip.length;
+                sourceToUse.Play();
+                float playDuration = noteDuration > 0f ? noteDuration : sourceToUse.clip.length;
                 yield return new WaitForSeconds(playDuration);
-                if (audioSource != null && audioSource.isPlaying)
+                // Don't stop - let it ring out naturally
+                
+                // Clean up temporary source if we created one
+                if (isTemporarySource && sourceToUse != null && sourceToUse.gameObject != null)
                 {
-                    audioSource.Stop();
+                    Destroy(sourceToUse.gameObject);
                 }
             }
 
@@ -260,10 +338,11 @@ namespace NeonRecall.Game.Tiles
         /// <summary>
         /// Generates a procedural sine wave AudioClip at the assigned frequency.
         /// </summary>
-        private void GenerateProceduralClip()
+        private void GenerateProceduralClip(AudioSource targetSource)
         {
             int sampleRate = AudioSettings.outputSampleRate;
-            int samples = Mathf.RoundToInt(noteDuration * sampleRate);
+            float duration = noteDuration > 0f ? noteDuration : 1.0f; // Default 1 second if not set
+            int samples = Mathf.RoundToInt(duration * sampleRate);
             float[] data = new float[samples];
 
             for (int i = 0; i < samples; i++)
@@ -284,11 +363,15 @@ namespace NeonRecall.Game.Tiles
             AudioClip clip = AudioClip.Create($"TileTone_{_tileIndex}", samples, 1, sampleRate, false);
             clip.SetData(data, 0);
             
-            audioSource.clip = clip;
+            if (targetSource != null)
+            {
+                targetSource.clip = clip;
+            }
         }
 
         /// <summary>
-        /// Stops the currently playing note.
+        /// Stops the currently playing note(s).
+        /// Stops all AudioSources in the pool.
         /// </summary>
         public void StopNote()
         {
@@ -298,14 +381,24 @@ namespace NeonRecall.Game.Tiles
                 _playNoteCoroutine = null;
             }
 
+            // Stop main AudioSource
             if (audioSource != null && audioSource.isPlaying)
             {
                 audioSource.Stop();
             }
+            
+            // Stop all AudioSources in pool
+            foreach (var source in _audioSourcePool)
+            {
+                if (source != null && source.isPlaying)
+                {
+                    source.Stop();
+                }
+            }
         }
 
         /// <summary>
-        /// Sets the base volume for tile audio.
+        /// Sets the base volume for tile audio (all AudioSources).
         /// </summary>
         public void SetVolume(float newVolume)
         {
@@ -314,14 +407,27 @@ namespace NeonRecall.Game.Tiles
         }
 
         /// <summary>
-        /// Applies master volume settings from AudioManager.
+        /// Applies master volume settings from AudioManager to all AudioSources.
         /// </summary>
         public void ApplyVolume()
         {
-            if (audioSource == null) return;
-
             var mgr = AudioManager.Instance;
-            audioSource.volume = baseVolume * (mgr != null ? mgr.sfxVolume : 1f);
+            float masterVolume = mgr != null ? mgr.sfxVolume : 1f;
+            
+            // Update main AudioSource
+            if (audioSource != null)
+            {
+                audioSource.volume = baseVolume * masterVolume;
+            }
+            
+            // Update all AudioSources in pool
+            foreach (var source in _audioSourcePool)
+            {
+                if (source != null)
+                {
+                    source.volume = baseVolume * masterVolume;
+                }
+            }
         }
 
         /// <summary>

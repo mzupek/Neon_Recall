@@ -12,10 +12,14 @@ namespace NeonRecall.Game.Config
         [Header("Grid Configuration")]
         [Tooltip("Grid size (3-9). Tiles will resize to fill fixed board container.")]
         public int gridSize = 9;
+        [Tooltip("Optional layout preset. If assigned, this overrides gridSize with rows/columns from the definition.")]
+        public BoardDefinition boardDefinition;
 
         [Header("Pattern Configuration")]
         [Tooltip("Initial pattern length when run starts.")]
         public int initialPatternLength = 3;
+        [Tooltip("Optional deterministic sequence source. If assigned, random sequence generation is bypassed.")]
+        public PatternSequenceSet sequenceSet;
         
         [Tooltip("How many tiles to add per round.")]
         public int patternLengthIncrement = 1;
@@ -48,8 +52,26 @@ namespace NeonRecall.Game.Config
         [Range(0.5f, 2.0f)]
         public float musicPitchMultiplier = 1.0f;
 
+        [Header("Advanced Scaling (Beyond Round 30)")]
+        [Tooltip("Pattern length growth curve beyond Round 30. X-axis = round number, Y-axis = additional pattern length multiplier.")]
+        public AnimationCurve patternLengthGrowthCurve = AnimationCurve.Linear(0f, 1f, 100f, 1f);
+        
+        [Tooltip("Pause duration scaling curve. X-axis = round number, Y-axis = pause duration multiplier.")]
+        public AnimationCurve pauseDurationCurve = AnimationCurve.Linear(0f, 1f, 100f, 0.5f);
+        
+        [Tooltip("Highlight time scaling curve. X-axis = round number, Y-axis = highlight duration multiplier.")]
+        public AnimationCurve highlightTimeCurve = AnimationCurve.Linear(0f, 1f, 100f, 0.7f);
+        
+        [Tooltip("Dim intensity scaling curve. X-axis = round number, Y-axis = dim intensity multiplier (0-1).")]
+        public AnimationCurve dimIntensityCurve = AnimationCurve.Linear(0f, 1f, 100f, 0.8f);
+
         private void OnValidate()
         {
+            if (boardDefinition != null)
+            {
+                gridSize = Mathf.Max(boardDefinition.rows, boardDefinition.columns);
+            }
+
             // Clamp grid size to valid range
             gridSize = Mathf.Clamp(gridSize, 3, 9);
             

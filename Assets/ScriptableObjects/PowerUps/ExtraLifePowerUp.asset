@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b11bce417848437db1c786d4a6abf15, type: 3}
+  m_Name: ExtraLifePowerUp
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.PowerUps.ExtraLifePowerUp
+  powerUpName: ExtraLife
+  duration: 0
+  icon: {fileID: 21300000, guid: 7ad55d9420e7445a7bbdbe8f60ab8284, type: 3}

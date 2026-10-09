@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 187eac2002e434c6daf79d4b325f71d7, type: 3}
+  m_Name: World1_Default
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Progression.WorldData
+  _worldName: Cyber Neon
+  _worldIcon: {fileID: 21300000, guid: 06cb69d3c61864da181f2e42e87af0a5, type: 3}
+  _worldIndex: 0
+  _isUnlocked: 1
+  _requiredScore: 0
+  _requiredWorldIndex: -1
+  _primaryColor: {r: 0.15, g: 0.55, b: 1, a: 1}
+  _secondaryColor: {r: 0, g: 0.95, b: 1, a: 1}
+  _tileMaterial: {fileID: 0}
+  _backgroundMusic: {fileID: 8300000, guid: b78096eee315545f9b49ea9948930b7e, type: 3}
+  _glowIntensityCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 100
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _pulseScaleCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 100
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  _backgroundMaterial: {fileID: 0}
+  _backgroundSprite: {fileID: 21300000, guid: 0c5a3fa4dff7b4c72957309add3bcceb, type: 3}
+  _patternSpeedModifier: 1
+  _sfxPitchTable:
+  - 1
+  - 1
+  _difficultyMultiplier: 1
+  _playbackSpeedMultiplier: 1

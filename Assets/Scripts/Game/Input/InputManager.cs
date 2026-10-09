@@ -18,6 +18,15 @@ namespace NeonRecall.Game.Input
         [SerializeField] private float tapDebounceSeconds = 0.1f; // Simple debounce to prevent accidental rapid taps
 
         private float _lastTapTime = -1f;
+        
+        // Input history tracking for Undo power-up (minimal - only last incorrect input)
+        private struct InputHistoryEntry
+        {
+            public int tileIndex;
+            public int expectedIndex;
+            public bool wasCorrect;
+        }
+        private InputHistoryEntry? _lastInputHistory = null; // Nullable to track if history exists
 
         public bool InputEnabled => _inputEnabled;
         public event System.Action<int> OnTileTapped;
@@ -223,6 +232,15 @@ namespace NeonRecall.Game.Input
 
             Debug.Log($"[InputManager] Raycast HIT: collider={hit.collider.name}, point={hit.point}");
 
+            // Check for PowerUpPickup first (pickups have priority)
+            PowerUps.PowerUpPickup pickup = hit.collider.GetComponent<PowerUps.PowerUpPickup>();
+            if (pickup != null && !pickup.IsCollected)
+            {
+                Debug.Log($"[InputManager] Power-up pickup tapped: {pickup.PowerUpType}");
+                pickup.Collect();
+                return; // Don't process as tile tap
+            }
+
             TileController tile = hit.collider.GetComponent<TileController>();
             if (tile == null)
             {
@@ -232,19 +250,16 @@ namespace NeonRecall.Game.Input
 
             Debug.Log($"[InputManager] Tile found: index={tile.TileIndex}, name={tile.name}, position={tile.transform.position}");
 
-            // Play audio and visual feedback
-            if (tile.TileAudio != null)
-            {
-                tile.TileAudio.PlayNote();
-                Debug.Log($"[InputManager] Playing audio for tile {tile.TileIndex}");
-            }
-            else
-            {
-                Debug.LogWarning($"[InputManager] Tile {tile.TileIndex} has no TileAudio component!");
-            }
-
+            // Play visual feedback (tile audio is intentionally disabled for clarity)
             tile.PlayPulse();
             Debug.Log($"[InputManager] Playing pulse for tile {tile.TileIndex}");
+
+            // Subtle press feedback: UI click + light haptic tick
+            if (Game.Audio.AudioManager.Instance != null)
+            {
+                Game.Audio.AudioManager.Instance.PlayTileTap();
+            }
+            NeonRecall.Utilities.Haptics.LightTap();
 
             // Trigger the same neon highlight used in pattern playback
             if (_patternManager != null && _patternManager.SequencePlayer != null)
@@ -260,11 +275,25 @@ namespace NeonRecall.Game.Input
                 Debug.LogWarning($"[InputManager] Cannot highlight tile - PatternManager or SequencePlayer is null!");
             }
 
+            // Store input history for Undo power-up (minimal tracking)
+            // We'll update this after PatternManager processes the input
+            // For now, store the tile index - correctness will be determined by PatternManager
+            int tappedTileIndex = tile.TileIndex;
+
             // Pass to PatternManager (it has its own state and duplicate guards)
             if (_patternManager != null)
             {
                 Debug.Log($"[InputManager] Forwarding tap to PatternManager: tileIndex={tile.TileIndex}");
+                
+                // Get expected index from PatternManager before processing
+                int expectedIndex = GetExpectedTileIndex(_patternManager);
+                
                 _patternManager.HandleTileTapped(tile.TileIndex);
+                
+                // After processing, we can't directly know if it was correct from here
+                // PatternManager will handle the correctness check
+                // We'll store minimal history - the undo will need to work with PatternManager
+                // For now, store the input (PatternManager will handle undo logic)
             }
             else
             {
@@ -273,6 +302,49 @@ namespace NeonRecall.Game.Input
 
             // Invoke event for any other listeners
             OnTileTapped?.Invoke(tile.TileIndex);
+        }
+
+        /// <summary>
+        /// Gets the expected tile index from PatternManager (for input history).
+        /// Uses reflection as a safe read-only operation.
+        /// </summary>
+        private int GetExpectedTileIndex(PatternManager patternManager)
+        {
+            // Use reflection to access private fields (safe - only reads)
+            var patternField = typeof(PatternManager).GetProperty("CurrentPattern", 
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            var inputIndexField = typeof(PatternManager).GetField("_currentInputIndex", 
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            
+            if (patternField != null && inputIndexField != null)
+            {
+                var pattern = patternField.GetValue(patternManager) as System.Collections.Generic.List<int>;
+                int inputIndex = (int)inputIndexField.GetValue(patternManager);
+                
+                if (pattern != null && inputIndex >= 0 && inputIndex < pattern.Count)
+                {
+                    return pattern[inputIndex];
+                }
+            }
+            
+            return -1; // Fallback
+        }
+
+        /// <summary>
+        /// Undoes the last input (for Undo power-up).
+        /// Returns true if undo was successful, false otherwise.
+        /// </summary>
+        public bool UndoLastInput()
+        {
+            if (_patternManager == null)
+            {
+                Debug.LogWarning("[InputManager] Cannot undo - PatternManager is null!");
+                return false;
+            }
+
+            // Delegate to PatternManager for undo logic
+            // PatternManager has the state needed to revert input
+            return _patternManager.UndoLastInput();
         }
 
         /// <summary>

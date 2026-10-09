@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using NeonRecall.Game.Systems;
 using UnityEngine;
 
 namespace NeonRecall.Game.Audio
@@ -36,20 +35,24 @@ namespace NeonRecall.Game.Audio
         [Range(0f, 5f)]
         [SerializeField] private float _pitchVariancePercent = 2.5f; // Increased from 1.5f for more variation
 
-        [Header("Timing")]
-        [SerializeField] private BeatSynchronizer _beatSynchronizer;
-
         [Header("Volume")]
         [Tooltip("Volume for pattern pulses (0.0-1.0). Lower if pulses are too loud.")]
         [Range(0f, 1f)]
         [SerializeField] private float _pulseVolume = 0.5f; // Reduced default from 0.7 to 0.5
+
+        [Header("Melody Settings")]
+        [Tooltip("Number of AudioSources for overlapping notes (allows melody feel - notes ring out without cutting off). Default 4 allows up to 4 simultaneous notes.")]
+        [Range(1, 8)]
+        [SerializeField] private int _audioSourcePoolSize = 4; // Allow up to 4 simultaneous notes
 
         // Pentatonic scale: C, D, E, G, A
         // Semitone offsets from C: 0, 2, 4, 7, 9
         private static readonly int[] PENTATONIC_SEMITONES = { 0, 2, 4, 7, 9 };
         private const int PENTATONIC_NOTES = 5;
 
-        private AudioSource _audioSource;
+        private AudioSource _audioSource; // Main/fallback AudioSource
+        private List<AudioSource> _audioSourcePool = new List<AudioSource>(); // Pool for overlapping notes
+        private int _currentSourceIndex = 0; // Round-robin index
         private bool _isPlayingSequence = false;
         private Coroutine _activePulseCoroutine = null; // Track active pulse coroutine to prevent overlap
 
@@ -87,10 +90,22 @@ namespace NeonRecall.Game.Audio
                 Debug.LogWarning("[PatternAudioController] Stopped audio that was playing during Awake!");
             }
 
-            // Auto-find BeatSynchronizer if not assigned
-            if (_beatSynchronizer == null)
+            // Create pool of AudioSources for overlapping notes (melody feel)
+            if (_audioSourcePoolSize > 1)
             {
-                _beatSynchronizer = FindObjectOfType<BeatSynchronizer>();
+                for (int i = 0; i < _audioSourcePoolSize; i++)
+                {
+                    GameObject sourceObj = new GameObject($"PatternAudioSource_{i}");
+                    sourceObj.transform.SetParent(transform);
+                    AudioSource source = sourceObj.AddComponent<AudioSource>();
+                    source.playOnAwake = false;
+                    source.loop = false;
+                    source.spatialBlend = 0f; // 2D audio
+                    source.volume = _pulseVolume;
+                    source.outputAudioMixerGroup = null;
+                    _audioSourcePool.Add(source);
+                }
+                Debug.Log($"[PatternAudioController] Created AudioSource pool with {_audioSourcePoolSize} sources for overlapping notes (melody feel).");
             }
 
             if (_pulseClip == null)
@@ -153,7 +168,36 @@ namespace NeonRecall.Game.Audio
         }
 
         /// <summary>
+        /// Gets an available AudioSource from the pool for overlapping notes.
+        /// Returns the main AudioSource if pool is disabled (size = 1).
+        /// </summary>
+        private AudioSource GetAvailableAudioSource()
+        {
+            // If pool is disabled or not created, use main source
+            if (_audioSourcePoolSize <= 1 || _audioSourcePool.Count == 0)
+            {
+                return _audioSource;
+            }
+
+            // Find an AudioSource that's not playing (preferred)
+            for (int i = 0; i < _audioSourcePool.Count; i++)
+            {
+                int index = (_currentSourceIndex + i) % _audioSourcePool.Count;
+                if (!_audioSourcePool[index].isPlaying)
+                {
+                    _currentSourceIndex = index;
+                    return _audioSourcePool[index];
+                }
+            }
+
+            // All sources playing, use round-robin (will allow overlap - oldest note continues)
+            _currentSourceIndex = (_currentSourceIndex + 1) % _audioSourcePool.Count;
+            return _audioSourcePool[_currentSourceIndex];
+        }
+
+        /// <summary>
         /// Plays a single pattern pulse at the mapped pitch for the given tile index.
+        /// Uses AudioSource pool to allow notes to overlap and ring out (melody feel).
         /// </summary>
         /// <param name="tileIndex">Tile index to calculate pitch from</param>
         /// <param name="delay">Delay in seconds before playing (0 = immediate)</param>
@@ -178,18 +222,16 @@ namespace NeonRecall.Game.Audio
                 _activePulseCoroutine = null;
             }
 
-            // Stop any currently playing audio immediately
-            if (_audioSource.isPlaying)
-            {
-                _audioSource.Stop();
-            }
+            // MELODY FIX: Don't stop previous audio - allow notes to overlap and ring out
+            // The AudioSource pool handles multiple simultaneous notes
 
-            Debug.Log($"[PatternAudioController] PlayPatternPulse called for tile {tileIndex}, delay={delay}");
+            Debug.Log($"[PatternAudioController] PlayPatternPulse called for tile {tileIndex}, delay={delay} (using pool size: {_audioSourcePoolSize})");
             _activePulseCoroutine = StartCoroutine(PlayPulseCoroutine(tileIndex, delay));
         }
 
         /// <summary>
         /// Coroutine that plays a pulse with delay and pitch mapping.
+        /// Uses AudioSource pool to allow notes to overlap and ring out (melody feel).
         /// </summary>
         private IEnumerator PlayPulseCoroutine(int tileIndex, float delay)
         {
@@ -200,34 +242,32 @@ namespace NeonRecall.Game.Audio
 
             float finalPitch = CalculateFinalPitch(tileIndex);
             
-            // Ensure audio is stopped (double-check, already stopped in PlayPatternPulse but be safe)
-            if (_audioSource.isPlaying)
-            {
-                _audioSource.Stop();
-            }
+            // Get an available AudioSource from the pool (allows overlapping notes)
+            AudioSource sourceToUse = GetAvailableAudioSource();
             
             // CRITICAL: Always set volume BEFORE setting clip and playing
             // This ensures volume is applied correctly, especially on first play
-            _audioSource.volume = _pulseVolume;
-            _audioSource.pitch = finalPitch;
-            _audioSource.clip = _pulseClip;
+            sourceToUse.volume = _pulseVolume;
+            sourceToUse.pitch = finalPitch;
+            sourceToUse.clip = _pulseClip;
             
             // Small safety delay to ensure AudioSource is ready (especially for first pulse)
             yield return null; // Wait one frame
             
-            _audioSource.Play();
+            // Play the note - if source was already playing, it will overlap (melody feel)
+            sourceToUse.Play();
 
-            Debug.Log($"[PatternAudioController] Played pulse for tile {tileIndex} at pitch {finalPitch:F3}x (musical: {CalculateMusicalPitch(tileIndex):F3}x), volume={_pulseVolume}, AudioSource.volume={_audioSource.volume}");
+            Debug.Log($"[PatternAudioController] Played pulse for tile {tileIndex} at pitch {finalPitch:F3}x (musical: {CalculateMusicalPitch(tileIndex):F3}x) using source {(_audioSourcePoolSize > 1 ? sourceToUse.name : "main")}, clip length={_pulseClip.length:F3}s");
 
             // Clear the active coroutine reference when done
             _activePulseCoroutine = null;
         }
 
         /// <summary>
-        /// Plays a full pattern sequence rhythmically using BeatSynchronizer timing.
+        /// Plays a full pattern sequence with fixed interval timing.
         /// </summary>
         /// <param name="tileIndices">List of tile indices in pattern order</param>
-        /// <param name="bpm">Beats per minute (if null, uses BeatSynchronizer BPM)</param>
+        /// <param name="bpm">Beats per minute (defaults to 120)</param>
         public void PlayPatternSequence(List<int> tileIndices, float? bpm = null)
         {
             if (_isPlayingSequence)
@@ -242,8 +282,7 @@ namespace NeonRecall.Game.Audio
                 return;
             }
 
-            // Use provided BPM or BeatSynchronizer BPM
-            float effectiveBPM = bpm ?? (_beatSynchronizer != null ? _beatSynchronizer.BPM : 120f);
+            float effectiveBPM = bpm ?? 120f;
             
             StartCoroutine(PlaySequenceCoroutine(tileIndices, effectiveBPM));
         }
@@ -276,6 +315,7 @@ namespace NeonRecall.Game.Audio
 
         /// <summary>
         /// Stops any currently playing pattern sequence.
+        /// Also stops all AudioSources in the pool.
         /// </summary>
         public void StopPatternSequence()
         {
@@ -284,12 +324,22 @@ namespace NeonRecall.Game.Audio
                 StopAllCoroutines();
                 _isPlayingSequence = false;
                 
+                // Stop main AudioSource
                 if (_audioSource != null && _audioSource.isPlaying)
                 {
                     _audioSource.Stop();
                 }
                 
-                Debug.Log("[PatternAudioController] Stopped pattern sequence.");
+                // Stop all AudioSources in pool
+                foreach (var source in _audioSourcePool)
+                {
+                    if (source != null && source.isPlaying)
+                    {
+                        source.Stop();
+                    }
+                }
+                
+                Debug.Log("[PatternAudioController] Stopped pattern sequence and all audio sources.");
             }
         }
 
@@ -313,14 +363,25 @@ namespace NeonRecall.Game.Audio
         }
 
         /// <summary>
-        /// Sets the pulse volume.
+        /// Sets the pulse volume for all AudioSources (main and pool).
         /// </summary>
         public void SetPulseVolume(float volume)
         {
             _pulseVolume = Mathf.Clamp01(volume);
+            
+            // Update main AudioSource
             if (_audioSource != null)
             {
                 _audioSource.volume = _pulseVolume;
+            }
+            
+            // Update all AudioSources in pool
+            foreach (var source in _audioSourcePool)
+            {
+                if (source != null)
+                {
+                    source.volume = _pulseVolume;
+                }
             }
         }
 

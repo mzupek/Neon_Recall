@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e3fddb430bbe4541aea198c3abda0a5, type: 3}
+  m_Name: SlowMoPowerUp
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.PowerUps.SlowMoPowerUp
+  powerUpName: SlowMo
+  duration: 10
+  icon: {fileID: 21300000, guid: c2cfc0f2cda5c4be8952d6fc4d299a46, type: 3}
+  _speedMultiplier: 0.6

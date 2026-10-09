@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using NeonRecall.Game.Config;
 using NeonRecall.Game.Pattern;
 using NeonRecall.Game.Tiles;
 using NeonRecall.Game.Visuals;
@@ -12,8 +13,7 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 namespace NeonRecall.Game.Board
 {
     /// <summary>
-    /// Spawns a 9×9 grid of neon tiles with random colors and musical pitches.
-    /// Assigns Classic Neon Pack colors and registers tiles with PatternManager.
+    /// Spawns a tile grid and registers tiles with PatternManager.
     /// </summary>
     public class BoardSpawner : MonoBehaviour
     {
@@ -22,10 +22,26 @@ namespace NeonRecall.Game.Board
 #else
         [SerializeField] private GameObject _tilePrefab;
 #endif
-        [SerializeField] private int _gridSize = 9;
+        [SerializeField] private int _gridSize = 3;
+        [SerializeField] private BoardDefinition _boardDefinition;
         [SerializeField] private float _spacing = 1.2f;
         [SerializeField] private PatternManager _patternManager;
         [SerializeField] private BoardVisualsController _visualsController;
+        [SerializeField] private Color _defaultTileColor = new Color(0.22f, 0.85f, 0.95f);
+        [Tooltip("Sprite brightness while a tile is idle (active tiles brighten toward full theme color).")]
+        [Range(0.2f, 1f)]
+        [SerializeField] private float _idleTileBrightness = 0.4f;
+
+        // Tile palette pushed in by ThemeManager/GameModeController; falls back to
+        // _defaultTileColor. Each tile's color is a primary-to-secondary gradient
+        // across the board's diagonal (so a board is never monochrome), plus a small
+        // hue shift driven by level progress within the current world band.
+        private Color? _palettePrimary = null;
+        private Color? _paletteSecondary = null;
+        private float _levelProgress = 0f;
+
+        [Tooltip("Maximum hue shift applied to tile colors as levels advance within a world (0-1 hue range).")]
+        [SerializeField] private float _maxLevelHueShift = 0.08f;
 
         [Header("Board Container Settings")]
         [SerializeField] private bool _fillScreen = true; // Board fills screen, tiles scale to fit
@@ -38,23 +54,16 @@ namespace NeonRecall.Game.Board
         [SerializeField] private float _fixedBoardHeight = 10f;
         [SerializeField] private float _padding = 0.5f;
 
-        // Classic Neon Pack Colors (HEX values)
-        private readonly Color[] _neonColors = new Color[]
-        {
-            new Color(1f, 0f, 0.784f),      // Electric Pink: #FF00C8
-            new Color(0f, 0.898f, 1f),      // Neon Blue: #00E5FF
-            new Color(0.224f, 1f, 0.078f),  // Acid Green: #39FF14
-            new Color(0.698f, 0f, 1f),      // Hot Purple: #B200FF
-            new Color(0.965f, 1f, 0f)       // Laser Yellow: #F6FF00
-        };
-
         private List<TileController> _spawnedTiles = new List<TileController>();
         private bool _isSpawning = false;
         private bool _hasSpawned = false;
+        private int _activeRows = 3;
+        private int _activeColumns = 3;
 
         public List<TileController> SpawnedTiles => _spawnedTiles;
         public bool IsSpawning => _isSpawning;
         public bool HasSpawned => _hasSpawned;
+        public float IdleTileBrightness => _idleTileBrightness;
 
         public event System.Action OnBoardSpawned;
 
@@ -103,13 +112,105 @@ namespace NeonRecall.Game.Board
             }
 #endif
 
-            // Use provided gridSize or fall back to serialized value
-            if (gridSize.HasValue)
+            // Use provided gridSize or fall back to serialized value (legacy square mode)
+            if (_boardDefinition == null && gridSize.HasValue)
             {
                 _gridSize = Mathf.Clamp(gridSize.Value, 3, 9);
             }
 
             StartCoroutine(SpawnBoardCoroutine());
+        }
+
+        public void SetBoardDefinition(BoardDefinition boardDefinition)
+        {
+            _boardDefinition = boardDefinition;
+        }
+
+        /// <summary>
+        /// Sets a single theme tile color (legacy path: gradient degenerates to solid).
+        /// </summary>
+        public void SetTileColor(Color color)
+        {
+            _palettePrimary = color;
+            _paletteSecondary = color;
+        }
+
+        /// <summary>
+        /// Sets the world palette: tiles spread from primary to secondary across the
+        /// board diagonal, so a board is never monochrome.
+        /// </summary>
+        public void SetTilePalette(Color primary, Color secondary)
+        {
+            _palettePrimary = primary;
+            _paletteSecondary = secondary;
+        }
+
+        /// <summary>
+        /// Sets the 0-1 level progress within the current world band. Tiles shift hue
+        /// slightly as levels advance, then snap to the new palette on world change.
+        /// </summary>
+        public void SetLevelProgress(float progress)
+        {
+            _levelProgress = Mathf.Clamp01(progress);
+        }
+
+        /// <summary>
+        /// Resolves the color for a tile by its cell index (row-major), applying the
+        /// diagonal gradient and the level-progress hue shift.
+        /// </summary>
+        public Color GetTileColorForCell(int cellIndex)
+        {
+            int columns = Mathf.Max(1, _activeColumns);
+            int row = cellIndex / columns;
+            int col = cellIndex % columns;
+            return GetTileColorForCell(row, col);
+        }
+
+        private Color GetTileColorForCell(int row, int col)
+        {
+            Color primary = _palettePrimary ?? _defaultTileColor;
+            Color secondary = _paletteSecondary ?? primary;
+
+            int diagonalSteps = (_activeRows - 1) + (_activeColumns - 1);
+            float t = diagonalSteps > 0 ? (row + col) / (float)diagonalSteps : 0f;
+            Color baseColor = Color.Lerp(primary, secondary, t);
+
+            if (_levelProgress > 0f && _maxLevelHueShift > 0f)
+            {
+                Color.RGBToHSV(baseColor, out float h, out float s, out float v);
+                h = Mathf.Repeat(h + _levelProgress * _maxLevelHueShift, 1f);
+                Color shifted = Color.HSVToRGB(h, s, v);
+                shifted.a = baseColor.a;
+                baseColor = shifted;
+            }
+
+            return baseColor;
+        }
+
+        /// <summary>
+        /// Re-tints all live tiles with the current palette/progress and re-caches the
+        /// "original" colors so success/failure flashes restore to the new colors.
+        /// </summary>
+        public void RefreshTileColors()
+        {
+            if (_spawnedTiles.Count == 0)
+            {
+                return;
+            }
+
+            foreach (TileController tile in _spawnedTiles)
+            {
+                if (tile != null)
+                {
+                    // Re-initialize with the same index: only colors change
+                    tile.Initialize(tile.TileIndex, GetTileColorForCell(tile.TileIndex), _idleTileBrightness);
+                }
+            }
+
+            if (_visualsController != null)
+            {
+                _visualsController.Initialize(_spawnedTiles);
+            }
         }
 
         /// <summary>
@@ -121,7 +222,14 @@ namespace NeonRecall.Game.Board
             _isSpawning = true;
             _spawnedTiles.Clear();
 
-            Debug.Log($"[BoardSpawner] Spawning {_gridSize}×{_gridSize} grid");
+            int rows = _boardDefinition != null ? _boardDefinition.rows : _gridSize;
+            int columns = _boardDefinition != null ? _boardDefinition.columns : _gridSize;
+            rows = Mathf.Clamp(rows, 1, 9);
+            columns = Mathf.Clamp(columns, 1, 9);
+            _activeRows = rows;
+            _activeColumns = columns;
+
+            Debug.Log($"[BoardSpawner] Spawning {rows}×{columns} grid");
 
             float tileScale = 1f;
             Vector2 centerOffset = Vector2.zero;
@@ -161,8 +269,8 @@ namespace NeonRecall.Game.Board
                     // spacing = tileSize * spacingPercent (spacing is gap between tiles)
                     // So: availableSpace = gridSize * tileSize + (gridSize - 1) * tileSize * spacingPercent
                     //     availableSpace = tileSize * (gridSize + (gridSize - 1) * spacingPercent)
-                    float widthFactor = _gridSize + ((_gridSize - 1) * _spacingPercent);
-                    float heightFactor = _gridSize + ((_gridSize - 1) * _spacingPercent);
+                    float widthFactor = columns + ((columns - 1) * _spacingPercent);
+                    float heightFactor = rows + ((rows - 1) * _spacingPercent);
                     
                     float tileWidth = availableWidth / widthFactor;
                     float tileHeight = availableHeight / heightFactor;
@@ -173,8 +281,8 @@ namespace NeonRecall.Game.Board
 
                     // Center grid at origin
                     // Total size = gridSize tiles + (gridSize - 1) gaps
-                    float totalWidth = (_gridSize * tileScale) + ((_gridSize - 1) * actualSpacing);
-                    float totalHeight = (_gridSize * tileScale) + ((_gridSize - 1) * actualSpacing);
+                    float totalWidth = (columns * tileScale) + ((columns - 1) * actualSpacing);
+                    float totalHeight = (rows * tileScale) + ((rows - 1) * actualSpacing);
                     centerOffset = new Vector2(-totalWidth / 2f, -totalHeight / 2f);
 
                     Debug.Log($"[BoardSpawner] Screen-fill mode: Screen={orthoWidth:F2}×{orthoHeight:F2}, " +
@@ -184,8 +292,9 @@ namespace NeonRecall.Game.Board
                 else
                 {
                     Debug.LogWarning("[BoardSpawner] Cannot fill screen - no orthographic camera found. Using default spacing.");
-                    float totalSize = (_gridSize - 1) * _spacing;
-                    centerOffset = new Vector2(-totalSize / 2f, -totalSize / 2f);
+                    float totalWidth = ((columns - 1) * _spacing);
+                    float totalHeight = ((rows - 1) * _spacing);
+                    centerOffset = new Vector2(-totalWidth / 2f, -totalHeight / 2f);
                 }
             }
             else if (_useFixedContainer)
@@ -193,30 +302,32 @@ namespace NeonRecall.Game.Board
                 // Legacy fixed container mode
                 float availableWidth = _fixedBoardWidth - (_padding * 2f);
                 float availableHeight = _fixedBoardHeight - (_padding * 2f);
-                float totalWidthFactor = _gridSize + ((_gridSize - 1) * _spacing);
-                float totalHeightFactor = _gridSize + ((_gridSize - 1) * _spacing);
+                float totalWidthFactor = columns + ((columns - 1) * _spacing);
+                float totalHeightFactor = rows + ((rows - 1) * _spacing);
                 float maxTileWidth = availableWidth / totalWidthFactor;
                 float maxTileHeight = availableHeight / totalHeightFactor;
                 tileScale = Mathf.Min(maxTileWidth, maxTileHeight);
                 actualSpacing = _spacing * tileScale;
                 
-                float totalSize = (_gridSize - 1) * actualSpacing;
-                centerOffset = new Vector2(-totalSize / 2f, -totalSize / 2f);
+                float totalWidth = (columns - 1) * actualSpacing;
+                float totalHeight = (rows - 1) * actualSpacing;
+                centerOffset = new Vector2(-totalWidth / 2f, -totalHeight / 2f);
                 
                 Debug.Log($"[BoardSpawner] Using fixed container scaling. Tile scale: {tileScale}");
             }
             else
             {
                 // Original centering logic: center grid at origin (0,0)
-                float totalSize = (_gridSize - 1) * _spacing;
-                centerOffset = new Vector2(-totalSize / 2f, -totalSize / 2f);
+                float totalWidth = (columns - 1) * _spacing;
+                float totalHeight = (rows - 1) * _spacing;
+                centerOffset = new Vector2(-totalWidth / 2f, -totalHeight / 2f);
             }
 
             int tileIndex = 0;
 
-            for (int row = 0; row < _gridSize; row++)
+            for (int row = 0; row < rows; row++)
             {
-                for (int col = 0; col < _gridSize; col++)
+                for (int col = 0; col < columns; col++)
                 {
                     GameObject tileObj = null;
 
@@ -267,22 +378,28 @@ namespace NeonRecall.Game.Board
                             tileController = tileObj.AddComponent<TileController>();
                         }
 
-                        // Assign random neon color
-                        Color randomColor = _neonColors[Random.Range(0, _neonColors.Length)];
+                        int cellIndex = (row * columns) + col;
+                        bool isActive = _boardDefinition == null || _boardDefinition.IsCellActive(cellIndex);
 
-                        // Initialize tile
-                        tileController.Initialize(tileIndex, randomColor);
+                        // Initialize tile with its palette color (primary-to-secondary
+                        // gradient across the board + level-progress hue shift)
+                        Color tileColor = GetTileColorForCell(row, col);
+                        tileController.Initialize(tileIndex, tileColor, _idleTileBrightness);
+                        tileController.gameObject.SetActive(isActive);
 
                         // Debug report after initialization
                         tileController.DebugReportIndex();
 
-                        // Register with PatternManager
-                        if (_patternManager != null)
+                        // Register with PatternManager only when active.
+                        if (isActive && _patternManager != null)
                         {
                             _patternManager.RegisterTile(tileController);
                         }
 
-                        _spawnedTiles.Add(tileController);
+                        if (isActive)
+                        {
+                            _spawnedTiles.Add(tileController);
+                        }
                         tileIndex++;
                     }
                 }
@@ -371,8 +488,8 @@ namespace NeonRecall.Game.Board
             if (mainCamera != null && mainCamera.orthographic)
             {
                 // Calculate total board size
-                float totalWidth = (_gridSize * tileScale) + ((_gridSize - 1) * spacing);
-                float totalHeight = (_gridSize * tileScale) + ((_gridSize - 1) * spacing);
+                float totalWidth = (_activeColumns * tileScale) + ((_activeColumns - 1) * spacing);
+                float totalHeight = (_activeRows * tileScale) + ((_activeRows - 1) * spacing);
 
                 // Add padding
                 float padding = totalWidth * _screenPaddingPercent;

@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15b281795beb0474097aa6f73880318d, type: 3}
+  m_Name: Seq_Medium_Cross
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Config.PatternSequenceSet
+  boardDefinition: {fileID: 11400000, guid: 3f7579d255ba94d0ca6178c308920488, type: 2}
+  selectionMode: 1
+  loopWhenExhausted: 1
+  sequences:
+  - sequenceId: cross_01
+    tileIndices: 04000000010000000500000007000000
+  - sequenceId: cross_02
+    tileIndices: 01000000030000000500000007000000
+  - sequenceId: cross_03
+    tileIndices: 0300000004000000050000000400000003000000
+  - sequenceId: cross_04
+    tileIndices: 0700000005000000010000000300000004000000
+  - sequenceId: cross_05
+    tileIndices: 0400000007000000040000000100000004000000
+  - sequenceId: cross_06
+    tileIndices: 0100000004000000070000000500000003000000
+  - sequenceId: cross_07
+    tileIndices: 050000000100000003000000070000000400000005000000
+  - sequenceId: cross_08
+    tileIndices: 030000000700000001000000050000000400000003000000
+  - sequenceId: cross_s1
+    tileIndices: 0100000007000000
+  - sequenceId: cross_s2
+    tileIndices: 0500000003000000
+  - sequenceId: cross_s3
+    tileIndices: 030000000700000005000000
+  - sequenceId: cross_s4
+    tileIndices: 050000000100000004000000
+  - sequenceId: cross_09
+    tileIndices: 0100000005000000070000000300000004000000
+  - sequenceId: cross_10
+    tileIndices: 0400000003000000010000000500000007000000
+  - sequenceId: cross_11
+    tileIndices: 070000000100000003000000050000000400000007000000
+  - sequenceId: cross_12
+    tileIndices: 050000000400000003000000040000000500000001000000
+  - sequenceId: cross_13
+    tileIndices: 010000000700000005000000030000000100000004000000
+  - sequenceId: cross_14
+    tileIndices: 03000000050000000700000004000000010000000300000005000000
+  - sequenceId: cross_15
+    tileIndices: 04000000010000000400000007000000040000000300000004000000
+  - sequenceId: cross_16
+    tileIndices: 07000000030000000500000001000000040000000700000003000000
+  - sequenceId: cross_s5
+    tileIndices: 0300000005000000
+  - sequenceId: cross_s6
+    tileIndices: 030000000100000007000000
+  - sequenceId: cross_s7
+    tileIndices: 050000000700000001000000
+  - sequenceId: cross_s8
+    tileIndices: 01000000030000000700000005000000

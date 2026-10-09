@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15b281795beb0474097aa6f73880318d, type: 3}
+  m_Name: Seq_Easy_Square
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Config.PatternSequenceSet
+  boardDefinition: {fileID: 11400000, guid: eeec7e3e329924b958f939a7ff556554, type: 2}
+  selectionMode: 1
+  loopWhenExhausted: 1
+  sequences:
+  - sequenceId: 
+    tileIndices: 0400000001000000
+  - sequenceId: 
+    tileIndices: 040000000100000004000000
+  - sequenceId: 
+    tileIndices: 040000000100000003000000
+  - sequenceId: 
+    tileIndices: 04000000010000000300000004000000
+  - sequenceId: 
+    tileIndices: 0400000001000000030000000700000004000000
+  - sequenceId: 
+    tileIndices: 000000000400000008000000
+  - sequenceId: 
+    tileIndices: 00000000040000000200000005000000
+  - sequenceId: 
+    tileIndices: 0600000008000000020000000000000004000000

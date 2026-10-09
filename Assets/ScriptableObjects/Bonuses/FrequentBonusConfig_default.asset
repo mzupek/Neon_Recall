@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ae3b173b5769493994d68623c2e711e, type: 3}
+  m_Name: FrequentBonusConfig_default
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Config.FrequentBonusConfig
+  pointMultiplierChance: 0.4
+  extraLifeChance: 0.3
+  scoreBoostChance: 0.3
+  pointMultipliers:
+  - 2
+  - 3
+  scoreBoostAmounts: 64000000fa000000f4010000

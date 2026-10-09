@@ -59,25 +59,33 @@ namespace NeonRecall.UI
                 _countdownPanel.SetActive(true);
             }
 
-            // Start background music during countdown (if enabled)
+            // Start background music during countdown (if enabled). If music is
+            // already playing (e.g. the world theme started during the level intro),
+            // leave it alone - restarting would cut off the vibe.
             if (_startMusicDuringCountdown)
             {
                 var audioManager = NeonRecall.Game.Audio.AudioManager.Instance;
-                if (audioManager != null)
+                if (audioManager != null && !audioManager.IsMusicPlaying)
                 {
-                    // Stop any existing music first (defensive cleanup)
-                    audioManager.StopBackgroundMusic();
+                    // Get difficulty profile for pitch multiplier
+                    float pitchMultiplier = 1f;
+                    var gameModeController = FindObjectOfType<NeonRecall.Game.Modes.GameModeController>();
+                    if (gameModeController != null)
+                    {
+                        var profile = gameModeController.GetCurrentDifficultyProfile();
+                        if (profile != null)
+                        {
+                            pitchMultiplier = profile.musicPitchMultiplier;
+                        }
+                    }
                     
-                    // Small delay to ensure clean start
-                    yield return new WaitForSeconds(0.1f);
-                    
-                    // Start music with proper volume
-                    audioManager.PlayBackgroundMusic();
-                    
-                    // Sync music BPM to pattern playback tempo
-                    SyncMusicBPMToPattern(audioManager);
-                    
-                    Debug.Log("[CountdownController] Background music started during countdown with BPM sync.");
+                    // Start music with proper volume and pitch
+                    audioManager.PlayBackgroundMusic(null, pitchMultiplier);
+                    Debug.Log($"[CountdownController] Background music started during countdown (pitch: {pitchMultiplier}x).");
+                }
+                else if (audioManager != null)
+                {
+                    Debug.Log("[CountdownController] Background music already playing - keeping current track.");
                 }
             }
 
@@ -125,34 +133,6 @@ namespace NeonRecall.UI
                 _countdownTextLegacy.text = text;
             }
             #endif
-        }
-
-        /// <summary>
-        /// Syncs background music BPM to match pattern playback tempo.
-        /// Gets BPM from BeatSynchronizer or calculates from SequencePlayer timing.
-        /// </summary>
-        private void SyncMusicBPMToPattern(NeonRecall.Game.Audio.AudioManager audioManager)
-        {
-            // Try to get BPM from BeatSynchronizer first
-            var beatSynchronizer = FindObjectOfType<NeonRecall.Game.Systems.BeatSynchronizer>();
-            if (beatSynchronizer != null)
-            {
-                float targetBPM = beatSynchronizer.BPM;
-                audioManager.SyncMusicBPMToPattern(targetBPM);
-                return;
-            }
-
-            // Fallback: Calculate BPM from SequencePlayer timing
-            var sequencePlayer = FindObjectOfType<NeonRecall.Game.Pattern.SequencePlayer>();
-            if (sequencePlayer != null)
-            {
-                float effectiveBPM = sequencePlayer.GetEffectiveBPM();
-                audioManager.SyncMusicBPMToPattern(effectiveBPM);
-                Debug.Log($"[CountdownController] BeatSynchronizer not found. Using SequencePlayer effective BPM: {effectiveBPM:F1}");
-                return;
-            }
-
-            Debug.LogWarning("[CountdownController] Could not find BeatSynchronizer or SequencePlayer. Music BPM sync skipped.");
         }
 
         /// <summary>

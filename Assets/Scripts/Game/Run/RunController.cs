@@ -24,6 +24,12 @@ namespace NeonRecall.Game.Run
         private GameMode _mode = GameMode.EndlessArcade;
         private LevelConfig _currentLevel = null;
 
+        // Round System reference (optional, set by RoundSystem)
+        private RoundSystem _roundSystem = null;
+
+        // Wall-clock time the run began (for run-duration stats)
+        private float _startTime = 0f;
+
         // Properties
         public RunStatus Status => _status;
         public RunPhase Phase => _phase;
@@ -33,6 +39,23 @@ namespace NeonRecall.Game.Run
         public DifficultyProfile ActiveProfile => _activeProfile;
         public GameMode Mode => _mode;
         public LevelConfig CurrentLevel => _currentLevel;
+        public bool IsEndlessArcadeMode => _mode == GameMode.EndlessArcade;
+        
+        /// <summary>
+        /// Current round number (delegates to RoundSystem if available).
+        /// </summary>
+        public int CurrentRound => _roundSystem != null ? _roundSystem.CurrentRound : 0;
+
+        /// <summary>Seconds since the run was initialized (for run-ended stats).</summary>
+        public float DurationSeconds => Time.realtimeSinceStartup - _startTime;
+
+        /// <summary>
+        /// Sets the RoundSystem reference (called by RoundSystem during initialization).
+        /// </summary>
+        public void SetRoundSystem(RoundSystem roundSystem)
+        {
+            _roundSystem = roundSystem;
+        }
 
         // Events
         public event System.Action<RunStatus> OnStatusChanged;
@@ -62,6 +85,7 @@ namespace NeonRecall.Game.Run
             _currentDepth = 0;
             _currentStreak = 0;
             _totalScore = 0;
+            _startTime = Time.realtimeSinceStartup;
 
             Debug.Log($"[RunController] Initialized - Mode: {mode}, GridSize: {profile.gridSize}, InitialDepth: {_currentDepth}");
         }
@@ -112,11 +136,15 @@ namespace NeonRecall.Game.Run
                 ? _currentLevel.patternLengthIncrement 
                 : _activeProfile.patternLengthIncrement;
 
+            int oldDepth = _currentDepth;
             _currentDepth += increment;
-            Debug.Log($"[RunController] Depth incremented to {_currentDepth}");
+            Debug.Log($"[RunController] Depth incremented: {oldDepth} → {_currentDepth} (increment: {increment})");
 
             OnDepthChanged?.Invoke(_currentDepth);
+            
+            Debug.Log($"[RunController] Publishing EventBus.PublishDepthChanged({_currentDepth})");
             EventBus.PublishDepthChanged(_currentDepth);
+            
         }
 
         /// <summary>
@@ -158,6 +186,33 @@ namespace NeonRecall.Game.Run
         }
 
         /// <summary>
+        /// Resets depth to 0 (called by RoundSystem when a level completes).
+        /// Depth now counts COMPLETED sequences, so a fresh level starts with an empty meter.
+        /// </summary>
+        public void ResetDepth()
+        {
+            int oldDepth = _currentDepth;
+            _currentDepth = 0;
+            Debug.Log($"[RunController] Depth reset: {oldDepth} → {_currentDepth}");
+
+            OnDepthChanged?.Invoke(_currentDepth);
+            EventBus.PublishDepthChanged(_currentDepth);
+        }
+
+        /// <summary>
+        /// Resets depth to a specific value (for flexible depth resets).
+        /// </summary>
+        public void ResetDepthTo(int value)
+        {
+            int oldDepth = _currentDepth;
+            _currentDepth = Mathf.Max(1, value);
+            Debug.Log($"[RunController] Depth reset to: {oldDepth} → {_currentDepth}");
+
+            OnDepthChanged?.Invoke(_currentDepth);
+            EventBus.PublishDepthChanged(_currentDepth);
+        }
+
+        /// <summary>
         /// Resets all run metrics (for restart).
         /// </summary>
         public void Reset()
@@ -168,6 +223,7 @@ namespace NeonRecall.Game.Run
             _totalScore = 0;
             _status = RunStatus.NotStarted;
             _phase = RunPhase.Playback;
+            _roundSystem = null;
 
             Debug.Log("[RunController] Run reset");
         }

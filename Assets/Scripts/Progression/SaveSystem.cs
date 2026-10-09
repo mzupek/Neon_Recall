@@ -17,9 +17,30 @@ namespace NeonRecall.Progression
         [Serializable]
         public class SaveData
         {
+            [Tooltip("Version number for save data structure. Increment when structure changes.")]
+            public int saveDataVersion = 1;
+            
             public ScoreData scoreData;
             public bool[] worldUnlocks;
             public int currentWorldIndex;
+            
+            [Tooltip("Highest round/depth reached across all runs.")]
+            public int highestRoundReached = 0;
+            
+            [Tooltip("Unlocked power-up types (using PowerUpType enum values as strings for stability).")]
+            public string[] unlockedPowerUps = new string[0];
+
+            [Tooltip("True once the 50-level arcade campaign has been beaten (unlocks the ENDLESS menu entry).")]
+            public bool campaignBeaten = false;
+
+            [Tooltip("Highest arcade level ever reached (future achievement/leaderboard value).")]
+            public int highestLevelReached = 0;
+
+            [Tooltip("Best run score ever (future leaderboard value).")]
+            public long bestScore = 0;
+
+            [Tooltip("True once the one-time 'start with the last tile' hint for the Reverse modifier has been shown.")]
+            public bool reverseHintShown = false;
         }
 
         private SaveData _currentSaveData;
@@ -32,15 +53,66 @@ namespace NeonRecall.Progression
             return Path.Combine(Application.persistentDataPath, SAVE_FILE_NAME);
         }
 
-        public void Save(ScoreData scoreData, bool[] worldUnlocks, int currentWorldIndex)
+        public void Save(ScoreData scoreData, bool[] worldUnlocks, int currentWorldIndex, int highestRoundReached = 0, string[] unlockedPowerUps = null)
         {
+            // Preserve arcade stats already held in memory (they are written through
+            // SaveArcadeStats and must survive saves that don't know about them)
+            bool campaignBeaten = _currentSaveData != null && _currentSaveData.campaignBeaten;
+            int highestLevelReached = _currentSaveData != null ? _currentSaveData.highestLevelReached : 0;
+            long bestScore = _currentSaveData != null ? _currentSaveData.bestScore : 0;
+            bool reverseHintShown = _currentSaveData != null && _currentSaveData.reverseHintShown;
+
             _currentSaveData = new SaveData
             {
+                saveDataVersion = 1,
                 scoreData = scoreData,
                 worldUnlocks = worldUnlocks,
-                currentWorldIndex = currentWorldIndex
+                currentWorldIndex = currentWorldIndex,
+                highestRoundReached = highestRoundReached,
+                unlockedPowerUps = unlockedPowerUps ?? new string[0],
+                campaignBeaten = campaignBeaten,
+                highestLevelReached = highestLevelReached,
+                bestScore = bestScore,
+                reverseHintShown = reverseHintShown
             };
 
+            WriteToDisk();
+        }
+
+        /// <summary>
+        /// Persists arcade campaign stats (campaign beaten flag, highest level, best
+        /// score). Values only ever ratchet upward - passing lower values is safe.
+        /// </summary>
+        public void SaveArcadeStats(bool campaignBeaten, int highestLevelReached, long bestScore)
+        {
+            if (_currentSaveData == null)
+            {
+                Load();
+            }
+
+            _currentSaveData.campaignBeaten |= campaignBeaten;
+            _currentSaveData.highestLevelReached = Math.Max(_currentSaveData.highestLevelReached, highestLevelReached);
+            _currentSaveData.bestScore = Math.Max(_currentSaveData.bestScore, bestScore);
+
+            WriteToDisk();
+        }
+
+        /// <summary>
+        /// Persists that the one-time Reverse modifier hint has been shown.
+        /// </summary>
+        public void SaveReverseHintShown()
+        {
+            if (_currentSaveData == null)
+            {
+                Load();
+            }
+
+            _currentSaveData.reverseHintShown = true;
+            WriteToDisk();
+        }
+
+        private void WriteToDisk()
+        {
             string json = JsonUtility.ToJson(_currentSaveData, true);
             string path = GetSavePath();
 
@@ -56,6 +128,14 @@ namespace NeonRecall.Progression
             }
         }
 
+        /// <summary>
+        /// Legacy save method for backward compatibility.
+        /// </summary>
+        public void SaveLegacy(ScoreData scoreData, bool[] worldUnlocks, int currentWorldIndex)
+        {
+            Save(scoreData, worldUnlocks, currentWorldIndex, 0, null);
+        }
+
         public SaveData Load()
         {
             string path = GetSavePath();
@@ -63,7 +143,12 @@ namespace NeonRecall.Progression
             if (!File.Exists(path))
             {
                 Debug.Log("No save file found, creating new save data.");
-                _currentSaveData = new SaveData();
+                _currentSaveData = new SaveData
+                {
+                    saveDataVersion = 1,
+                    highestRoundReached = 0,
+                    unlockedPowerUps = new string[0]
+                };
                 return _currentSaveData;
             }
 
@@ -71,13 +156,31 @@ namespace NeonRecall.Progression
             {
                 string json = File.ReadAllText(path);
                 _currentSaveData = JsonUtility.FromJson<SaveData>(json);
+                
+                // Handle version migration if needed
+                if (_currentSaveData.saveDataVersion == 0)
+                {
+                    // Migrate old save data
+                    _currentSaveData.saveDataVersion = 1;
+                    if (_currentSaveData.highestRoundReached == 0 && _currentSaveData.unlockedPowerUps == null)
+                    {
+                        _currentSaveData.highestRoundReached = 0;
+                        _currentSaveData.unlockedPowerUps = new string[0];
+                    }
+                }
+                
                 OnProgressLoaded?.Invoke();
                 return _currentSaveData;
             }
             catch (Exception e)
             {
                 Debug.LogError($"Failed to load game data: {e.Message}");
-                _currentSaveData = new SaveData();
+                _currentSaveData = new SaveData
+                {
+                    saveDataVersion = 1,
+                    highestRoundReached = 0,
+                    unlockedPowerUps = new string[0]
+                };
                 return _currentSaveData;
             }
         }

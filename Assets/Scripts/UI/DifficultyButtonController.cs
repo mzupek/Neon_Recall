@@ -20,12 +20,25 @@ namespace NeonRecall.UI
 
         [Header("References")]
         [SerializeField] private GameModeController _gameModeController;
+        [Tooltip("Optional: EndlessArcadeMenuController to notify when difficulty is selected (for new menu flow).")]
+        [SerializeField] private EndlessArcadeMenuController _endlessArcadeMenuController;
 
         private Button _button;
         private bool _isHidden = false;
 
+        private void OnEnable()
+        {
+            // Self-heal: Awake only runs once, so if any menu-restore logic
+            // reactivates this retired button later, hide it again immediately.
+            gameObject.SetActive(false);
+        }
+
         private void Awake()
         {
+            // Difficulty buttons are retired: ramping is baked into the arcade
+            // campaign progression, so this button hides itself (no scene surgery).
+            gameObject.SetActive(false);
+
             _button = GetComponent<Button>();
 
             // Auto-find GameModeController if not assigned
@@ -34,8 +47,22 @@ namespace NeonRecall.UI
                 _gameModeController = FindObjectOfType<GameModeController>();
             }
 
+            // Auto-find EndlessArcadeMenuController if not assigned (optional)
+            if (_endlessArcadeMenuController == null)
+            {
+                _endlessArcadeMenuController = FindObjectOfType<EndlessArcadeMenuController>();
+            }
+
             // Subscribe to button click
-            if (_button != null && _gameModeController != null)
+            if (_button != null)
+            {
+                // If EndlessArcadeMenuController exists, use new flow (notify menu controller)
+                // Otherwise, use old flow (directly start game)
+                if (_endlessArcadeMenuController != null)
+                {
+                    _button.onClick.AddListener(OnDifficultySelected);
+                }
+                else if (_gameModeController != null)
             {
                 _button.onClick.AddListener(OnButtonClicked);
             }
@@ -43,6 +70,7 @@ namespace NeonRecall.UI
             {
                 Debug.LogError($"[DifficultyButtonController] Missing required components on {gameObject.name}. " +
                               $"Button: {_button != null}, GameModeController: {_gameModeController != null}");
+                }
             }
 
             // Subscribe to board spawn event to hide button
@@ -57,7 +85,7 @@ namespace NeonRecall.UI
         {
             if (_button != null)
             {
-                _button.onClick.RemoveListener(OnButtonClicked);
+                _button.onClick.RemoveAllListeners();
             }
 
             // Unsubscribe from board spawn event
@@ -107,7 +135,31 @@ namespace NeonRecall.UI
         }
 
         /// <summary>
+        /// Called when difficulty is selected (new flow - notifies EndlessArcadeMenuController).
+        /// </summary>
+        private void OnDifficultySelected()
+        {
+            if (_difficultyProfile == null)
+            {
+                Debug.LogError($"[DifficultyButtonController] Cannot select difficulty - difficulty profile is null on {gameObject.name}!");
+                return;
+            }
+
+            if (_endlessArcadeMenuController != null)
+            {
+                _endlessArcadeMenuController.OnDifficultySelected(_difficultyProfile);
+                Debug.Log($"[DifficultyButtonController] Difficulty selected: {_difficultyProfile.name}");
+            }
+            else
+            {
+                // Fallback to old flow
+                OnButtonClicked();
+            }
+        }
+
+        /// <summary>
         /// Called when the button is clicked. Starts the game with the assigned difficulty profile.
+        /// Used for backward compatibility (old flow).
         /// </summary>
         private void OnButtonClicked()
         {

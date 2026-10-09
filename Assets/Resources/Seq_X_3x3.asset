@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15b281795beb0474097aa6f73880318d, type: 3}
+  m_Name: Seq_X_3x3
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Config.PatternSequenceSet
+  boardDefinition: {fileID: 11400000, guid: 5f3683941778498792f2da0c77dd30cb, type: 2}
+  selectionMode: 1
+  loopWhenExhausted: 1
+  sequences:
+  - sequenceId: x_01
+    tileIndices: 04000000000000000800000002000000
+  - sequenceId: x_02
+    tileIndices: 00000000020000000800000006000000
+  - sequenceId: x_03
+    tileIndices: 0200000004000000060000000400000002000000
+  - sequenceId: x_04
+    tileIndices: 0600000000000000040000000800000002000000
+  - sequenceId: x_05
+    tileIndices: 0800000004000000000000000200000006000000
+  - sequenceId: x_06
+    tileIndices: 0000000004000000020000000400000008000000
+  - sequenceId: x_07
+    tileIndices: 020000000000000006000000080000000400000002000000
+  - sequenceId: x_08
+    tileIndices: 060000000800000002000000000000000400000006000000
+  - sequenceId: x_s1
+    tileIndices: 0200000006000000
+  - sequenceId: x_s2
+    tileIndices: 0800000000000000
+  - sequenceId: x_s3
+    tileIndices: 000000000800000002000000
+  - sequenceId: x_s4
+    tileIndices: 060000000200000004000000

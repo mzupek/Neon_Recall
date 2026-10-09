@@ -12,18 +12,25 @@ namespace NeonRecall.Game.Audio
         public static AudioManager Instance { get; private set; }
 
         [Header("Background Music")]
-        [Tooltip("Gameplay background music (backbeat.mp3) - plays during active gameplay.")]
-        [SerializeField] private AudioClip _gameplayMusicClip;
-        [Tooltip("Main menu background music (techno loop with melody) - plays when in menu.")]
-        [SerializeField] private AudioClip _menuMusicClip;
+        [Tooltip("Default gameplay music track config (backbeat.mp3)")]
+        [SerializeField] private MusicTrackConfig _defaultGameplayMusic;
+        [Tooltip("Main menu music track config")]
+        [SerializeField] private MusicTrackConfig _menuMusicConfig;
         [SerializeField] private float _backgroundVolume = 0.5f;
         [Tooltip("Auto-created if not assigned. Leave as None - will be created automatically.")]
         [SerializeField] private AudioSource _musicSource;
         
-        [Tooltip("Original BPM of the gameplay music file (used for tempo matching). Set this to match your backbeat.mp3's recorded tempo.")]
+        // Legacy support: Keep old fields for backward compatibility during migration
+        [Header("Legacy Support (Deprecated - Use MusicTrackConfig instead)")]
+        [Tooltip("DEPRECATED: Use MusicTrackConfig instead. Kept for backward compatibility.")]
+        [SerializeField] private AudioClip _gameplayMusicClip;
+        [Tooltip("DEPRECATED: Use MusicTrackConfig instead. Kept for backward compatibility.")]
+        [SerializeField] private AudioClip _menuMusicClip;
+        [Tooltip("DEPRECATED: Use MusicTrackConfig instead. Kept for backward compatibility.")]
         [SerializeField] private float _originalMusicBPM = 120f;
         
-        private AudioClip _currentMusicClip = null;
+        private MusicTrackConfig _currentMusicTrack = null;
+        private AudioClip _currentMusicClip = null; // Keep for legacy compatibility
 
         [Header("FX Sounds")]
         [Tooltip("FX sound clip for path visualizer connections and streaks (e.g., lightening.mp3 or your new path visualizer sound). Assign in Inspector.")]
@@ -33,6 +40,13 @@ namespace NeonRecall.Game.Audio
 
         [Header("SFX Settings")]
         [SerializeField] public float sfxVolume = 1f;
+
+        [Header("UI Feedback")]
+        [Tooltip("Subtle click sound played when the player taps a tile. Assign a short, quiet clip.")]
+        [SerializeField] private AudioClip _tileTapClip;
+        [Tooltip("Volume multiplier for the tile tap click (scaled by SFX volume).")]
+        [Range(0f, 1f)]
+        [SerializeField] private float _tileTapVolume = 0.5f;
 
         private void Awake()
         {
@@ -74,20 +88,75 @@ namespace NeonRecall.Game.Audio
             
             // Start menu music on initialization (game starts in menu)
             // This will be stopped when gameplay starts and restarted when returning to menu
-            if (_menuMusicClip != null)
+            if (_menuMusicConfig != null)
             {
+                PlayMenuMusic();
+            }
+            else if (_menuMusicClip != null)
+            {
+                // Legacy support: create temporary config from old clip
                 PlayMenuMusic();
             }
         }
 
         /// <summary>
-        /// Starts playing gameplay background music (backbeat.mp3) - looping.
-        /// Used during active gameplay.
+        /// True while any background music (menu or gameplay) is playing.
         /// </summary>
-        public void PlayBackgroundMusic(AudioClip clip = null)
+        public bool IsMusicPlaying => _musicSource != null && _musicSource.isPlaying;
+
+        /// <summary>
+        /// Starts playing gameplay background music.
+        /// </summary>
+        /// <param name="trackConfig">Music track config (uses default if null)</param>
+        /// <param name="pitchMultiplier">Pitch multiplier for difficulty (default 1.0)</param>
+        public void PlayBackgroundMusic(MusicTrackConfig trackConfig = null, float pitchMultiplier = 1f)
         {
-            AudioClip musicClip = clip != null ? clip : _gameplayMusicClip;
-            if (musicClip == null)
+            MusicTrackConfig config = trackConfig ?? _defaultGameplayMusic;
+            
+            // Legacy support: if no config, try to use old clip
+            if (config == null && _gameplayMusicClip != null)
+            {
+                Debug.LogWarning("[AudioManager] No MusicTrackConfig assigned, using legacy AudioClip. Please create a MusicTrackConfig asset.");
+                // Fall back to old method
+                PlayBackgroundMusicLegacy(_gameplayMusicClip);
+                return;
+            }
+            
+            if (config == null || config.musicClip == null)
+            {
+                Debug.LogWarning("[AudioManager] No gameplay music track config assigned!");
+                return;
+            }
+
+            if (_musicSource == null)
+            {
+                Debug.LogError("[AudioManager] Music AudioSource is null!");
+                return;
+            }
+
+            // Only change clip if it's different (prevents restarting same track)
+            if (_musicSource.clip != config.musicClip || !_musicSource.isPlaying)
+            {
+                _currentMusicTrack = config;
+                _musicSource.clip = config.musicClip;
+                _musicSource.pitch = pitchMultiplier;
+                _musicSource.loop = true;
+                _musicSource.volume = _backgroundVolume;
+                
+                _musicSource.Play();
+                _currentMusicClip = config.musicClip;
+                
+                Debug.Log($"[AudioManager] Started gameplay background music: {config.trackName} at {pitchMultiplier}x pitch");
+            }
+        }
+        
+        /// <summary>
+        /// Legacy method for backward compatibility.
+        /// Can be called directly for AudioClip-based systems (like ThemeManager).
+        /// </summary>
+        public void PlayBackgroundMusicLegacy(AudioClip clip)
+        {
+            if (clip == null)
             {
                 Debug.LogWarning("[AudioManager] No gameplay music clip assigned!");
                 return;
@@ -99,47 +168,67 @@ namespace NeonRecall.Game.Audio
                 return;
             }
 
-            // Only change clip if it's different (prevents restarting same track)
-            if (_musicSource.clip != musicClip || !_musicSource.isPlaying)
+            if (_musicSource.clip != clip || !_musicSource.isPlaying)
             {
-                _musicSource.clip = musicClip;
+                _musicSource.clip = clip;
                 _musicSource.loop = true;
                 _musicSource.volume = _backgroundVolume;
-                _musicSource.pitch = 1f; // Reset pitch for gameplay music (will be synced to pattern BPM)
+                _musicSource.pitch = 1f;
                 _musicSource.Play();
-                _currentMusicClip = musicClip;
-                Debug.Log($"[AudioManager] Started gameplay background music: {musicClip.name}");
+                _currentMusicClip = clip;
+                Debug.Log($"[AudioManager] Started gameplay background music (legacy): {clip.name}");
             }
         }
         
         /// <summary>
-        /// Starts playing menu background music (techno loop with melody) - looping.
-        /// Used when in the main menu (difficulty selection screen).
+        /// Starts playing menu background music.
         /// </summary>
         public void PlayMenuMusic()
         {
-            if (_menuMusicClip == null)
+            // Try config first, then legacy clip
+            if (_menuMusicConfig != null && _menuMusicConfig.musicClip != null)
             {
-                Debug.LogWarning("[AudioManager] No menu music clip assigned!");
-                return;
-            }
+                if (_musicSource == null)
+                {
+                    Debug.LogError("[AudioManager] Music AudioSource is null!");
+                    return;
+                }
 
-            if (_musicSource == null)
-            {
-                Debug.LogError("[AudioManager] Music AudioSource is null!");
-                return;
+                if (_musicSource.clip != _menuMusicConfig.musicClip || !_musicSource.isPlaying)
+                {
+                    _currentMusicTrack = _menuMusicConfig;
+                    _musicSource.clip = _menuMusicConfig.musicClip;
+                    _musicSource.loop = true;
+                    _musicSource.volume = _backgroundVolume;
+                    _musicSource.pitch = 1f; // Menu music plays at normal pitch
+                    _musicSource.Play();
+                    _currentMusicClip = _menuMusicConfig.musicClip;
+                    Debug.Log($"[AudioManager] Started menu background music: {_menuMusicConfig.trackName}");
+                }
             }
-
-            // Only change clip if it's different (prevents restarting same track)
-            if (_musicSource.clip != _menuMusicClip || !_musicSource.isPlaying)
+            else if (_menuMusicClip != null)
             {
-                _musicSource.clip = _menuMusicClip;
-                _musicSource.loop = true;
-                _musicSource.volume = _backgroundVolume;
-                _musicSource.pitch = 1f; // Menu music plays at normal pitch (no BPM sync)
-                _musicSource.Play();
-                _currentMusicClip = _menuMusicClip;
-                Debug.Log($"[AudioManager] Started menu background music: {_menuMusicClip.name}");
+                // Legacy support
+                if (_musicSource == null)
+                {
+                    Debug.LogError("[AudioManager] Music AudioSource is null!");
+                    return;
+                }
+
+                if (_musicSource.clip != _menuMusicClip || !_musicSource.isPlaying)
+                {
+                    _musicSource.clip = _menuMusicClip;
+                    _musicSource.loop = true;
+                    _musicSource.volume = _backgroundVolume;
+                    _musicSource.pitch = 1f;
+                    _musicSource.Play();
+                    _currentMusicClip = _menuMusicClip;
+                    Debug.Log($"[AudioManager] Started menu background music (legacy): {_menuMusicClip.name}");
+                }
+            }
+            else
+            {
+                Debug.LogWarning("[AudioManager] No menu music track config or clip assigned!");
             }
         }
 
@@ -185,36 +274,15 @@ namespace NeonRecall.Game.Audio
         }
 
         /// <summary>
-        /// Syncs background music BPM to match pattern playback tempo.
-        /// Calculates pitch ratio: targetBPM / originalMusicBPM
-        /// </summary>
-        /// <param name="targetBPM">Target BPM to match (from BeatSynchronizer or calculated from pattern timing)</param>
-        public void SyncMusicBPMToPattern(float targetBPM)
-        {
-            if (_musicSource == null || _originalMusicBPM <= 0f)
-            {
-                Debug.LogWarning($"[AudioManager] Cannot sync BPM - MusicSource is null or originalMusicBPM is invalid ({_originalMusicBPM})");
-                return;
-            }
-
-            // Calculate pitch ratio: targetBPM / originalMusicBPM
-            // Example: if music is 120 BPM and pattern is 100 BPM, pitch = 100/120 = 0.833 (slower)
-            //          if music is 120 BPM and pattern is 140 BPM, pitch = 140/120 = 1.167 (faster)
-            float pitchRatio = targetBPM / _originalMusicBPM;
-            
-            // Clamp to Unity's AudioSource.pitch range (0.5-3.0)
-            pitchRatio = Mathf.Clamp(pitchRatio, 0.5f, 3.0f);
-            
-            _musicSource.pitch = pitchRatio;
-            
-            Debug.Log($"[AudioManager] Synced music BPM: {_originalMusicBPM} BPM → {targetBPM} BPM (pitch: {pitchRatio:F3}x)");
-        }
-
-        /// <summary>
         /// Plays a one-shot FX sound (e.g., streak milestone, power-up).
         /// </summary>
         public void PlayFX(AudioClip clip = null, float volume = 1f)
         {
+            // Log stack trace to identify caller
+            System.Diagnostics.StackTrace stackTrace = new System.Diagnostics.StackTrace();
+            string caller = stackTrace.GetFrame(1)?.GetMethod()?.DeclaringType?.Name + "." + stackTrace.GetFrame(1)?.GetMethod()?.Name;
+            Debug.Log($"[AudioManager] PlayFX called from: {caller}");
+            
             AudioClip fxClipToPlay = clip != null ? clip : _fxClip;
             if (fxClipToPlay == null)
             {
@@ -229,7 +297,20 @@ namespace NeonRecall.Game.Audio
             }
 
             _fxSource.PlayOneShot(fxClipToPlay, volume);
-            Debug.Log($"[AudioManager] Played FX sound: {fxClipToPlay.name} at volume {volume:F2}");
+            Debug.Log($"[AudioManager] Played FX sound: {fxClipToPlay.name} at volume {volume:F2} (called from {caller})");
+        }
+
+        /// <summary>
+        /// Plays the subtle tile tap click. Safe no-op if no clip is assigned.
+        /// </summary>
+        public void PlayTileTap()
+        {
+            if (_tileTapClip == null || _fxSource == null)
+            {
+                return;
+            }
+
+            _fxSource.PlayOneShot(_tileTapClip, _tileTapVolume * sfxVolume);
         }
 
         /// <summary>

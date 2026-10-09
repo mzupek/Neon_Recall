@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NeonRecall.Game.Config;
 using NeonRecall.Game.Run;
+using NeonRecall.Progression;
 using NeonRecall.Utilities;
 using UnityEngine;
 
@@ -15,14 +16,28 @@ namespace NeonRecall.Game.Modes
         [Header("Level Configuration")]
         [SerializeField] private LevelConfig[] _levelConfigs;
         [SerializeField] private int _currentLevelIndex = 0;
+        [Tooltip("Number of levels per world. Used to determine world completion. (e.g., 5 levels = World 1, next 5 = World 2)")]
+        [SerializeField] private int _levelsPerWorld = 5;
+
+        [Header("World/Theme Configuration")]
+        [Tooltip("WorldData assets in order (World 1, World 2, etc.). Used for theme unlocking.")]
+        [SerializeField] private WorldData[] _worldDataAssets;
+
+        [Header("Round Progression Configuration")]
+        [Tooltip("Round progression config for unified rounds system.")]
+        [SerializeField] private RoundProgressionConfig _roundProgressionConfig;
 
         private RunController _runController;
         private LevelConfig _currentLevel;
         private bool _isTimerActive = false;
         private float _timerElapsed = 0f;
-        private int _roundsCompleted = 0;
+        private int _roundsCompleted = 0; // Rounds completed within current level
         private int _currentStreak = 0;
         private int _currentDepth = 0;
+        private HashSet<int> _completedLevelIndices = new HashSet<int>();
+        private ProgressionManager _progressionManager;
+        private RoundSystem _roundSystem;
+        private int _roundsAtLevelStart = 0; // Track round count at level start for CompleteRounds goal
 
         public LevelConfig CurrentLevel => _currentLevel;
         public int CurrentLevelIndex => _currentLevelIndex;
@@ -38,10 +53,17 @@ namespace NeonRecall.Game.Modes
         {
             _levelConfigs = levelConfigs;
             _currentLevelIndex = 0;
+            _completedLevelIndices.Clear();
             
             if (_levelConfigs != null && _levelConfigs.Length > 0)
             {
                 _currentLevel = _levelConfigs[0];
+            }
+
+            // Auto-find ProgressionManager
+            if (_progressionManager == null)
+            {
+                _progressionManager = FindObjectOfType<ProgressionManager>();
             }
         }
 
@@ -59,6 +81,36 @@ namespace NeonRecall.Game.Modes
             _currentDepth = _currentLevel.initialPatternLength;
             _timerElapsed = 0f;
 
+            // Guided levels don't use the energy bar (that's the arcade life resource)
+            var energySystem = FindObjectOfType<EnergySystem>();
+            if (energySystem != null)
+            {
+                energySystem.DisableForRun();
+            }
+
+            // Initialize RoundSystem if config is available
+            if (_roundProgressionConfig != null && _runController != null && _runController.ActiveProfile != null)
+            {
+                // Find or create RoundSystem
+                _roundSystem = GetComponent<RoundSystem>();
+                if (_roundSystem == null)
+                {
+                    _roundSystem = gameObject.AddComponent<RoundSystem>();
+                }
+
+                // Initialize RoundSystem with config and difficulty profile
+                _roundSystem.Initialize(_runController, _roundProgressionConfig, _runController.ActiveProfile);
+                
+                // Track starting round for CompleteRounds goal
+                _roundsAtLevelStart = _roundSystem.CurrentRound;
+                
+                Debug.Log($"[GuidedLevelMode] RoundSystem initialized. Starting round: {_roundsAtLevelStart}");
+            }
+            else
+            {
+                Debug.LogWarning("[GuidedLevelMode] RoundProgressionConfig or RunController/Profile not available - rounds system will not work!");
+            }
+
             // Start timer if configured
             if (_currentLevel.useTimer)
             {
@@ -74,6 +126,9 @@ namespace NeonRecall.Game.Modes
                 patternManager.OnPatternFailed += OnPatternFailed;
             }
 
+            // Subscribe to round changed events for tracking
+            EventBus.OnRoundChanged += OnRoundChanged;
+
             Debug.Log($"[GuidedLevelMode] Started level: {_currentLevel.levelName}");
         }
 
@@ -85,6 +140,35 @@ namespace NeonRecall.Game.Modes
             {
                 patternManager.OnRoundComplete -= OnRoundCompletedFromPatternManager;
                 patternManager.OnPatternFailed -= OnPatternFailed;
+            }
+
+            EventBus.OnRoundChanged -= OnRoundChanged;
+        }
+
+        /// <summary>
+        /// Called when round changes (from RoundSystem).
+        /// </summary>
+        private void OnRoundChanged(int roundNumber)
+        {
+            if (_roundSystem == null) return;
+
+            // Calculate rounds completed within this level
+            int roundsInLevel = roundNumber - _roundsAtLevelStart;
+            _roundsCompleted = roundsInLevel;
+
+            // Update current streak and depth from RunController
+            if (_runController != null)
+            {
+                _currentStreak = _runController.CurrentStreak;
+                _currentDepth = _runController.CurrentDepth;
+            }
+
+            Debug.Log($"[GuidedLevelMode] Round changed to {roundNumber}. Rounds in level: {_roundsCompleted}, Streak: {_currentStreak}, Depth: {_currentDepth}");
+
+            // Check goal completion
+            if (CheckGoalCompleted())
+            {
+                CompleteLevel();
             }
         }
 
@@ -133,12 +217,16 @@ namespace NeonRecall.Game.Modes
             switch (_currentLevel.goalType)
             {
                 case LevelGoalType.CompleteRounds:
+                    // Use rounds completed within this level (from RoundSystem)
                     return _roundsCompleted >= _currentLevel.goalValue;
 
                 case LevelGoalType.ReachStreak:
+                    // Streak persists across rounds (only resets on failure)
                     return _currentStreak >= _currentLevel.goalValue;
 
                 case LevelGoalType.ReachDepth:
+                    // Check depth within current round (respects per-difficulty depths per round)
+                    // This checks if player has reached the target depth in any round
                     return _currentDepth >= _currentLevel.goalValue;
 
                 case LevelGoalType.SurviveTime:
@@ -159,8 +247,14 @@ namespace NeonRecall.Game.Modes
 
             _isTimerActive = false;
 
-            // Publish level completion event
+            // Track completed level
+            _completedLevelIndices.Add(_currentLevelIndex);
+
+            // Publish level completion event (PowerUpRewardSystem will handle rewards)
             EventBus.PublishLevelConfigCompleted(_currentLevel);
+
+            // Check if all levels in current world are completed
+            CheckWorldCompletion();
 
             // Unlock next level if configured
             if (_currentLevel.unlocksNextLevel && _currentLevelIndex < _levelConfigs.Length - 1)
@@ -173,6 +267,44 @@ namespace NeonRecall.Game.Modes
             if (_runController != null)
             {
                 _runController.SetStatus(RunStatus.Completed);
+            }
+        }
+
+        /// <summary>
+        /// Checks if all levels in the current world are completed and unlocks next world's theme.
+        /// </summary>
+        private void CheckWorldCompletion()
+        {
+            if (_levelConfigs == null || _levelConfigs.Length == 0 || _levelsPerWorld <= 0)
+            {
+                return;
+            }
+
+            // Determine which world the current level belongs to
+            int currentWorldIndex = _currentLevelIndex / _levelsPerWorld;
+
+            // Check if all levels in this world are completed
+            int worldStartIndex = currentWorldIndex * _levelsPerWorld;
+            int worldEndIndex = Mathf.Min(worldStartIndex + _levelsPerWorld, _levelConfigs.Length);
+            
+            bool allLevelsCompleted = true;
+            for (int i = worldStartIndex; i < worldEndIndex; i++)
+            {
+                if (!_completedLevelIndices.Contains(i))
+                {
+                    allLevelsCompleted = false;
+                    break;
+                }
+            }
+
+            if (allLevelsCompleted && _worldDataAssets != null && currentWorldIndex < _worldDataAssets.Length)
+            {
+                WorldData completedWorld = _worldDataAssets[currentWorldIndex];
+                if (completedWorld != null && _progressionManager != null)
+                {
+                    Debug.Log($"[GuidedLevelMode] All levels in {completedWorld.WorldName} completed!");
+                    _progressionManager.OnWorldCompleted(completedWorld);
+                }
             }
         }
 

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15b281795beb0474097aa6f73880318d, type: 3}
+  m_Name: Seq_Square_4x4
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Config.PatternSequenceSet
+  boardDefinition: {fileID: 11400000, guid: 43a9155925284693bcb638790d08d775, type: 2}
+  selectionMode: 1
+  loopWhenExhausted: 1
+  sequences:
+  - sequenceId: square4_01
+    tileIndices: 05000000060000000a00000009000000
+  - sequenceId: square4_02
+    tileIndices: 000000000a000000050000000f000000
+  - sequenceId: square4_03
+    tileIndices: 0300000009000000060000000c000000
+  - sequenceId: square4_04
+    tileIndices: 01000000070000000d000000040000000a000000
+  - sequenceId: square4_05
+    tileIndices: 040000000e000000060000000c00000007000000
+  - sequenceId: square4_06
+    tileIndices: 0000000006000000010000000a000000020000000e000000
+  - sequenceId: square4_07
+    tileIndices: 0f0000000a0000000500000000000000030000000c000000
+  - sequenceId: square4_08
+    tileIndices: 0200000005000000080000000d0000000a00000007000000
+  - sequenceId: square44_s1
+    tileIndices: 050000000a000000
+  - sequenceId: square44_s2
+    tileIndices: 0c00000003000000
+  - sequenceId: square44_s3
+    tileIndices: 000000000f00000005000000
+  - sequenceId: square44_s4
+    tileIndices: 060000000900000003000000
+  - sequenceId: square44_s5
+    tileIndices: 0d0000000200000008000000

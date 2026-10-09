@@ -1,6 +1,10 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+using TMPro;
+#endif
 
 namespace NeonRecall.Game.Tiles
 {
@@ -25,6 +29,13 @@ namespace NeonRecall.Game.Tiles
         [Header("Visual Feedback")]
         [SerializeField] private float pulseIntensityMultiplier = 1.5f;
         [SerializeField] private float scalePunchAmount = 0.1f;
+
+        [Header("Order Number Display")]
+        [SerializeField] private GameObject _orderNumberCanvasPrefab; // Optional prefab for order number UI
+        private GameObject _orderNumberCanvasInstance;
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+        private TextMeshProUGUI _orderNumberText;
+#endif
 
         private Color _baseColor;
         private Color _baseLightColor;
@@ -59,12 +70,71 @@ namespace NeonRecall.Game.Tiles
             {
                 _baseLightColor = light2D.color;
             }
+            
+            // Initialize order number display system
+            InitializeOrderNumberDisplay();
+        }
+        
+        /// <summary>
+        /// Initializes the order number display system for showing sequence order.
+        /// </summary>
+        private void InitializeOrderNumberDisplay()
+        {
+            // Create a Canvas child for UI elements (world space)
+            GameObject canvasObj = new GameObject("OrderNumberCanvas");
+            canvasObj.transform.SetParent(transform);
+            canvasObj.transform.localPosition = Vector3.zero;
+            canvasObj.transform.localRotation = Quaternion.identity;
+            canvasObj.transform.localScale = Vector3.one;
+            
+            Canvas canvas = canvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingOrder = 100; // High sorting order to render above tiles
+            
+            // CanvasScaler is optional for world space canvas - skip it
+            // CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
+            // scaler.dynamicPixelsPerUnit = 10f;
+            
+            // Create text object
+            GameObject textObj = new GameObject("OrderNumberText");
+            textObj.transform.SetParent(canvasObj.transform);
+            textObj.transform.localPosition = Vector3.zero;
+            textObj.transform.localRotation = Quaternion.identity;
+            textObj.transform.localScale = Vector3.one * 0.01f; // Scale down for world space
+            
+            RectTransform rectTransform = textObj.AddComponent<RectTransform>();
+            rectTransform.anchorMin = Vector2.zero;
+            rectTransform.anchorMax = Vector2.one;
+            rectTransform.sizeDelta = Vector2.zero;
+            rectTransform.anchoredPosition = Vector2.zero;
+            
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+            _orderNumberText = textObj.AddComponent<TextMeshProUGUI>();
+            _orderNumberText.text = "";
+            _orderNumberText.fontSize = 72f;
+            _orderNumberText.alignment = TextAlignmentOptions.Center;
+            _orderNumberText.color = Color.white;
+            _orderNumberText.fontStyle = FontStyles.Bold;
+            // Note: enableRaycastTarget doesn't exist on TextMeshProUGUI - it's a UI.Text property
+            
+            // Add outline for visibility
+            _orderNumberText.outlineWidth = 0.2f;
+            _orderNumberText.outlineColor = Color.black;
+#endif
+            
+            _orderNumberCanvasInstance = canvasObj;
+            _orderNumberCanvasInstance.SetActive(false); // Hidden by default
         }
 
         /// <summary>
-        /// Initializes the tile with index, color, and pitch.
+        /// Initializes the tile with index and theme color.
+        /// The sprite uses a darkened idle color for contrast; the light keeps the full
+        /// theme color so pulses read as "brightening" toward the theme color.
         /// </summary>
-        public void Initialize(int index, Color color)
+        /// <param name="index">Tile index on the board.</param>
+        /// <param name="color">Full-brightness theme color.</param>
+        /// <param name="idleBrightness">Sprite brightness multiplier while idle (0-1).</param>
+        public void Initialize(int index, Color color, float idleBrightness = 1f)
         {
             Debug.Log($"[TileController] Initialize() called: index={index}, position={transform.position}");
 
@@ -74,25 +144,25 @@ namespace NeonRecall.Game.Tiles
             Debug.Log($"[TileController] TileIndex set to {TileIndex} for tile at {transform.position}");
 
             tileColor = color;
-            _baseColor = color;
 
-            // Apply color to sprite
+            Color idleColor = color * Mathf.Clamp01(idleBrightness);
+            idleColor.a = color.a;
+            _baseColor = idleColor;
+
+            // Apply darkened idle color to sprite
             if (spriteRenderer != null)
             {
-                spriteRenderer.color = color;
+                spriteRenderer.color = idleColor;
             }
 
-            // Apply color to light
+            // Apply full theme color to light (intensity controls perceived brightness)
             if (light2D != null)
             {
                 light2D.color = color;
+                _baseLightColor = color; // Keep reset state in sync with the theme color
             }
 
-            // Assign pitch to audio
-            if (tileAudio != null)
-            {
-                tileAudio.AssignPitch(index);
-            }
+            // Tile audio pitch assignment intentionally disabled in Phase 1.
         }
 
         /// <summary>
@@ -181,6 +251,18 @@ namespace NeonRecall.Game.Tiles
                 tilePulse.StopPulse();
             }
 
+            // INSTRUMENT FIX: Don't stop audio when stopping visual effects
+            // Let notes ring out naturally like an instrument
+            // Audio will finish on its own when the clip completes
+            // Only stop audio if explicitly requested via StopAudio() method
+        }
+        
+        /// <summary>
+        /// Stops audio playback (use this if you need to explicitly stop audio).
+        /// StopEffects() no longer stops audio to allow instrument-like ring-out.
+        /// </summary>
+        public void StopAudio()
+        {
             if (tileAudio != null)
             {
                 tileAudio.StopNote();
@@ -265,6 +347,40 @@ namespace NeonRecall.Game.Tiles
             {
                 light2D.color = originalLightColor;
                 light2D.intensity = originalIntensity;
+            }
+        }
+        
+        /// <summary>
+        /// Shows an order number on this tile (for Reveal power-up).
+        /// </summary>
+        /// <param name="orderNumber">The order number to display (1-based)</param>
+        public void ShowOrderNumber(int orderNumber)
+        {
+            if (_orderNumberCanvasInstance == null)
+            {
+                InitializeOrderNumberDisplay();
+            }
+            
+            if (_orderNumberCanvasInstance != null)
+            {
+                _orderNumberCanvasInstance.SetActive(true);
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+                if (_orderNumberText != null)
+                {
+                    _orderNumberText.text = orderNumber.ToString();
+                }
+#endif
+            }
+        }
+        
+        /// <summary>
+        /// Hides the order number display.
+        /// </summary>
+        public void HideOrderNumber()
+        {
+            if (_orderNumberCanvasInstance != null)
+            {
+                _orderNumberCanvasInstance.SetActive(false);
             }
         }
     }

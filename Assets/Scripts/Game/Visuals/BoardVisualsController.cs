@@ -20,6 +20,7 @@ namespace NeonRecall.Game.Visuals
 
         private List<TileController> _allTiles = new List<TileController>();
         private Dictionary<TileController, Color> _originalColors = new Dictionary<TileController, Color>();
+        private Dictionary<TileController, Color> _originalLightColors = new Dictionary<TileController, Color>();
         private Dictionary<TileController, float> _originalBrightness = new Dictionary<TileController, float>();
         private Dictionary<TileController, Color> _currentSpriteColors = new Dictionary<TileController, Color>();
         private Dictionary<TileController, float> _currentIntensities = new Dictionary<TileController, float>();
@@ -44,6 +45,7 @@ namespace NeonRecall.Game.Visuals
         {
             _allTiles = new List<TileController>(tiles);
             _originalColors.Clear();
+            _originalLightColors.Clear();
             _originalBrightness.Clear();
             _originalScales.Clear();
 
@@ -58,6 +60,7 @@ namespace NeonRecall.Game.Visuals
                 }
                 if (tile != null && tile.Light2D != null)
                 {
+                    _originalLightColors[tile] = tile.Light2D.color;
                     _originalBrightness[tile] = tile.Light2D.intensity;
                 }
             }
@@ -161,11 +164,13 @@ namespace NeonRecall.Game.Visuals
         }
 
         /// <summary>
-        /// Dims all tiles except the active one to the specified brightness with smooth fade.
+        /// Dims all tiles except the active one to the specified brightness with smooth
+        /// fade. durationScale compresses the fade for fast playback speeds.
         /// </summary>
-        public IEnumerator DimAllExcept(TileController activeTile, float brightness)
+        public IEnumerator DimAllExcept(TileController activeTile, float brightness, float durationScale = 1f)
         {
-            Debug.Log($"[BoardVisualsController] Dimming all tiles except active tile to {brightness * 100f}% brightness (fade duration: {fadeDuration}s).");
+            float duration = fadeDuration * Mathf.Max(0.1f, durationScale);
+            Debug.Log($"[BoardVisualsController] Dimming all tiles except active tile to {brightness * 100f}% brightness (fade duration: {duration}s).");
 
             // Store current values for smooth transition
             foreach (var tile in _allTiles)
@@ -184,10 +189,10 @@ namespace NeonRecall.Game.Visuals
 
             // Smooth fade to dimmed state
             float elapsed = 0f;
-            while (elapsed < fadeDuration)
+            while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / fadeDuration);
+                float t = Mathf.Clamp01(elapsed / duration);
 
                 foreach (var tile in _allTiles)
                 {
@@ -241,10 +246,12 @@ namespace NeonRecall.Game.Visuals
 
         /// <summary>
         /// Restores all tiles to their original brightness and color with smooth fade.
+        /// durationScale compresses the fade for fast playback speeds.
         /// </summary>
-        public IEnumerator RestoreAllTiles()
+        public IEnumerator RestoreAllTiles(float durationScale = 1f)
         {
-            Debug.Log($"[BoardVisualsController] Restoring all tiles to original brightness (fade duration: {fadeDuration}s).");
+            float duration = fadeDuration * Mathf.Max(0.1f, durationScale);
+            Debug.Log($"[BoardVisualsController] Restoring all tiles to original brightness (fade duration: {duration}s).");
 
             // Store current values for smooth transition
             foreach (var tile in _allTiles)
@@ -263,10 +270,10 @@ namespace NeonRecall.Game.Visuals
 
             // Smooth fade to restored state
             float elapsed = 0f;
-            while (elapsed < fadeDuration)
+            while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / fadeDuration);
+                float t = Mathf.Clamp01(elapsed / duration);
 
                 foreach (var tile in _allTiles)
                 {
@@ -312,6 +319,32 @@ namespace NeonRecall.Game.Visuals
         }
 
         /// <summary>
+        /// Instantly dims ALL tiles to the given brightness (no fade, no exceptions).
+        /// Used by the Blackout modifier to darken the board during the recall phase.
+        /// Restore with RestoreAllTilesInstant().
+        /// </summary>
+        public void DimAllInstant(float brightness)
+        {
+            foreach (var tile in _allTiles)
+            {
+                if (tile == null) continue;
+
+                if (tile.SpriteRenderer != null && _originalColors.ContainsKey(tile))
+                {
+                    Color originalColor = _originalColors[tile];
+                    Color dimmedColor = originalColor * brightness;
+                    dimmedColor.a = originalColor.a;
+                    tile.SpriteRenderer.color = dimmedColor;
+                }
+
+                if (tile.Light2D != null && _originalBrightness.ContainsKey(tile))
+                {
+                    tile.Light2D.intensity = _originalBrightness[tile] * brightness;
+                }
+            }
+        }
+
+        /// <summary>
         /// Instantly restores all tiles to their original brightness and color (no fade).
         /// Used to ensure no visual artifacts remain after pattern playback.
         /// Also stops all pulse animations - but does NOT modify tile scales (they stay as spawned).
@@ -333,9 +366,13 @@ namespace NeonRecall.Game.Visuals
                     tile.SpriteRenderer.color = _originalColors[tile];
                 }
 
-                // Restore light intensity
+                // Restore light color and intensity
                 if (tile.Light2D != null && _originalBrightness.ContainsKey(tile))
                 {
+                    if (_originalLightColors.ContainsKey(tile))
+                    {
+                        tile.Light2D.color = _originalLightColors[tile];
+                    }
                     tile.Light2D.intensity = _originalBrightness[tile];
                 }
 
@@ -391,7 +428,7 @@ namespace NeonRecall.Game.Visuals
                 }
                 if (tile.Light2D != null && _originalBrightness.ContainsKey(tile))
                 {
-                    tile.Light2D.color = _originalColors[tile];
+                    tile.Light2D.color = _originalLightColors.ContainsKey(tile) ? _originalLightColors[tile] : _originalColors[tile];
                     tile.Light2D.intensity = _originalBrightness[tile];
                 }
             }
@@ -457,7 +494,7 @@ namespace NeonRecall.Game.Visuals
                 }
                 if (tile.Light2D != null && _originalBrightness.ContainsKey(tile))
                 {
-                    tile.Light2D.color = _originalColors[tile];
+                    tile.Light2D.color = _originalLightColors.ContainsKey(tile) ? _originalLightColors[tile] : _originalColors[tile];
                     tile.Light2D.intensity = _originalBrightness[tile];
                 }
             }
@@ -483,7 +520,9 @@ namespace NeonRecall.Game.Visuals
         /// </summary>
         public bool ShouldShowPathVisualizer(int patternLength)
         {
-            return _pathVisualizerEnabled && patternLength >= _pathTimingConfig.minPatternLengthForPath;
+            // Path visualizer disabled - always return false
+            return false;
+            // Original: return _pathVisualizerEnabled && patternLength >= _pathTimingConfig.minPatternLengthForPath;
         }
 
         /// <summary>
@@ -500,6 +539,9 @@ namespace NeonRecall.Game.Visuals
         /// </summary>
         public void DrawNeonConnection(TileController from, TileController to)
         {
+            // Path visualizer disabled - exit early to prevent sound effects
+            return;
+            
             if (from == null || to == null)
             {
                 Debug.LogWarning("[BoardVisualsController] Cannot draw connection - null tile reference.");
@@ -521,16 +563,13 @@ namespace NeonRecall.Game.Visuals
 
             Debug.Log($"[PathVisualizer] Drawing connection from tile {from.TileIndex} → {to.TileIndex}");
 
-            // Play path visualizer sound effect
-            if (AudioManager.Instance != null)
-            {
-                AudioManager.Instance.PlayFX(); // Plays FX clip (path visualizer sound) for connection lines
-                Debug.Log("[PathVisualizer] Playing path visualizer sound effect");
-            }
-            else
-            {
-                Debug.LogWarning("[PathVisualizer] AudioManager.Instance is null - cannot play path visualizer sound");
-            }
+            // Path visualizer sound effect disabled
+            // Original code:
+            // if (AudioManager.Instance != null)
+            // {
+            //     AudioManager.Instance.PlayFX(); // Plays FX clip (path visualizer sound) for connection lines
+            //     Debug.Log("[PathVisualizer] Playing path visualizer sound effect");
+            // }
 
             // Start animation coroutine
             _activeConnectionCoroutine = StartCoroutine(AnimateConnectionLine(_activeConnectionLine, from, to));

@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c47d5fb508e4924855367f36f7fb413, type: 3}
+  m_Name: ArcadeProgression_Default
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Config.ArcadeProgressionConfig
+  worldBands:
+  - world: {fileID: 11400000, guid: 3344ada11fd8b49679f90a9ecb205ba0, type: 2}
+    levelCount: 6
+    boards:
+    - board: {fileID: 11400000, guid: 24120fd4c96b946a3af8767db26f1556, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 8e5a1c7d94b243fda6c02b9e17d4f386, type: 2}
+    - board: {fileID: 11400000, guid: eeec7e3e329924b958f939a7ff556554, type: 2}
+      sequenceSet: {fileID: 11400000, guid: ca564d4fbd6824a8da4e4e18853abd60, type: 2}
+    - board: {fileID: 11400000, guid: 3f7579d255ba94d0ca6178c308920488, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 1abfb135618ca40b8813f7046822a9c7, type: 2}
+    minSequenceLength: 2
+    maxSequenceLength: 4
+    speedMultiplierStart: 1
+    speedMultiplierEnd: 1.25
+    meterTargetStart: 3
+    meterTargetEnd: 4
+    modifierPool: 01000000
+  - world: {fileID: 11400000, guid: 35592682b86614a928b1f04b496bc6d3, type: 2}
+    levelCount: 6
+    boards:
+    - board: {fileID: 11400000, guid: 3f7579d255ba94d0ca6178c308920488, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 5f760d52dd33422e8178ed15be368ecd, type: 2}
+    - board: {fileID: 11400000, guid: 5f3683941778498792f2da0c77dd30cb, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 6fc4531e4a454026a0f01ed09a337ce5, type: 2}
+    minSequenceLength: 3
+    maxSequenceLength: 4
+    speedMultiplierStart: 1.15
+    speedMultiplierEnd: 1.4
+    meterTargetStart: 4
+    meterTargetEnd: 5
+    modifierPool: 0200000001000000
+  - world: {fileID: 11400000, guid: d29c4cd85e525460e97e2be438257a7d, type: 2}
+    levelCount: 6
+    boards:
+    - board: {fileID: 11400000, guid: 5f3683941778498792f2da0c77dd30cb, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 6fc4531e4a454026a0f01ed09a337ce5, type: 2}
+    - board: {fileID: 11400000, guid: 43a9155925284693bcb638790d08d775, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 4a83cb1d78d74bcf83e1de5469b9e7c2, type: 2}
+    - board: {fileID: 11400000, guid: de67bf02433944608acac0ad67a1f6ba, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 6362858aa9334b6b9de537a756fd67df, type: 2}
+    minSequenceLength: 3
+    maxSequenceLength: 5
+    speedMultiplierStart: 1.3
+    speedMultiplierEnd: 1.55
+    meterTargetStart: 4
+    meterTargetEnd: 5
+    modifierPool: 0300000002000000
+  - world: {fileID: 11400000, guid: c0219de0520b44a33b49c6574621cb45, type: 2}
+    levelCount: 6
+    boards:
+    - board: {fileID: 11400000, guid: 43a9155925284693bcb638790d08d775, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 4a83cb1d78d74bcf83e1de5469b9e7c2, type: 2}
+    - board: {fileID: 11400000, guid: de67bf02433944608acac0ad67a1f6ba, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 6362858aa9334b6b9de537a756fd67df, type: 2}
+    - board: {fileID: 11400000, guid: 75756fdb1b69486cb5f3e32853a9b7ed, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 36225f93d36e401eb09f379e53a2d3ce, type: 2}
+    minSequenceLength: 4
+    maxSequenceLength: 5
+    speedMultiplierStart: 1.45
+    speedMultiplierEnd: 1.7
+    meterTargetStart: 5
+    meterTargetEnd: 6
+    modifierPool: 0400000003000000
+  - world: {fileID: 11400000, guid: d7a136aaa24ae46538e16229073bfee9, type: 2}
+    levelCount: 6
+    boards:
+    - board: {fileID: 11400000, guid: 75756fdb1b69486cb5f3e32853a9b7ed, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 36225f93d36e401eb09f379e53a2d3ce, type: 2}
+    - board: {fileID: 11400000, guid: de67bf02433944608acac0ad67a1f6ba, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 6362858aa9334b6b9de537a756fd67df, type: 2}
+    - board: {fileID: 11400000, guid: 43a9155925284693bcb638790d08d775, type: 2}
+      sequenceSet: {fileID: 11400000, guid: 4a83cb1d78d74bcf83e1de5469b9e7c2, type: 2}
+    minSequenceLength: 4
+    maxSequenceLength: 6
+    speedMultiplierStart: 1.6
+    speedMultiplierEnd: 1.9
+    meterTargetStart: 5
+    meterTargetEnd: 6
+    modifierPool: 0200000004000000
+  endlessSpeedRampPerLoop: 0.15
+  maxPlaybackSpeedMultiplier: 2.5

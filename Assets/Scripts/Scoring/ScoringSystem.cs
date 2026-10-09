@@ -23,6 +23,10 @@ namespace NeonRecall.Scoring
 
         private long _currentScore = 0; // Use long to prevent overflow
 
+        // Leaderboard-fair arcade scaling: per-sequence score grows with the current
+        // level and playback speed, so deep runs always outscore early-level grinding.
+        private float _arcadeScoreScale = 1f;
+
         // Public property for internal use (long)
         public long CurrentScore => _currentScore;
         
@@ -87,11 +91,11 @@ namespace NeonRecall.Scoring
             float difficultyMultiplier = _runController.ActiveProfile.scoreMultiplier;
 
             // Final score calculation (avoid unbounded multiplication)
-            long patternScore = (long)((baseScore + depthBonus) * streakMultiplier * difficultyMultiplier);
+            long patternScore = (long)((baseScore + depthBonus) * streakMultiplier * difficultyMultiplier * _arcadeScoreScale);
             
             AddScore(patternScore);
 
-            Debug.Log($"[ScoringSystem] Pattern completed - Score: {patternScore} (base: {baseScore}, depth: {depthBonus}, streak: {streakMultiplier}x, difficulty: {difficultyMultiplier}x)");
+            Debug.Log($"[ScoringSystem] Pattern completed - Score: {patternScore} (base: {baseScore}, depth: {depthBonus}, streak: {streakMultiplier}x, difficulty: {difficultyMultiplier}x, arcade: {_arcadeScoreScale:F2}x)");
         }
 
         /// <summary>
@@ -188,7 +192,7 @@ namespace NeonRecall.Scoring
         /// Legacy method - timing-based scoring removed per design.
         /// </summary>
         [System.Obsolete("Timing-based scoring removed per design. No penalties for slow input.")]
-        public void AddTimingScore(Rhythm.TimingResult timingResult)
+        public void AddTimingScore()
         {
             // No-op - timing scoring removed
         }
@@ -230,7 +234,19 @@ namespace NeonRecall.Scoring
         public void SetRunController(RunController runController)
         {
             _runController = runController;
+            _arcadeScoreScale = 1f; // Re-applied per level by the arcade progression
             Debug.Log($"[ScoringSystem] RunController reference updated: {(runController != null ? runController.name : "null")}");
+        }
+
+        /// <summary>
+        /// Sets the arcade scale from the current level and playback speed multiplier.
+        /// Called by EndlessArcadeMode on every level apply, so scores stay
+        /// leaderboard-fair: deeper/faster levels are always worth more per sequence.
+        /// </summary>
+        public void SetArcadeScoreScale(int level, float speedMultiplier)
+        {
+            _arcadeScoreScale = (1f + 0.15f * Mathf.Max(0, level - 1)) * Mathf.Max(1f, speedMultiplier);
+            Debug.Log($"[ScoringSystem] Arcade score scale set to {_arcadeScoreScale:F2}x (level {level}, speed x{speedMultiplier:F2}).");
         }
     }
 }

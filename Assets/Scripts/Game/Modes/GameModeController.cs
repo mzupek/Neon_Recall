@@ -1,3 +1,4 @@
+using NeonRecall.Core;
 using NeonRecall.Game.Audio;
 using NeonRecall.Game.Board;
 using NeonRecall.Game.Config;
@@ -27,6 +28,7 @@ namespace NeonRecall.Game.Modes
         [SerializeField] private UI.HUDController _hudController;
         [SerializeField] private Scoring.ScoringSystem _scoringSystem;
         [SerializeField] private InputManager _inputManager;
+        [SerializeField] private GameplayFeatureFlags _featureFlags;
 
         [Header("Default Configs")]
         [SerializeField] private DifficultyProfile[] _difficultyProfiles; // Easy, Normal, Hard
@@ -34,9 +36,27 @@ namespace NeonRecall.Game.Modes
 
         private RunController _currentRun = null;
         private GameMode _currentMode = GameMode.EndlessArcade;
+        private int _lastStartRunFrame = -1;
+
+        // Exact objects hidden when a run starts, so returning to the menu restores
+        // precisely what was visible (name-based matching alone misses mode/menu buttons).
+        private readonly System.Collections.Generic.List<GameObject> _hiddenMenuButtons = new System.Collections.Generic.List<GameObject>();
+        private readonly System.Collections.Generic.List<GameObject> _hiddenLogoObjects = new System.Collections.Generic.List<GameObject>();
 
         public GameMode CurrentMode => _currentMode;
         public RunController CurrentRun => _currentRun;
+        
+        /// <summary>
+        /// Gets the current difficulty profile from the active run.
+        /// </summary>
+        public DifficultyProfile GetCurrentDifficultyProfile()
+        {
+            if (_currentRun != null && _currentRun.ActiveProfile != null)
+            {
+                return _currentRun.ActiveProfile;
+            }
+            return null;
+        }
 
         private void Awake()
         {
@@ -112,28 +132,122 @@ namespace NeonRecall.Game.Modes
         }
 
         /// <summary>
-        /// Starts a new run in Endless Arcade mode with the specified difficulty.
+        /// Starts the Arcade campaign with the single baked difficulty profile
+        /// (difficulty buttons are gone - ramping is baked into the progression).
         /// </summary>
-        public void StartEndlessArcadeRun(DifficultyProfile difficultyProfile)
+        public void StartArcadeRun()
+        {
+            StartEndlessArcadeRun(GetBakedProfile());
+        }
+
+        /// <summary>
+        /// Starts an unlocked-ENDLESS run: same continuous ramp, but beginning just
+        /// past the campaign cap (for players who already beat the campaign).
+        /// </summary>
+        public void StartArcadeEndlessRun()
+        {
+            int startLevel = 1;
+            if (_endlessArcadeMode != null && _endlessArcadeMode.CampaignLevels > 0)
+            {
+                startLevel = _endlessArcadeMode.CampaignLevels + 1;
+            }
+            StartEndlessArcadeRun(GetBakedProfile(), startLevel);
+        }
+
+        /// <summary>
+        /// The level a CONTINUE run starts at: past the cap once the campaign is
+        /// beaten, otherwise the start of the furthest world reached. Returns 1
+        /// (same as a new game) when there is no meaningful progress to resume.
+        /// </summary>
+        public int GetContinueStartLevel()
+        {
+            var progression = FindObjectOfType<NeonRecall.Progression.ProgressionManager>();
+            if (progression == null || _endlessArcadeMode == null)
+            {
+                return 1;
+            }
+
+            if (progression.CampaignBeaten && _endlessArcadeMode.CampaignLevels > 0)
+            {
+                return _endlessArcadeMode.CampaignLevels + 1;
+            }
+
+            return _endlessArcadeMode.GetWorldStartLevel(progression.HighestLevelReached);
+        }
+
+        /// <summary>
+        /// CONTINUE: resumes the campaign at the furthest world reached (or into
+        /// endless once the campaign is beaten).
+        /// </summary>
+        public void StartArcadeContinueRun()
+        {
+            StartEndlessArcadeRun(GetBakedProfile(), GetContinueStartLevel());
+        }
+
+        /// <summary>
+        /// The single baked profile: prefer EndlessArcadeMode's pick, then Normal
+        /// (index 1), then the first assigned profile.
+        /// </summary>
+        private DifficultyProfile GetBakedProfile()
+        {
+            if (_endlessArcadeMode != null && _endlessArcadeMode.BakedProfile != null)
+            {
+                return _endlessArcadeMode.BakedProfile;
+            }
+
+            if (_difficultyProfiles != null)
+            {
+                if (_difficultyProfiles.Length > 1 && _difficultyProfiles[1] != null)
+                {
+                    return _difficultyProfiles[1];
+                }
+                foreach (DifficultyProfile profile in _difficultyProfiles)
+                {
+                    if (profile != null)
+                    {
+                        return profile;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Starts a new run in Arcade mode. startLevel > 1 starts past the campaign cap.
+        /// </summary>
+        public void StartEndlessArcadeRun(DifficultyProfile difficultyProfile, int startLevel = 1)
         {
             if (difficultyProfile == null)
             {
-                Debug.LogError("[GameModeController] Cannot start Endless Arcade run - difficulty profile is null!");
+                Debug.LogError("[GameModeController] Cannot start Arcade run - difficulty profile is null!");
                 return;
             }
 
-            Debug.Log($"[GameModeController] Starting Endless Arcade run with difficulty: {difficultyProfile.name}");
+            if (IsDuplicateStartThisFrame())
+            {
+                return;
+            }
+
+            Debug.Log($"[GameModeController] Starting Arcade run with baked profile: {difficultyProfile.name}, start level {startLevel}");
 
             // Hide start button(s) immediately
             HideStartButtons();
 
             _currentMode = GameMode.EndlessArcade;
-            StartRun(difficultyProfile, null);
+
+            // The progression decides the board for the start level (falls back to the
+            // profile's board when unconfigured / level 1 matches the profile anyway)
+            BoardDefinition boardOverride = _endlessArcadeMode != null
+                ? _endlessArcadeMode.GetBoardForLevel(startLevel)
+                : null;
+
+            StartRun(difficultyProfile, null, boardOverride);
 
             // Initialize EndlessArcadeMode
             if (_endlessArcadeMode != null && _currentRun != null)
             {
-                _endlessArcadeMode.StartRun(_currentRun, difficultyProfile);
+                _endlessArcadeMode.StartRun(_currentRun, difficultyProfile, startLevel);
             }
         }
 
@@ -145,6 +259,11 @@ namespace NeonRecall.Game.Modes
             if (levelConfig == null)
             {
                 Debug.LogError("[GameModeController] Cannot start Guided Level run - level config is null!");
+                return;
+            }
+
+            if (IsDuplicateStartThisFrame())
+            {
                 return;
             }
 
@@ -174,7 +293,9 @@ namespace NeonRecall.Game.Modes
         {
             DifficultyProfile profile = ScriptableObject.CreateInstance<DifficultyProfile>();
             profile.gridSize = levelConfig.gridSize;
+            profile.boardDefinition = levelConfig.boardDefinition;
             profile.initialPatternLength = levelConfig.initialPatternLength;
+            profile.sequenceSet = levelConfig.sequenceSet;
             profile.patternLengthIncrement = levelConfig.patternLengthIncrement; // LevelConfig takes precedence
             profile.playbackSpeedBase = levelConfig.playbackSpeed;
             // Path visualizer: if forceRecallTrace is true, show at pattern length 1, otherwise use default threshold
@@ -188,8 +309,37 @@ namespace NeonRecall.Game.Modes
         /// <summary>
         /// Core run initialization flow.
         /// </summary>
-        private void StartRun(DifficultyProfile profile, LevelConfig levelConfig)
+        /// <summary>
+        /// Guard against double-invocation in the same frame (e.g. a button wired to the
+        /// same handler twice). A duplicate call re-hides the menu after the first call
+        /// already recorded it as hidden, wiping the restore list - which left the menu
+        /// empty when returning from a run. Checked at the public entry points so the
+        /// duplicate is rejected before it can touch any UI state.
+        /// </summary>
+        private bool IsDuplicateStartThisFrame()
         {
+            if (Time.frameCount == _lastStartRunFrame)
+            {
+                Debug.LogWarning("[GameModeController] Duplicate start request in the same frame - ignored.");
+                return true;
+            }
+            _lastStartRunFrame = Time.frameCount;
+            return false;
+        }
+
+        private void StartRun(DifficultyProfile profile, LevelConfig levelConfig, BoardDefinition boardOverride = null)
+        {
+            // Phase 2: Prefer explicit BoardDefinition layout presets; otherwise keep 3x3 fallback.
+            BoardDefinition boardDefinition = boardOverride != null
+                ? boardOverride
+                : (levelConfig != null && levelConfig.boardDefinition != null
+                    ? levelConfig.boardDefinition
+                    : profile.boardDefinition);
+            if (boardDefinition == null)
+            {
+                profile.gridSize = 3;
+            }
+
             // CRITICAL: Stop ALL audio before starting new run (prevent premature pulse audio)
             StopAllPatternAudio();
             
@@ -226,8 +376,19 @@ namespace NeonRecall.Game.Modes
             // Spawn board with grid size from profile
             if (_boardSpawner != null)
             {
+                // Apply the active world palette to tiles (fallback handled by BoardSpawner)
+                var themeManager = FindObjectOfType<Theme.ThemeManager>();
+                if (themeManager != null && themeManager.CurrentTheme != null)
+                {
+                    _boardSpawner.SetTilePalette(
+                        themeManager.CurrentTheme.PrimaryColor,
+                        themeManager.CurrentTheme.SecondaryColor);
+                    Debug.Log($"[GameModeController] Tile palette set from theme '{themeManager.CurrentTheme.WorldName}'.");
+                }
+
                 // Subscribe to board spawn event to start first round
                 _boardSpawner.OnBoardSpawned += OnBoardSpawned;
+                _boardSpawner.SetBoardDefinition(boardDefinition);
                 _boardSpawner.SpawnBoard(profile.gridSize);
             }
 
@@ -239,9 +400,28 @@ namespace NeonRecall.Game.Modes
             {
                 // Reset PatternManager state first
                 _patternManager.ResetPattern();
+                _patternManager.SetFeatureFlags(_featureFlags);
                 
                 // Then initialize with new run controller
                 _patternManager.Initialize(_currentRun);
+            }
+
+            var powerUpManager = FindObjectOfType<PowerUps.PowerUpManager>();
+            if (powerUpManager != null)
+            {
+                powerUpManager.SetFeatureFlags(_featureFlags);
+            }
+
+            var roundSystem = FindObjectOfType<RoundSystem>();
+            if (roundSystem != null)
+            {
+                roundSystem.SetFeatureFlags(_featureFlags);
+            }
+
+            var frequentBonusSystem = FindObjectOfType<Game.Bonuses.FrequentBonusSystem>();
+            if (frequentBonusSystem != null)
+            {
+                frequentBonusSystem.SetFeatureFlags(_featureFlags);
             }
 
             // Initialize HUDController with RunController and profile
@@ -270,6 +450,18 @@ namespace NeonRecall.Game.Modes
             // Set run status to Active
             _currentRun.SetStatus(RunStatus.Active);
             _currentRun.SetPhase(RunPhase.Playback);
+
+            // CRITICAL: Change game state to Playing so power-up notifications can pause the game
+            GameStateManager gameStateManager = GameStateManager.Instance;
+            if (gameStateManager != null)
+            {
+                gameStateManager.ChangeState(GameState.Playing);
+                Debug.Log("[GameModeController] Game state changed to Playing.");
+            }
+            else
+            {
+                Debug.LogWarning("[GameModeController] GameStateManager.Instance is NULL - cannot change state to Playing!");
+            }
 
             // Publish run started event
             EventBus.PublishRunStarted(_currentRun);
@@ -319,8 +511,38 @@ namespace NeonRecall.Game.Modes
 
         /// <summary>
         /// Starts countdown sequence, then begins the first round after countdown completes.
+        /// In Endless Arcade, a level intro card (world icon + name, music vibing) plays first.
         /// </summary>
         private void StartCountdownThenRound()
+        {
+            if (_currentMode == GameMode.EndlessArcade)
+            {
+                var themeManager = FindObjectOfType<Theme.ThemeManager>();
+                var world = themeManager != null ? themeManager.CurrentTheme : null;
+                var levelIntro = UI.LevelIntroController.GetOrCreate();
+
+                if (levelIntro != null && world != null)
+                {
+                    // Make sure the world's music is playing under the intro. SelectTheme
+                    // early-returns when the theme is unchanged (e.g. back-to-back runs),
+                    // which leaves the music stopped after run-start audio cleanup.
+                    if (world.BackgroundMusic != null && AudioManager.Instance != null)
+                    {
+                        AudioManager.Instance.PlayBackgroundMusicLegacy(world.BackgroundMusic);
+                    }
+
+                    // Endless-start runs begin past the campaign cap, not at level 1
+                    int startLevel = _endlessArcadeMode != null ? Mathf.Max(1, _endlessArcadeMode.CurrentLevel) : 1;
+                    levelIntro.ShowIntro(startLevel, world, BeginCountdownThenRound);
+                    Debug.Log($"[GameModeController] Level {startLevel} intro shown for world '{world.WorldName}'.");
+                    return;
+                }
+            }
+
+            BeginCountdownThenRound();
+        }
+
+        private void BeginCountdownThenRound()
         {
             // Try to find CountdownController
             var countdownController = FindObjectOfType<UI.CountdownController>();
@@ -366,8 +588,8 @@ namespace NeonRecall.Game.Modes
             // Path visualizer is always enabled, but only shows when pattern length >= threshold
             if (_visualsController != null)
             {
-                // Always enable path visualizer (it will only show when pattern length >= threshold)
-                _visualsController.SetPathVisualizerEnabled(true);
+                bool pathVisualizerEnabled = _featureFlags == null || _featureFlags.pathVisualizerEnabled;
+                _visualsController.SetPathVisualizerEnabled(pathVisualizerEnabled);
                 
                 // Update PathTimingConfig threshold based on difficulty
                 // Easy = 4, Normal = 5, Hard = 6
@@ -377,7 +599,7 @@ namespace NeonRecall.Game.Modes
                     timingConfig.minPatternLengthForPath = profile.recallTraceMinPatternLength;
                 }
 
-                Debug.Log($"[GameModeController] Path Visualizer enabled with threshold: pattern length >= {profile.recallTraceMinPatternLength} (Easy=4, Normal=5, Hard=6)");
+                Debug.Log($"[GameModeController] Path Visualizer {(pathVisualizerEnabled ? "enabled" : "disabled")} with threshold: pattern length >= {profile.recallTraceMinPatternLength} (Easy=4, Normal=5, Hard=6)");
             }
         }
 
@@ -441,6 +663,15 @@ namespace NeonRecall.Game.Modes
                 {
                     EventBus.PublishRunFailed(_currentRun);
                     Debug.Log("[GameModeController] Published OnRunFailed event.");
+                }
+
+                // Platform hook: run-ended stats (leaderboard submission attaches here)
+                if (finalStatus == RunStatus.Completed || finalStatus == RunStatus.Failed)
+                {
+                    int highestLevel = _endlessArcadeMode != null && _currentMode == GameMode.EndlessArcade
+                        ? _endlessArcadeMode.CurrentLevel
+                        : _currentRun.CurrentRound;
+                    EventBus.PublishRunEnded(_currentRun.TotalScore, highestLevel, _currentRun.DurationSeconds);
                 }
 
                 Destroy(_currentRun.gameObject);
@@ -549,14 +780,37 @@ namespace NeonRecall.Game.Modes
         }
 
         /// <summary>
+        /// Retired menu UI that must never be restored when returning to the menu:
+        /// difficulty buttons (ramping is baked into the campaign), the back button
+        /// (single mode), and the theme picker (worlds progress automatically).
+        /// </summary>
+        private static bool IsRetiredMenuButton(string lowerName)
+        {
+            return lowerName.Contains("easy") ||
+                   lowerName.Contains("normal") ||
+                   lowerName.Contains("hard") ||
+                   lowerName.Contains("theme") ||
+                   (lowerName.Contains("back") && !lowerName.Contains("background"));
+        }
+
+        /// <summary>
         /// Hides all start buttons in the scene by searching for common button names.
         /// Also hides the game logo if present.
         /// </summary>
         private void HideStartButtons()
         {
+            _hiddenMenuButtons.Clear();
+
             Button[] allButtons = FindObjectsOfType<Button>(true); // Include inactive buttons
             foreach (Button btn in allButtons)
             {
+                // Never touch the pause overlay's runtime UI (pause button, Resume,
+                // Quit) - hiding those made the pause menu impossible to dismiss.
+                if (btn.transform.root.GetComponent<UI.PauseController>() != null)
+                {
+                    continue;
+                }
+
                 string btnName = btn.name.ToLower();
                 if (btnName.Contains("start") || 
                     btnName.Contains("easy") || 
@@ -565,12 +819,22 @@ namespace NeonRecall.Game.Modes
                     btnName.Contains("play") ||
                     (btnName.Contains("button") && btn.gameObject.activeSelf))
                 {
-                    // Don't hide the quit button
-                    if (btnName.Contains("quit") || btnName.Contains("exit"))
+                    // Don't hide quit/pause-menu buttons
+                    if (btnName.Contains("quit") || btnName.Contains("exit") ||
+                        btnName.Contains("resume") || btnName.Contains("pause"))
                     {
                         continue;
                     }
-                    
+
+                    // Only record buttons that were actually visible on screen
+                    // (activeInHierarchy, not activeSelf: a button inside an inactive
+                    // panel has activeSelf=true but is invisible - restoring it later
+                    // would resurrect retired UI). Retired buttons are never recorded.
+                    if (btn.gameObject.activeInHierarchy && !IsRetiredMenuButton(btnName))
+                    {
+                        _hiddenMenuButtons.Add(btn.gameObject);
+                    }
+
                     btn.gameObject.SetActive(false);
                     Debug.Log($"[GameModeController] Hidden start button: {btn.name}");
                 }
@@ -585,6 +849,8 @@ namespace NeonRecall.Game.Modes
         /// </summary>
         private void HideGameLogo()
         {
+            _hiddenLogoObjects.Clear();
+
             UnityEngine.UI.Image[] allImages = FindObjectsOfType<UnityEngine.UI.Image>(true);
             foreach (UnityEngine.UI.Image img in allImages)
             {
@@ -598,6 +864,10 @@ namespace NeonRecall.Game.Modes
                         Canvas canvas = logoParent.GetComponent<Canvas>();
                         if (canvas != null)
                         {
+                            if (canvas.gameObject.activeSelf)
+                            {
+                                _hiddenLogoObjects.Add(canvas.gameObject);
+                            }
                             canvas.gameObject.SetActive(false);
                             Debug.Log($"[GameModeController] Hidden logo canvas: {canvas.name}");
                             break;
@@ -606,6 +876,10 @@ namespace NeonRecall.Game.Modes
                     }
                     
                     // Also hide the logo GameObject itself
+                    if (img.gameObject.activeSelf)
+                    {
+                        _hiddenLogoObjects.Add(img.gameObject);
+                    }
                     img.gameObject.SetActive(false);
                     Debug.Log($"[GameModeController] Hidden logo: {img.name}");
                 }
@@ -619,34 +893,56 @@ namespace NeonRecall.Game.Modes
         /// </summary>
         public void ShowDifficultyButtons()
         {
-            Button[] allButtons = FindObjectsOfType<Button>(true); // Include inactive buttons
-            foreach (Button btn in allButtons)
+            if (_hiddenMenuButtons.Count > 0)
             {
-                string btnName = btn.name.ToLower();
-                if (btnName.Contains("start") || 
-                    btnName.Contains("easy") || 
-                    btnName.Contains("normal") ||
-                    btnName.Contains("hard") ||
-                    btnName.Contains("play"))
+                // Preferred path: restore exactly the buttons we hid at run start
+                foreach (GameObject buttonObj in _hiddenMenuButtons)
                 {
-                    // Show the button (and its parent Canvas if it's in one)
-                    btn.gameObject.SetActive(true);
-                    
-                    // Also activate parent Canvas if button is in one
-                    Transform parent = btn.transform.parent;
-                    while (parent != null)
+                    if (buttonObj == null) continue;
+
+                    // Defense in depth: never resurrect retired menu UI even if it
+                    // somehow ended up in the restore list.
+                    if (IsRetiredMenuButton(buttonObj.name.ToLower()))
                     {
-                        Canvas canvas = parent.GetComponent<Canvas>();
-                        if (canvas != null)
-                        {
-                            canvas.gameObject.SetActive(true);
-                            break;
-                        }
-                        parent = parent.parent;
+                        continue;
                     }
-                    
-                    Debug.Log($"[GameModeController] Shown difficulty button: {btn.name}");
+
+                    buttonObj.SetActive(true);
+                    ActivateParentCanvas(buttonObj.transform);
+                    Debug.Log($"[GameModeController] Restored menu button: {buttonObj.name}");
                 }
+                _hiddenMenuButtons.Clear();
+            }
+            else
+            {
+                // Fallback: name-based matching (e.g., if no run hid anything this session).
+                // Difficulty buttons stay retired - only PLAY/start entries come back.
+                Button[] allButtons = FindObjectsOfType<Button>(true); // Include inactive buttons
+                foreach (Button btn in allButtons)
+                {
+                    string btnName = btn.name.ToLower();
+                    if (btnName.Contains("start") || 
+                        btnName.Contains("play"))
+                    {
+                        btn.gameObject.SetActive(true);
+                        ActivateParentCanvas(btn.transform);
+                        Debug.Log($"[GameModeController] Shown menu button: {btn.name}");
+                    }
+                }
+            }
+
+            // Reset the panel-based menu flow back to mode selection.
+            // Starting a run deactivates the menu panels (e.g. EndlessArcadePanel),
+            // so restoring individual buttons is not enough - the panels must be reset too.
+            var modeSelectionController = FindObjectOfType<UI.ModeSelectionController>(true);
+            if (modeSelectionController != null)
+            {
+                if (!modeSelectionController.gameObject.activeSelf)
+                {
+                    modeSelectionController.gameObject.SetActive(true);
+                }
+                modeSelectionController.ShowModeSelection();
+                Debug.Log("[GameModeController] Menu panels reset to mode selection.");
             }
 
             // Show game logo if present
@@ -665,31 +961,54 @@ namespace NeonRecall.Game.Modes
         /// </summary>
         private void ShowGameLogo()
         {
+            if (_hiddenLogoObjects.Count > 0)
+            {
+                // Preferred path: restore exactly what HideGameLogo deactivated
+                foreach (GameObject logoObj in _hiddenLogoObjects)
+                {
+                    if (logoObj == null) continue;
+
+                    logoObj.SetActive(true);
+                    ActivateParentCanvas(logoObj.transform);
+                    Debug.Log($"[GameModeController] Restored logo object: {logoObj.name}");
+                }
+                _hiddenLogoObjects.Clear();
+                return;
+            }
+
+            // Fallback: name-based matching
             UnityEngine.UI.Image[] allImages = FindObjectsOfType<UnityEngine.UI.Image>(true);
             foreach (UnityEngine.UI.Image img in allImages)
             {
                 string imgName = img.name.ToLower();
                 if (imgName.Contains("logo") || imgName.Contains("gametitle"))
                 {
-                    // Show the logo GameObject (and its parent Canvas if it's in one)
                     img.gameObject.SetActive(true);
-                    
-                    // Also activate parent Canvas if logo is in one
-                    Transform logoParent = img.transform.parent;
-                    while (logoParent != null)
-                    {
-                        Canvas canvas = logoParent.GetComponent<Canvas>();
-                        if (canvas != null)
-                        {
-                            canvas.gameObject.SetActive(true);
-                            Debug.Log($"[GameModeController] Shown logo canvas: {canvas.name}");
-                            break;
-                        }
-                        logoParent = logoParent.parent;
-                    }
-                    
+                    ActivateParentCanvas(img.transform);
                     Debug.Log($"[GameModeController] Shown logo: {img.name}");
                 }
+            }
+        }
+
+        /// <summary>
+        /// Walks up the hierarchy and activates the first parent Canvas found
+        /// (a re-activated button/logo is invisible if its canvas is still off).
+        /// </summary>
+        private void ActivateParentCanvas(Transform child)
+        {
+            Transform parent = child.parent;
+            while (parent != null)
+            {
+                Canvas canvas = parent.GetComponent<Canvas>();
+                if (canvas != null)
+                {
+                    if (!canvas.gameObject.activeSelf)
+                    {
+                        canvas.gameObject.SetActive(true);
+                    }
+                    return;
+                }
+                parent = parent.parent;
             }
         }
     }

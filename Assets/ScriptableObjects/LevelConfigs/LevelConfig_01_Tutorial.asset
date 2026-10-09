@@ -16,9 +16,11 @@ MonoBehaviour:
   levelIndex: 0
   levelIcon: {fileID: 0}
   gridSize: 3
+  boardDefinition: {fileID: 11400000, guid: 139afba5d6654452ea34a0592a59a1a0, type: 2}
   goalType: 0
   goalValue: 3
   initialPatternLength: 2
+  sequenceSet: {fileID: 11400000, guid: c8f13b1776f424536beaaf77b87b4f56, type: 2}
   patternLengthIncrement: 1
   playbackSpeed: 1
   forceRecallTrace: 0
