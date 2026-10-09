@@ -41,6 +41,9 @@ namespace NeonRecall.Progression
 
             [Tooltip("True once the one-time 'start with the last tile' hint for the Reverse modifier has been shown.")]
             public bool reverseHintShown = false;
+
+            [Tooltip("Names of pattern shapes that have been seen by the player (for recognition system).")]
+            public string[] seenShapeNames = new string[0];
         }
 
         private SaveData _currentSaveData;
@@ -55,12 +58,12 @@ namespace NeonRecall.Progression
 
         public void Save(ScoreData scoreData, bool[] worldUnlocks, int currentWorldIndex, int highestRoundReached = 0, string[] unlockedPowerUps = null)
         {
-            // Preserve arcade stats already held in memory (they are written through
-            // SaveArcadeStats and must survive saves that don't know about them)
+            // Preserve arcade stats and seen shapes already held in memory
             bool campaignBeaten = _currentSaveData != null && _currentSaveData.campaignBeaten;
             int highestLevelReached = _currentSaveData != null ? _currentSaveData.highestLevelReached : 0;
             long bestScore = _currentSaveData != null ? _currentSaveData.bestScore : 0;
             bool reverseHintShown = _currentSaveData != null && _currentSaveData.reverseHintShown;
+            string[] seenShapeNames = _currentSaveData != null ? _currentSaveData.seenShapeNames : new string[0];
 
             _currentSaveData = new SaveData
             {
@@ -73,7 +76,8 @@ namespace NeonRecall.Progression
                 campaignBeaten = campaignBeaten,
                 highestLevelReached = highestLevelReached,
                 bestScore = bestScore,
-                reverseHintShown = reverseHintShown
+                reverseHintShown = reverseHintShown,
+                seenShapeNames = seenShapeNames
             };
 
             WriteToDisk();
@@ -109,6 +113,59 @@ namespace NeonRecall.Progression
 
             _currentSaveData.reverseHintShown = true;
             WriteToDisk();
+        }
+
+        /// <summary>
+        /// Persists that a pattern shape has been seen by the player.
+        /// </summary>
+        public void SaveSeenShape(string shapeName)
+        {
+            if (_currentSaveData == null)
+            {
+                Load();
+            }
+
+            // Check if already seen
+            if (_currentSaveData.seenShapeNames != null)
+            {
+                foreach (string seen in _currentSaveData.seenShapeNames)
+                {
+                    if (seen == shapeName)
+                    {
+                        return; // Already seen
+                    }
+                }
+            }
+
+            // Add to seen list
+            string[] oldSeen = _currentSaveData.seenShapeNames ?? new string[0];
+            string[] newSeen = new string[oldSeen.Length + 1];
+            oldSeen.CopyTo(newSeen, 0);
+            newSeen[oldSeen.Length] = shapeName;
+            _currentSaveData.seenShapeNames = newSeen;
+
+            WriteToDisk();
+        }
+
+        /// <summary>
+        /// Checks if a pattern shape has been seen before.
+        /// </summary>
+        public bool IsShapeSeen(string shapeName)
+        {
+            if (_currentSaveData == null || _currentSaveData.seenShapeNames == null)
+            {
+                return false;
+            }
+
+            foreach (string seen in _currentSaveData.seenShapeNames)
+            {
+                if (seen == shapeName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void WriteToDisk()
@@ -147,7 +204,8 @@ namespace NeonRecall.Progression
                 {
                     saveDataVersion = 1,
                     highestRoundReached = 0,
-                    unlockedPowerUps = new string[0]
+                    unlockedPowerUps = new string[0],
+                    seenShapeNames = new string[0]
                 };
                 return _currentSaveData;
             }
@@ -168,6 +226,12 @@ namespace NeonRecall.Progression
                         _currentSaveData.unlockedPowerUps = new string[0];
                     }
                 }
+
+                // Ensure seenShapeNames is initialized (for backward compatibility)
+                if (_currentSaveData.seenShapeNames == null)
+                {
+                    _currentSaveData.seenShapeNames = new string[0];
+                }
                 
                 OnProgressLoaded?.Invoke();
                 return _currentSaveData;
@@ -179,7 +243,8 @@ namespace NeonRecall.Progression
                 {
                     saveDataVersion = 1,
                     highestRoundReached = 0,
-                    unlockedPowerUps = new string[0]
+                    unlockedPowerUps = new string[0],
+                    seenShapeNames = new string[0]
                 };
                 return _currentSaveData;
             }

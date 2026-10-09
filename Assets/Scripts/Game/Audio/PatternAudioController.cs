@@ -8,6 +8,7 @@ namespace NeonRecall.Game.Audio
     /// Handles rhythmic pattern pulse playback with pentatonic pitch mapping.
     /// Uses a reusable pulse audio clip (e.g., Soft_xylophone_ping_with_gentle_attack_and_rounded_variation3)
     /// with pitch variation per tile for melodic pattern playback.
+    /// Uses shared AudioPitchMapper for consistent pitch/volume with TileAudio.
     /// </summary>
     public class PatternAudioController : MonoBehaviour
     {
@@ -15,46 +16,20 @@ namespace NeonRecall.Game.Audio
         [Tooltip("Pulse audio clip for pattern playback (e.g., Soft_xylophone_ping_with_gentle_attack_and_rounded_variation3). Assign in Inspector.")]
         [SerializeField] private AudioClip _pulseClip;
 
-        [Header("Pitch Configuration")]
-        [Tooltip("Global pitch multiplier (separate from musical pitch mapping). Lower values = deeper tones. Final pitch = basePitch * musicalPitch * variance")]
-        [Range(0.5f, 2.0f)]
-        [SerializeField] private float _basePitch = 0.75f; // Lowered from 1.0f to reduce overall pitch
-
-        [Tooltip("Starting octave offset (negative = lower starting pitch, 0 = middle C, positive = higher).")]
-        [Range(-2, 2)]
-        [SerializeField] private int _startingOctaveOffset = -1; // Start one octave lower for deeper, more melodic range
-
-        [Tooltip("Maximum octaves to span (more = wider pitch range, more melodic variation)")]
-        [Range(2, 5)]
-        [SerializeField] private int _maxOctaves = 4; // Increased from 2 to 4 for more variation
-
-        [Tooltip("Enable random pitch variance for musical interest")]
-        [SerializeField] private bool _usePitchVariance = true;
-
-        [Tooltip("Pitch variance percentage (±2-3% recommended for more variation)")]
-        [Range(0f, 5f)]
-        [SerializeField] private float _pitchVariancePercent = 2.5f; // Increased from 1.5f for more variation
-
-        [Header("Volume")]
-        [Tooltip("Volume for pattern pulses (0.0-1.0). Lower if pulses are too loud.")]
-        [Range(0f, 1f)]
-        [SerializeField] private float _pulseVolume = 0.5f; // Reduced default from 0.7 to 0.5
+        [Header("Pitch Mapping")]
+        [Tooltip("Shared pitch mapper for consistent pitch/volume between playback and player input.")]
+        [SerializeField] private AudioPitchMapper _pitchMapper;
 
         [Header("Melody Settings")]
         [Tooltip("Number of AudioSources for overlapping notes (allows melody feel - notes ring out without cutting off). Default 4 allows up to 4 simultaneous notes.")]
         [Range(1, 8)]
-        [SerializeField] private int _audioSourcePoolSize = 4; // Allow up to 4 simultaneous notes
+        [SerializeField] private int _audioSourcePoolSize = 4;
 
-        // Pentatonic scale: C, D, E, G, A
-        // Semitone offsets from C: 0, 2, 4, 7, 9
-        private static readonly int[] PENTATONIC_SEMITONES = { 0, 2, 4, 7, 9 };
-        private const int PENTATONIC_NOTES = 5;
-
-        private AudioSource _audioSource; // Main/fallback AudioSource
-        private List<AudioSource> _audioSourcePool = new List<AudioSource>(); // Pool for overlapping notes
-        private int _currentSourceIndex = 0; // Round-robin index
+        private AudioSource _audioSource;
+        private List<AudioSource> _audioSourcePool = new List<AudioSource>();
+        private int _currentSourceIndex = 0;
         private bool _isPlayingSequence = false;
-        private Coroutine _activePulseCoroutine = null; // Track active pulse coroutine to prevent overlap
+        private Coroutine _activePulseCoroutine = null;
 
         private static PatternAudioController _instance;
 
@@ -69,19 +44,27 @@ namespace NeonRecall.Game.Audio
             }
             _instance = this;
 
+            // Validate pitch mapper
+            if (_pitchMapper == null)
+            {
+                Debug.LogWarning("[PatternAudioController] No AudioPitchMapper assigned! Pitch/volume will not work correctly. Assign AudioPitchMapper asset in Inspector.");
+            }
+
             // Create AudioSource if not assigned
             if (_audioSource == null)
             {
                 _audioSource = gameObject.AddComponent<AudioSource>();
                 _audioSource.playOnAwake = false;
                 _audioSource.loop = false;
-                _audioSource.spatialBlend = 0f; // 2D audio
-                _audioSource.volume = _pulseVolume; // Set initial volume
-                _audioSource.outputAudioMixerGroup = null; // Ensure no mixer group that might affect volume
+                _audioSource.spatialBlend = 0f;
+                _audioSource.outputAudioMixerGroup = null;
             }
             
-            // Always ensure volume is set correctly (in case Inspector value changed after Awake)
-            _audioSource.volume = _pulseVolume;
+            // Set volume from pitch mapper
+            if (_pitchMapper != null)
+            {
+                _audioSource.volume = _pitchMapper.GetNoteVolume();
+            }
             
             // CRITICAL: Stop any audio that might be playing (defensive cleanup)
             if (_audioSource.isPlaying)
@@ -90,9 +73,10 @@ namespace NeonRecall.Game.Audio
                 Debug.LogWarning("[PatternAudioController] Stopped audio that was playing during Awake!");
             }
 
-            // Create pool of AudioSources for overlapping notes (melody feel)
+            // Create pool of AudioSources for overlapping notes
             if (_audioSourcePoolSize > 1)
             {
+                float volume = _pitchMapper != null ? _pitchMapper.GetNoteVolume() : 0.5f;
                 for (int i = 0; i < _audioSourcePoolSize; i++)
                 {
                     GameObject sourceObj = new GameObject($"PatternAudioSource_{i}");
@@ -100,12 +84,12 @@ namespace NeonRecall.Game.Audio
                     AudioSource source = sourceObj.AddComponent<AudioSource>();
                     source.playOnAwake = false;
                     source.loop = false;
-                    source.spatialBlend = 0f; // 2D audio
-                    source.volume = _pulseVolume;
+                    source.spatialBlend = 0f;
+                    source.volume = volume;
                     source.outputAudioMixerGroup = null;
                     _audioSourcePool.Add(source);
                 }
-                Debug.Log($"[PatternAudioController] Created AudioSource pool with {_audioSourcePoolSize} sources for overlapping notes (melody feel).");
+                Debug.Log($"[PatternAudioController] Created AudioSource pool with {_audioSourcePoolSize} sources.");
             }
 
             if (_pulseClip == null)
@@ -115,56 +99,29 @@ namespace NeonRecall.Game.Audio
         }
 
         /// <summary>
-        /// Calculates musical pitch for a tile index using pentatonic scale mapping.
-        /// Uses configurable starting octave offset and max octaves for wider melodic range.
+        /// Calculates musical pitch for a tile index using the shared AudioPitchMapper.
         /// </summary>
-        /// <param name="tileIndex">Tile index (0-based)</param>
-        /// <returns>Musical pitch multiplier (1.0 = base frequency)</returns>
         public float CalculateMusicalPitch(int tileIndex)
         {
-            // Determine which pentatonic note (0-4: C, D, E, G, A)
-            int pentatonicNote = tileIndex % PENTATONIC_NOTES;
-            
-            // Calculate octave (every 5 tiles = one octave, clamped to max octaves)
-            int octave = Mathf.Min(tileIndex / PENTATONIC_NOTES, _maxOctaves - 1);
-            
-            // Apply starting octave offset (negative = lower, positive = higher)
-            int totalOctave = octave + _startingOctaveOffset;
-            
-            // Get semitone offset for this pentatonic note
-            int semitoneOffset = PENTATONIC_SEMITONES[pentatonicNote];
-            
-            // Total semitones = octave offset + pentatonic note offset
-            // Each octave = 12 semitones
-            int totalSemitones = (totalOctave * 12) + semitoneOffset;
-            
-            // Calculate pitch multiplier: 2^(semitones/12)
-            // This gives us the frequency multiplier for the musical note
-            float musicalPitch = Mathf.Pow(2f, totalSemitones / 12f);
-            
-            return musicalPitch;
+            if (_pitchMapper == null)
+            {
+                Debug.LogWarning("[PatternAudioController] No AudioPitchMapper assigned! Using default pitch 1.0");
+                return 1.0f;
+            }
+            return _pitchMapper.CalculateMusicalPitch(tileIndex);
         }
 
         /// <summary>
-        /// Calculates final pitch with base multiplier and optional variance.
-        /// Formula: finalPitch = basePitch * musicalPitch * variance
+        /// Calculates final pitch using the shared AudioPitchMapper.
         /// </summary>
         private float CalculateFinalPitch(int tileIndex)
         {
-            float musicalPitch = CalculateMusicalPitch(tileIndex);
-            
-            // Apply base pitch multiplier (global, separate from musical mapping)
-            float finalPitch = _basePitch * musicalPitch;
-            
-            // Apply random variance if enabled (±1-2% recommended)
-            if (_usePitchVariance && _pitchVariancePercent > 0f)
+            if (_pitchMapper == null)
             {
-                float varianceMultiplier = 1f + Random.Range(-_pitchVariancePercent / 100f, _pitchVariancePercent / 100f);
-                finalPitch *= varianceMultiplier;
+                Debug.LogWarning("[PatternAudioController] No AudioPitchMapper assigned! Using default pitch 1.0");
+                return 1.0f;
             }
-            
-            // Clamp to Unity's AudioSource.pitch range (0.5-3.0)
-            return Mathf.Clamp(finalPitch, 0.5f, 3.0f);
+            return _pitchMapper.CalculateFinalPitch(tileIndex);
         }
 
         /// <summary>
@@ -242,12 +199,12 @@ namespace NeonRecall.Game.Audio
 
             float finalPitch = CalculateFinalPitch(tileIndex);
             
-            // Get an available AudioSource from the pool (allows overlapping notes)
+            // Get an available AudioSource from the pool
             AudioSource sourceToUse = GetAvailableAudioSource();
             
-            // CRITICAL: Always set volume BEFORE setting clip and playing
-            // This ensures volume is applied correctly, especially on first play
-            sourceToUse.volume = _pulseVolume;
+            // Set volume from pitch mapper
+            float volume = _pitchMapper != null ? _pitchMapper.GetNoteVolume() : 0.5f;
+            sourceToUse.volume = volume;
             sourceToUse.pitch = finalPitch;
             sourceToUse.clip = _pulseClip;
             
@@ -344,48 +301,6 @@ namespace NeonRecall.Game.Audio
         }
 
         /// <summary>
-        /// Sets the base pitch multiplier (global, separate from musical pitch mapping).
-        /// </summary>
-        public void SetBasePitch(float basePitch)
-        {
-            _basePitch = Mathf.Clamp(basePitch, 0.5f, 3.0f);
-            Debug.Log($"[PatternAudioController] Set base pitch to {_basePitch:F2}x");
-        }
-
-        /// <summary>
-        /// Enables or disables pitch variance and sets the variance percentage.
-        /// </summary>
-        public void SetPitchVariance(bool enabled, float variancePercent = 1.5f)
-        {
-            _usePitchVariance = enabled;
-            _pitchVariancePercent = Mathf.Clamp(variancePercent, 0f, 5f);
-            Debug.Log($"[PatternAudioController] Pitch variance: {(_usePitchVariance ? "enabled" : "disabled")}, variance: {_pitchVariancePercent:F1}%");
-        }
-
-        /// <summary>
-        /// Sets the pulse volume for all AudioSources (main and pool).
-        /// </summary>
-        public void SetPulseVolume(float volume)
-        {
-            _pulseVolume = Mathf.Clamp01(volume);
-            
-            // Update main AudioSource
-            if (_audioSource != null)
-            {
-                _audioSource.volume = _pulseVolume;
-            }
-            
-            // Update all AudioSources in pool
-            foreach (var source in _audioSourcePool)
-            {
-                if (source != null)
-                {
-                    source.volume = _pulseVolume;
-                }
-            }
-        }
-
-        /// <summary>
         /// Gets the pulse clip (for sharing with TileAudio components).
         /// </summary>
         public AudioClip GetPulseClip()
@@ -394,11 +309,11 @@ namespace NeonRecall.Game.Audio
         }
 
         /// <summary>
-        /// Gets the base pitch multiplier (for sharing with TileAudio components).
+        /// Gets the shared AudioPitchMapper (for sharing with TileAudio components).
         /// </summary>
-        public float GetBasePitch()
+        public AudioPitchMapper GetPitchMapper()
         {
-            return _basePitch;
+            return _pitchMapper;
         }
     }
 }

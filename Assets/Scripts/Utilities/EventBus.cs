@@ -20,6 +20,10 @@ namespace NeonRecall.Utilities
         public static event System.Action OnSequenceValidated;
         public static event System.Action OnSequenceFailed;
 
+        // Pattern Shape Events
+        public static event System.Action<Game.Pattern.PatternShape> OnPatternStarted;
+        public static event System.Action<Game.Pattern.PatternShape> OnShapeRecognized;
+
         // Input Events
         public static event System.Action OnInputEnabled;
         public static event System.Action OnInputDisabled;
@@ -97,6 +101,9 @@ namespace NeonRecall.Utilities
         public static void PublishSequencePlaybackComplete() => OnSequencePlaybackComplete?.Invoke();
         public static void PublishSequenceValidated() => OnSequenceValidated?.Invoke();
         public static void PublishSequenceFailed() => OnSequenceFailed?.Invoke();
+
+        public static void PublishPatternStarted(Game.Pattern.PatternShape shape) => OnPatternStarted?.Invoke(shape);
+        public static void PublishShapeRecognized(Game.Pattern.PatternShape shape) => OnShapeRecognized?.Invoke(shape);
 
         public static void PublishInputEnabled() => OnInputEnabled?.Invoke();
         public static void PublishInputDisabled() => OnInputDisabled?.Invoke();
