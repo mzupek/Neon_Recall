@@ -9,16 +9,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: PATTERN_SHAPE_LIBRARY_GUID, type: 3}
+  m_Script: {fileID: 11500000, guid: 295f1493c8a7e46caa5c62a13b81d843, type: 3}
   m_Name: PatternShapeLibrary_Default
   m_EditorClassIdentifier: 
   shapes:
-  - {fileID: 11400000, guid: SHAPE_L_GUID, type: 2}
-  - {fileID: 11400000, guid: SHAPE_REVERSE_L_GUID, type: 2}
-  - {fileID: 11400000, guid: SHAPE_ZIGZAG_GUID, type: 2}
-  - {fileID: 11400000, guid: SHAPE_LINE_GUID, type: 2}
-  - {fileID: 11400000, guid: SHAPE_CROSS_GUID, type: 2}
-  - {fileID: 11400000, guid: SHAPE_BOX_GUID, type: 2}
-  - {fileID: 11400000, guid: SHAPE_T_GUID, type: 2}
-  - {fileID: 11400000, guid: SHAPE_DIAGONAL_GUID, type: 2}
+  - {fileID: 11400000, guid: 20e76d79550c84544bc5acea233ad434, type: 2}
+  - {fileID: 11400000, guid: 595f2f56ae59f4e56b818f954f87cba5, type: 2}
+  - {fileID: 11400000, guid: 65a445c98d0d44cdbbbed8f63bf50c47, type: 2}
+  - {fileID: 11400000, guid: 9f897a7886ff94b3f9b743a4f89882d3, type: 2}
+  - {fileID: 11400000, guid: c18516b83975b4ae6a4e8540a15f27cd, type: 2}
+  - {fileID: 11400000, guid: 95ab8de8f86774c86b3d6d0008699b22, type: 2}
+  - {fileID: 11400000, guid: 66f566330d2d9412ca58ffb7b7e8003e, type: 2}
+  - {fileID: 11400000, guid: 7f7e12f141b404aca835343a1d96cce0, type: 2}
   shapeChance: 0.7
