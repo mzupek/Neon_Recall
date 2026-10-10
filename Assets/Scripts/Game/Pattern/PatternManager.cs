@@ -26,6 +26,7 @@ namespace NeonRecall.Game.Pattern
         [SerializeField] private PowerUps.PowerUpManager _powerUpManager;
         [SerializeField] private GameplayFeatureFlags _featureFlags;
         [SerializeField] private PatternSequenceSet _sequenceSet;
+        [SerializeField] private PatternShapeLibrary _shapeLibrary;
         [SerializeField] private int _initialPatternLength = 3;
         [SerializeField] private int _patternLengthIncrement = 1;
         
@@ -99,6 +100,12 @@ namespace NeonRecall.Game.Pattern
         private readonly List<int> _sequenceBag = new List<int>();
         private PatternSequenceSet _bagSourceSet;
         private int _lastDrawnSequenceIndex = -1;
+
+        // Shape generation state
+        private PatternShape _currentShape;
+        private int _currentShapeTileIndex = 0; // Track which tile in the shape we're on
+        private int _shapeStartIndex = 0; // Track where the shape started in the pattern
+        private bool _isFirstRound = true; // Track if this is the first round to honor initialPatternLength
 
         // Allowed sequence-length range for shuffle-bag refills (0 = no filter).
         // Set per level by the arcade progression so early levels draw short sequences.
@@ -405,6 +412,11 @@ namespace NeonRecall.Game.Pattern
             // New run: clear any modifier left over from a previous run's level
             SetActiveModifier(LevelModifierType.None);
 
+            // Reset first round flag
+            _isFirstRound = true;
+            _currentShape = null;
+            _currentShapeTileIndex = 0;
+
             if (_runController != null && _runController.ActiveProfile != null)
             {
                 var profile = _runController.ActiveProfile;
@@ -416,14 +428,14 @@ namespace NeonRecall.Game.Pattern
                 if (_runController.CurrentLevel != null)
                 {
                     _initialPatternLength = _runController.CurrentLevel.initialPatternLength;
-                    _patternLengthIncrement = _runController.CurrentLevel.patternLengthIncrement; // LevelConfig takes precedence
+                    _patternLengthIncrement = _runController.CurrentLevel.patternLengthIncrement;
                     if (_runController.CurrentLevel.sequenceSet != null)
                     {
                         _sequenceSet = _runController.CurrentLevel.sequenceSet;
                     }
                 }
 
-                Debug.Log($"[PatternManager] Initialized - InitialLength: {_initialPatternLength}, Increment: {_patternLengthIncrement}, DeterministicSet: {(_sequenceSet != null ? _sequenceSet.name : "none")}");
+                Debug.Log($"[PatternManager] Initialized - InitialLength: {_initialPatternLength}, Increment: {_patternLengthIncrement}, DeterministicSet: {(_sequenceSet != null ? _sequenceSet.name : "none")}, ShapeLibrary: {(_shapeLibrary != null ? _shapeLibrary.name : "none")}");
             }
         }
 
@@ -566,20 +578,29 @@ namespace NeonRecall.Game.Pattern
                     return;
                 }
 
-                bool appliedDeterministicSequence = TryApplyDeterministicSequenceForRound(_currentRound);
-                if (!appliedDeterministicSequence)
+                // Honor initialPatternLength on first round
+                if (_isFirstRound && _pattern.Count == 0)
                 {
-                    // Legacy fallback if no deterministic set is assigned.
-                    int randomTileIndex = Random.Range(0, _allTiles.Count);
-                    int tileIndex = _allTiles[randomTileIndex].TileIndex;
-                    _pattern.Add(tileIndex);
-
-                    // NOTE: depth (the level meter) now increments on sequence COMPLETION
-                    // (see HandleSuccess/SkipRound), not when the sequence starts.
-
-                    string fallbackPatternStr = string.Join(",", _pattern);
-                    Debug.Log($"[PatternManager] Pattern creation: Added tile {tileIndex} to pattern. pattern=[{fallbackPatternStr}], patternLength={_pattern.Count}, Depth: {_runController?.CurrentDepth ?? 0}");
+                    int tilesToAdd = Mathf.Max(1, _initialPatternLength);
+                    Debug.Log($"[PatternManager] First round - initializing pattern with {tilesToAdd} tiles (initialPatternLength={_initialPatternLength})");
+                    
+                    for (int i = 0; i < tilesToAdd; i++)
+                    {
+                        AddNextPatternTile();
+                    }
+                    
+                    _isFirstRound = false;
                 }
+                else
+                {
+                    // Normal round - add tiles based on increment
+                    int tilesToAdd = Mathf.Max(1, _patternLengthIncrement);
+                    for (int i = 0; i < tilesToAdd; i++)
+                    {
+                        AddNextPatternTile();
+                    }
+                }
+
                 string newPatternStr = string.Join(",", _pattern);
                 Debug.Log($"[PatternManager] Starting new round {_currentRound}. Pattern length: {_pattern.Count}, pattern=[{newPatternStr}], currentStep={_currentInputIndex}");
             }
@@ -600,6 +621,145 @@ namespace NeonRecall.Game.Pattern
             }
             
             StartPatternPlayback();
+        }
+
+        /// <summary>
+        /// Adds the next tile to the pattern.
+        /// Uses shape library if available and shape is active, otherwise uses deterministic sequence or random.
+        /// </summary>
+        private void AddNextPatternTile()
+        {
+            // Try deterministic sequence first
+            bool appliedDeterministicSequence = TryApplyDeterministicSequenceForRound(_currentRound);
+            if (appliedDeterministicSequence)
+            {
+                return;
+            }
+
+            // Try shape-based generation
+            if (_shapeLibrary != null && _shapeLibrary.ShouldUseShape())
+            {
+                // Check if we're continuing an existing shape
+                if (_currentShape != null && _currentShapeTileIndex < _currentShape.GetOffsets().Length)
+                {
+                    // Continue current shape
+                    AddNextShapeTile();
+                    return;
+                }
+                else if (_currentShape != null)
+                {
+                    // Current shape is complete - notify recognition system
+                    EventBus.PublishPatternStarted(_currentShape);
+                    Debug.Log($"[PatternManager] Completed shape: {_currentShape.shapeName}");
+                }
+
+                // Start a new shape
+                StartNewShape();
+                
+                // If we successfully started a shape, return
+                if (_currentShape != null)
+                {
+                    return;
+                }
+            }
+
+            // Fallback to random tile
+            AddRandomTile();
+        }
+
+        /// <summary>
+        /// Starts a new pattern shape at a random valid position.
+        /// </summary>
+        private void StartNewShape()
+        {
+            if (_shapeLibrary == null)
+                return;
+
+            int gridSize = GetGridSize();
+            PatternShape shape = _shapeLibrary.GetRandomShape(gridSize);
+            
+            if (shape == null)
+            {
+                Debug.LogWarning("[PatternManager] No valid shape found for grid - falling back to random tile");
+                return;
+            }
+
+            int[] shapeTiles = _shapeLibrary.GenerateShapeTiles(shape, gridSize);
+            
+            if (shapeTiles.Length == 0)
+            {
+                Debug.LogWarning($"[PatternManager] Could not place shape {shape.shapeName} on grid - falling back to random tile");
+                return;
+            }
+
+            // Successfully started a new shape
+            _currentShape = shape;
+            _currentShapeTileIndex = 0;
+            _shapeStartIndex = _pattern.Count;
+
+            Debug.Log($"[PatternManager] Starting new shape: {shape.shapeName} with {shapeTiles.Length} tiles");
+
+            // Add first tile of the shape
+            _pattern.Add(shapeTiles[_currentShapeTileIndex]);
+            _currentShapeTileIndex++;
+        }
+
+        /// <summary>
+        /// Adds the next tile from the current shape.
+        /// </summary>
+        private void AddNextShapeTile()
+        {
+            if (_currentShape == null)
+            {
+                AddRandomTile();
+                return;
+            }
+
+            int gridSize = GetGridSize();
+            int[] shapeTiles = _shapeLibrary.GenerateShapeTiles(_currentShape, gridSize);
+            
+            if (shapeTiles.Length == 0 || _currentShapeTileIndex >= shapeTiles.Length)
+            {
+                Debug.LogWarning($"[PatternManager] Shape {_currentShape.shapeName} ended unexpectedly - falling back to random tile");
+                _currentShape = null;
+                AddRandomTile();
+                return;
+            }
+
+            _pattern.Add(shapeTiles[_currentShapeTileIndex]);
+            Debug.Log($"[PatternManager] Added tile {_currentShapeTileIndex + 1}/{shapeTiles.Length} of shape {_currentShape.shapeName}");
+            _currentShapeTileIndex++;
+        }
+
+        /// <summary>
+        /// Adds a random tile to the pattern (legacy fallback).
+        /// </summary>
+        private void AddRandomTile()
+        {
+            if (_allTiles.Count == 0)
+            {
+                Debug.LogWarning("[PatternManager] No tiles available to add!");
+                return;
+            }
+
+            int randomTileIndex = Random.Range(0, _allTiles.Count);
+            int tileIndex = _allTiles[randomTileIndex].TileIndex;
+            _pattern.Add(tileIndex);
+
+            string patternStr = string.Join(",", _pattern);
+            Debug.Log($"[PatternManager] Added random tile {tileIndex} to pattern. pattern=[{patternStr}], patternLength={_pattern.Count}");
+        }
+
+        /// <summary>
+        /// Gets the current grid size from registered tiles.
+        /// </summary>
+        private int GetGridSize()
+        {
+            if (_allTiles.Count == 0)
+                return 3; // Default
+
+            // Calculate grid size from tile count (assumes square grid)
+            return Mathf.RoundToInt(Mathf.Sqrt(_allTiles.Count));
         }
 
         /// <summary>
@@ -1471,14 +1631,25 @@ namespace NeonRecall.Game.Pattern
 
         /// <summary>
         /// Resets the pattern and starts over.
+        /// Stops all pending coroutines to prevent phantom rounds.
         /// </summary>
         public void ResetPattern()
         {
+            // BUGFIX: Stop all coroutines to prevent phantom rounds during restart
+            StopAllCoroutines();
+            Debug.Log("[PatternManager] Stopped all coroutines during ResetPattern");
+
             _pattern.Clear();
-            _allTiles.Clear(); // Clear tile references when resetting (tiles may have been destroyed)
+            _allTiles.Clear();
             _currentInputIndex = 0;
             Debug.Log("[PatternManager] Reset currentStep to 0 (reason: pattern reset)");
             _currentRound = 1;
+            
+            // Reset shape generation state
+            _currentShape = null;
+            _currentShapeTileIndex = 0;
+            _isFirstRound = true;
+            
             // During a level-up transition the board is reset mid-flow and the deferred
             // round request must survive (it's what starts play on the new board when the
             // hold releases). On real resets (quit to menu, run end) there is no hold,
@@ -1492,7 +1663,7 @@ namespace NeonRecall.Game.Pattern
             if (_sequencePlayer != null)
             {
                 _sequencePlayer.StopPlayback();
-                _sequencePlayer.SetTiles(_allTiles); // Update SequencePlayer with empty list
+                _sequencePlayer.SetTiles(_allTiles);
             }
 
             if (_inputManager != null)
