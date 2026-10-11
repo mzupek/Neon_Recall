@@ -158,6 +158,9 @@ namespace NeonRecall.Game.Pattern
                     // Pulse the active tile with enhanced visual feedback
                     tile.PlayPulse(_playbackSpeed);
 
+                    // Play the tile's own note so playback sounds exactly like the player's tap
+                    tile.PlayNote();
+
                     // Dim all tiles except the active one (non-blocking visual effect)
                     if (_visualsController != null)
                     {
