@@ -1,4 +1,5 @@
 using UnityEngine;
+using NeonRecall.Game.Board;
 
 namespace NeonRecall.Progression
 {
@@ -50,6 +51,10 @@ namespace NeonRecall.Progression
         [SerializeField] private float _difficultyMultiplier = 1f;
         [SerializeField] private float _playbackSpeedMultiplier = 1f;
 
+        [Header("Layout Generation")]
+        [Tooltip("Procedural layout generation settings for this world")]
+        [SerializeField] private WorldLayoutSettings _layoutSettings = null;
+
         public string WorldName => _worldName;
         public Sprite WorldIcon => _worldIcon;
         public int WorldIndex => _worldIndex;
@@ -68,6 +73,7 @@ namespace NeonRecall.Progression
         public float[] SfxPitchTable => _sfxPitchTable;
         public float DifficultyMultiplier => _difficultyMultiplier;
         public float PlaybackSpeedMultiplier => _playbackSpeedMultiplier;
+        public WorldLayoutSettings LayoutSettings => _layoutSettings;
 
         public void Unlock()
         {

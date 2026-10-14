@@ -494,6 +494,21 @@ namespace NeonRecall.Game.Modes
             bool boardChanged = settings.board != null && settings.board != _currentBoard;
             bool isWorldChange = worldChanged;
             
+            // Generate procedural layout if world has layout settings
+            BoardDefinition layoutToSpawn = settings.board;
+            if (nextWorld != null && nextWorld.LayoutSettings != null)
+            {
+                int levelInWorld = ((level - 1) % 6) + 1; // Levels 1-6 within each world
+                layoutToSpawn = LayoutVariantGenerator.GenerateLayout(
+                    nextWorld.LayoutSettings,
+                    levelInWorld,
+                    nextWorld.LayoutSettings.gridSize,
+                    _currentBoard
+                );
+                boardChanged = true; // Always swap when using generated layouts
+                Debug.Log($"[EndlessArcadeMode] Generated layout for level {level} (world level {levelInWorld}): {layoutToSpawn.name}");
+            }
+            
             if (_boardSpawner != null && _patternManager != null && _transitionController != null)
             {
                 if (boardChanged)
@@ -503,13 +518,13 @@ namespace NeonRecall.Game.Modes
                     {
                         _patternManager.ResetPattern();
                         _boardSpawner.ClearBoard();
-                        _boardSpawner.SetBoardDefinition(settings.board);
+                        _boardSpawner.SetBoardDefinition(layoutToSpawn);
                         _boardSpawner.SpawnBoard();
                         _transitionController.SetBoardTransform(_boardSpawner.transform);
                     }, isWorldChange, false);
 
-                    _currentBoard = settings.board;
-                    Debug.Log($"[EndlessArcadeMode] Board swapped to layout: {settings.board.name}");
+                    _currentBoard = layoutToSpawn;
+                    Debug.Log($"[EndlessArcadeMode] Board swapped to layout: {layoutToSpawn.name}");
                 }
                 else
                 {
