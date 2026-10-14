@@ -21,28 +21,36 @@ namespace NeonRecall.Game.Board
             int gridSize,
             BoardDefinition previousLayout = null)
         {
-            if (settings == null || settings.layoutFamilies.Length == 0)
+            if (settings == null || !settings.enabled)
             {
-                Debug.LogWarning($"[LayoutVariantGenerator] No layout families defined, using fallback full grid");
-                return CreateFullGrid(gridSize);
+                Debug.LogWarning($"[LayoutVariantGenerator] Layout generation disabled or no settings");
+                return null;
             }
 
+            // Pick layout families based on grid size
+            LayoutFamily[] families = GetFamiliesForGridSize(gridSize);
+            
             // Select family (rotate through families so same family never appears twice in a row)
-            int familyIndex = levelInWorld % settings.layoutFamilies.Length;
-            LayoutFamily family = settings.layoutFamilies[familyIndex];
+            int familyIndex = (levelInWorld - 1) % families.Length;
+            LayoutFamily family = families[familyIndex];
 
             // Get base shape for this family
             HashSet<Vector2Int> baseTiles = GetFamilyBaseShape(family, gridSize);
             
             // Calculate how many tiles to remove based on level depth in world
+            int baseTileCount = baseTiles.Count;
             int minTiles = Mathf.Max(settings.minTilesPerLayout, 3);
-            int maxRemovable = baseTiles.Count - minTiles;
             
-            // Ramp removal based on depth (levels 1-2 remove 0, then gradually increase)
+            // Never remove so many tiles that we go below minTiles or make the shape meaningless
+            minTiles = Mathf.Min(minTiles, baseTileCount - 1);
+            
+            int maxRemovable = baseTileCount - minTiles;
+            
+            // Ramp removal based on depth (starts gentle, increases with level)
             int removalCount = 0;
-            if (levelInWorld > 2 && maxRemovable > 0)
+            if (maxRemovable > 0)
             {
-                float depthRatio = Mathf.Clamp01((levelInWorld - 2) / 6f); // Ramp over levels 3-8
+                float depthRatio = Mathf.Clamp01((levelInWorld - 1) / 6f); // Ramp over levels 1-7
                 int minRemove = Mathf.FloorToInt(settings.minTilesRemoved * depthRatio);
                 int maxRemove = Mathf.Min(Mathf.FloorToInt(settings.maxTilesRemoved * depthRatio), maxRemovable);
                 removalCount = Random.Range(minRemove, maxRemove + 1);
@@ -86,7 +94,7 @@ namespace NeonRecall.Game.Board
             {
                 // Force a difference by removing one more tile or adding one back
                 var removable = layoutTiles.Where(t => CanRemoveTile(t, layoutTiles, minTiles)).ToList();
-                if (removable.Count > 0)
+                if (removable.Count > 0 && layoutTiles.Count > minTiles)
                 {
                     layoutTiles.Remove(removable[Random.Range(0, removable.Count)]);
                 }
@@ -94,6 +102,33 @@ namespace NeonRecall.Game.Board
 
             // Create runtime BoardDefinition
             return CreateBoardDefinition(layoutTiles, gridSize, family.familyName);
+        }
+
+        /// <summary>
+        /// Returns appropriate layout families for the given grid size.
+        /// </summary>
+        private static LayoutFamily[] GetFamiliesForGridSize(int gridSize)
+        {
+            if (gridSize <= 3)
+            {
+                // 3x3: Line, Plus, Corners
+                return new LayoutFamily[]
+                {
+                    new LayoutFamily { familyName = "Line", shapeType = LayoutShapeType.Line },
+                    new LayoutFamily { familyName = "Plus", shapeType = LayoutShapeType.Plus },
+                    new LayoutFamily { familyName = "Corners", shapeType = LayoutShapeType.Corners }
+                };
+            }
+            else
+            {
+                // 4x4+: Ring, Diamond, Zigzag
+                return new LayoutFamily[]
+                {
+                    new LayoutFamily { familyName = "Ring", shapeType = LayoutShapeType.Ring },
+                    new LayoutFamily { familyName = "Diamond", shapeType = LayoutShapeType.Diamond },
+                    new LayoutFamily { familyName = "Zigzag", shapeType = LayoutShapeType.Zigzag }
+                };
+            }
         }
 
         /// <summary>
@@ -340,13 +375,12 @@ namespace NeonRecall.Game.Board
     [System.Serializable]
     public class WorldLayoutSettings
     {
-        [Tooltip("Layout families for this world (rotated through per level)")]
-        public LayoutFamily[] layoutFamilies = new LayoutFamily[]
-        {
-            new LayoutFamily { familyName = "Line", shapeType = LayoutShapeType.Line },
-            new LayoutFamily { familyName = "Plus", shapeType = LayoutShapeType.Plus },
-            new LayoutFamily { familyName = "Corners", shapeType = LayoutShapeType.Corners }
-        };
+        [Tooltip("Enable procedural layout generation for this world")]
+        public bool enabled = false;
+
+        [Tooltip("Grid size for this world (derived from authored boards if 0, or set explicitly)")]
+        [Range(0, 5)]
+        public int gridSizeOverride = 0;
 
         [Tooltip("Minimum tiles that must remain after removal")]
         [Range(3, 20)]
@@ -360,8 +394,8 @@ namespace NeonRecall.Game.Board
         [Range(0, 15)]
         public int maxTilesRemoved = 4;
 
-        [Tooltip("Grid size for this world (e.g., 3 for 3x3, 4 for 4x4)")]
-        [Range(3, 5)]
-        public int gridSize = 3;
+        [Tooltip("Skip layout generation for first N levels (preserves gentle hand-authored ramp)")]
+        [Range(0, 10)]
+        public int skipFirstLevels = 0;
     }
 }

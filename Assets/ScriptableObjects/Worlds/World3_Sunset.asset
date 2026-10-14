@@ -78,3 +78,10 @@ MonoBehaviour:
   - 1
   _difficultyMultiplier: 1
   _playbackSpeedMultiplier: 1
+  _layoutSettings:
+    enabled: 1
+    gridSizeOverride: 4
+    minTilesPerLayout: 8
+    minTilesRemoved: 0
+    maxTilesRemoved: 5
+    skipFirstLevels: 2

@@ -92,13 +92,69 @@ namespace NeonRecall.Game.Modes
         }
 
         /// <summary>
+        /// Calculates the level within its world band (1-based) using progression config.
+        /// </summary>
+        private int GetLevelInWorld(int globalLevel)
+        {
+            if (_arcadeProgression == null)
+                return 1;
+
+            int worldStartLevel = _arcadeProgression.GetWorldStartLevel(globalLevel);
+            return globalLevel - worldStartLevel + 1;
+        }
+
+        /// <summary>
+        /// Derives grid size from a board definition.
+        /// </summary>
+        private int GetGridSize(BoardDefinition board)
+        {
+            if (board == null)
+                return 3;
+            return Mathf.Max(board.rows, board.columns);
+        }
+
+        /// <summary>
         /// Returns the board the progression assigns to the given level (or null).
         /// Used by GameModeController to spawn the right board for endless-start runs.
+        /// Generates procedural layout if world settings are enabled.
         /// </summary>
         public BoardDefinition GetBoardForLevel(int level)
         {
             if (_arcadeProgression != null && _arcadeProgression.TryGetSettingsForLevel(level, out ArcadeLevelSettings settings))
             {
+                WorldData world = _arcadeProgression.GetWorldForLevel(level);
+                
+                // Check if we should generate a layout
+                if (world != null && world.LayoutSettings != null && world.LayoutSettings.enabled)
+                {
+                    int levelInWorld = GetLevelInWorld(level);
+                    
+                    // Preserve hand-authored gentle ramp
+                    if (levelInWorld > world.LayoutSettings.skipFirstLevels)
+                    {
+                        int gridSize = world.LayoutSettings.gridSizeOverride > 0 
+                            ? world.LayoutSettings.gridSizeOverride 
+                            : GetGridSize(settings.board);
+                        
+                        BoardDefinition generated = LayoutVariantGenerator.GenerateLayout(
+                            world.LayoutSettings,
+                            levelInWorld,
+                            gridSize,
+                            null // No previous layout at run start
+                        );
+                        
+                        if (generated != null)
+                        {
+                            Debug.Log($"[EndlessArcadeMode] Generated layout for run start level {level} (world level {levelInWorld}/{gridSize}x{gridSize}): {generated.name}");
+                            return generated;
+                        }
+                    }
+                    else
+                    {
+                        Debug.Log($"[EndlessArcadeMode] Run start level {level} (world level {levelInWorld}): using hand-authored board (skipFirstLevels={world.LayoutSettings.skipFirstLevels})");
+                    }
+                }
+                
                 return settings.board;
             }
             return null;
@@ -494,19 +550,45 @@ namespace NeonRecall.Game.Modes
             bool boardChanged = settings.board != null && settings.board != _currentBoard;
             bool isWorldChange = worldChanged;
             
-            // Generate procedural layout if world has layout settings
+            // Generate procedural layout if world has layout settings enabled
             BoardDefinition layoutToSpawn = settings.board;
-            if (nextWorld != null && nextWorld.LayoutSettings != null)
+            bool useGeneratedLayout = false;
+            
+            if (nextWorld != null && nextWorld.LayoutSettings != null && nextWorld.LayoutSettings.enabled)
             {
-                int levelInWorld = ((level - 1) % 6) + 1; // Levels 1-6 within each world
-                layoutToSpawn = LayoutVariantGenerator.GenerateLayout(
-                    nextWorld.LayoutSettings,
-                    levelInWorld,
-                    nextWorld.LayoutSettings.gridSize,
-                    _currentBoard
-                );
-                boardChanged = true; // Always swap when using generated layouts
-                Debug.Log($"[EndlessArcadeMode] Generated layout for level {level} (world level {levelInWorld}): {layoutToSpawn.name}");
+                int levelInWorld = GetLevelInWorld(level);
+                
+                // Preserve hand-authored gentle ramp (skip first N levels)
+                if (levelInWorld > nextWorld.LayoutSettings.skipFirstLevels)
+                {
+                    // Derive grid size from authored board or override
+                    int gridSize = nextWorld.LayoutSettings.gridSizeOverride > 0 
+                        ? nextWorld.LayoutSettings.gridSizeOverride 
+                        : GetGridSize(settings.board);
+                    
+                    layoutToSpawn = LayoutVariantGenerator.GenerateLayout(
+                        nextWorld.LayoutSettings,
+                        levelInWorld,
+                        gridSize,
+                        _currentBoard
+                    );
+                    
+                    if (layoutToSpawn != null)
+                    {
+                        useGeneratedLayout = true;
+                        boardChanged = true; // Always swap when using generated layouts
+                        Debug.Log($"[EndlessArcadeMode] Generated layout for level {level} (world level {levelInWorld}/{gridSize}x{gridSize}): {layoutToSpawn.name}");
+                    }
+                    else
+                    {
+                        layoutToSpawn = settings.board;
+                        Debug.LogWarning($"[EndlessArcadeMode] Layout generation failed for level {level}, using authored board");
+                    }
+                }
+                else
+                {
+                    Debug.Log($"[EndlessArcadeMode] Level {level} (world level {levelInWorld}): using hand-authored board (skipFirstLevels={nextWorld.LayoutSettings.skipFirstLevels})");
+                }
             }
             
             if (_boardSpawner != null && _patternManager != null && _transitionController != null)
@@ -524,7 +606,8 @@ namespace NeonRecall.Game.Modes
                     }, isWorldChange, false);
 
                     _currentBoard = layoutToSpawn;
-                    Debug.Log($"[EndlessArcadeMode] Board swapped to layout: {layoutToSpawn.name}");
+                    string layoutType = useGeneratedLayout ? "generated" : "authored";
+                    Debug.Log($"[EndlessArcadeMode] Board swapped to {layoutType} layout: {layoutToSpawn.name}");
                 }
                 else
                 {
