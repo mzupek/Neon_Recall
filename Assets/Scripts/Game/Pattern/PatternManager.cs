@@ -101,6 +101,9 @@ namespace NeonRecall.Game.Pattern
         private PatternSequenceSet _bagSourceSet;
         private int _lastDrawnSequenceIndex = -1;
 
+        // Track which sequence sets have already logged missing tile warnings (warn once per run)
+        private readonly HashSet<string> _sequenceSetMissingTileWarnings = new HashSet<string>();
+
         // Shape generation state
         private PatternShape _currentShape;
         private int _currentShapeTileIndex = 0; // Track which tile in the shape we're on
@@ -412,10 +415,11 @@ namespace NeonRecall.Game.Pattern
             // New run: clear any modifier left over from a previous run's level
             SetActiveModifier(LevelModifierType.None);
 
-            // Reset first round flag
+            // Reset first round flag and warning trackers
             _isFirstRound = true;
             _currentShape = null;
             _currentShapeTileIndex = 0;
+            _sequenceSetMissingTileWarnings.Clear();
 
             if (_runController != null && _runController.ActiveProfile != null)
             {
@@ -610,6 +614,13 @@ namespace NeonRecall.Game.Pattern
                     }
                 }
 
+                // CRITICAL: Final validation - if any tile in pattern doesn't exist, regenerate with connected walk
+                if (!ValidatePatternTiles())
+                {
+                    Debug.LogWarning("[PatternManager] Pattern contains missing tiles after generation - regenerating with connected walk");
+                    GenerateConnectedRandomWalk();
+                }
+
                 string newPatternStr = string.Join(",", _pattern);
                 Debug.Log($"[PatternManager] Starting new round {_currentRound}. Pattern length: {_pattern.Count}, pattern=[{newPatternStr}], currentStep={_currentInputIndex}");
             }
@@ -642,6 +653,12 @@ namespace NeonRecall.Game.Pattern
             bool appliedDeterministicSequence = TryApplyDeterministicSequenceForRound(_currentRound);
             if (appliedDeterministicSequence)
             {
+                // Validate that all tiles in the pattern exist
+                if (!ValidatePatternTiles())
+                {
+                    Debug.LogWarning("[PatternManager] Sequence set contains missing tiles - regenerating with connected walk");
+                    GenerateConnectedRandomWalk();
+                }
                 return;
             }
 
@@ -672,12 +689,13 @@ namespace NeonRecall.Game.Pattern
                 }
             }
 
-            // Fallback to random tile
-            AddRandomTile();
+            // Fallback to connected random walk over present tiles
+            AddConnectedRandomTile();
         }
 
         /// <summary>
         /// Starts a new pattern shape at a random valid position.
+        /// Validates that all shape tiles exist on the board before using the shape.
         /// </summary>
         private void StartNewShape()
         {
@@ -685,42 +703,67 @@ namespace NeonRecall.Game.Pattern
                 return;
 
             int gridSize = GetGridSize();
-            PatternShape shape = _shapeLibrary.GetRandomShape(gridSize);
             
-            if (shape == null)
+            // Try multiple shapes to find one that fits the present tiles
+            const int maxShapeAttempts = 10;
+            for (int attempt = 0; attempt < maxShapeAttempts; attempt++)
             {
-                Debug.LogWarning("[PatternManager] No valid shape found for grid - falling back to random tile");
+                PatternShape shape = _shapeLibrary.GetRandomShape(gridSize);
+                
+                if (shape == null)
+                {
+                    continue;
+                }
+
+                int[] shapeTiles = _shapeLibrary.GenerateShapeTiles(shape, gridSize);
+                
+                if (shapeTiles.Length == 0)
+                {
+                    continue;
+                }
+
+                // CRITICAL: Validate that ALL tiles in the shape exist on the board
+                bool allTilesExist = true;
+                foreach (int tileIndex in shapeTiles)
+                {
+                    if (!TileExists(tileIndex))
+                    {
+                        allTilesExist = false;
+                        break;
+                    }
+                }
+
+                if (!allTilesExist)
+                {
+                    Debug.Log($"[PatternManager] Shape {shape.shapeName} references missing tiles - trying another shape (attempt {attempt + 1}/{maxShapeAttempts})");
+                    continue;
+                }
+
+                // Successfully found a valid shape
+                _currentShape = shape;
+                _currentShapeTileIndex = 0;
+                _shapeStartIndex = _pattern.Count;
+
+                Debug.Log($"[PatternManager] Starting new shape: {shape.shapeName} with {shapeTiles.Length} tiles");
+
+                // Add first tile of the shape
+                _pattern.Add(shapeTiles[_currentShapeTileIndex]);
+                _currentShapeTileIndex++;
                 return;
             }
 
-            int[] shapeTiles = _shapeLibrary.GenerateShapeTiles(shape, gridSize);
-            
-            if (shapeTiles.Length == 0)
-            {
-                Debug.LogWarning($"[PatternManager] Could not place shape {shape.shapeName} on grid - falling back to random tile");
-                return;
-            }
-
-            // Successfully started a new shape
-            _currentShape = shape;
-            _currentShapeTileIndex = 0;
-            _shapeStartIndex = _pattern.Count;
-
-            Debug.Log($"[PatternManager] Starting new shape: {shape.shapeName} with {shapeTiles.Length} tiles");
-
-            // Add first tile of the shape
-            _pattern.Add(shapeTiles[_currentShapeTileIndex]);
-            _currentShapeTileIndex++;
+            Debug.LogWarning($"[PatternManager] Could not find valid shape after {maxShapeAttempts} attempts - falling back to connected walk");
         }
 
         /// <summary>
         /// Adds the next tile from the current shape.
+        /// Validates that the tile exists before adding it.
         /// </summary>
         private void AddNextShapeTile()
         {
             if (_currentShape == null)
             {
-                AddRandomTile();
+                AddConnectedRandomTile();
                 return;
             }
 
@@ -729,21 +772,33 @@ namespace NeonRecall.Game.Pattern
             
             if (shapeTiles.Length == 0 || _currentShapeTileIndex >= shapeTiles.Length)
             {
-                Debug.LogWarning($"[PatternManager] Shape {_currentShape.shapeName} ended unexpectedly - falling back to random tile");
+                Debug.LogWarning($"[PatternManager] Shape {_currentShape.shapeName} ended unexpectedly - falling back to connected walk");
                 _currentShape = null;
-                AddRandomTile();
+                AddConnectedRandomTile();
                 return;
             }
 
-            _pattern.Add(shapeTiles[_currentShapeTileIndex]);
+            int tileToAdd = shapeTiles[_currentShapeTileIndex];
+            
+            // CRITICAL: Validate that the tile exists
+            if (!TileExists(tileToAdd))
+            {
+                Debug.LogWarning($"[PatternManager] Shape tile {tileToAdd} not found on board - aborting shape, falling back to connected walk");
+                _currentShape = null;
+                AddConnectedRandomTile();
+                return;
+            }
+
+            _pattern.Add(tileToAdd);
             Debug.Log($"[PatternManager] Added tile {_currentShapeTileIndex + 1}/{shapeTiles.Length} of shape {_currentShape.shapeName}");
             _currentShapeTileIndex++;
         }
 
         /// <summary>
-        /// Adds a random tile to the pattern (legacy fallback).
+        /// Adds a random tile connected to the last tile in the pattern (connected walk).
+        /// Falls back to any random tile if pattern is empty or no neighbors found.
         /// </summary>
-        private void AddRandomTile()
+        private void AddConnectedRandomTile()
         {
             if (_allTiles.Count == 0)
             {
@@ -751,12 +806,120 @@ namespace NeonRecall.Game.Pattern
                 return;
             }
 
-            int randomTileIndex = Random.Range(0, _allTiles.Count);
-            int tileIndex = _allTiles[randomTileIndex].TileIndex;
-            _pattern.Add(tileIndex);
+            int tileIndex = -1;
 
-            string patternStr = string.Join(",", _pattern);
-            Debug.Log($"[PatternManager] Added random tile {tileIndex} to pattern. pattern=[{patternStr}], patternLength={_pattern.Count}");
+            // If pattern has tiles, try to pick a neighbor of the last tile
+            if (_pattern.Count > 0)
+            {
+                int lastTile = _pattern[_pattern.Count - 1];
+                List<int> neighborIndices = GetNeighborTiles(lastTile);
+                
+                if (neighborIndices.Count > 0)
+                {
+                    tileIndex = neighborIndices[Random.Range(0, neighborIndices.Count)];
+                    Debug.Log($"[PatternManager] Added connected tile {tileIndex} (neighbor of {lastTile})");
+                }
+            }
+
+            // Fallback: pick any random tile
+            if (tileIndex == -1)
+            {
+                int randomIndex = Random.Range(0, _allTiles.Count);
+                tileIndex = _allTiles[randomIndex].TileIndex;
+                Debug.Log($"[PatternManager] Added random tile {tileIndex} (no neighbors or first tile)");
+            }
+
+            _pattern.Add(tileIndex);
+        }
+
+        /// <summary>
+        /// Generates a full pattern using connected random walk over present tiles.
+        /// Used when sequence sets can't be satisfied.
+        /// </summary>
+        private void GenerateConnectedRandomWalk()
+        {
+            if (_allTiles.Count == 0)
+            {
+                Debug.LogWarning("[PatternManager] No tiles available for connected walk!");
+                return;
+            }
+
+            _pattern.Clear();
+            
+            // Determine pattern length (honor initialPatternLength on first round)
+            int targetLength = _isFirstRound ? Mathf.Max(1, _initialPatternLength) : Mathf.Max(1, _patternLengthIncrement);
+            
+            // Start with a random tile
+            int startIndex = Random.Range(0, _allTiles.Count);
+            _pattern.Add(_allTiles[startIndex].TileIndex);
+            
+            // Build the rest via connected walk
+            for (int i = 1; i < targetLength; i++)
+            {
+                AddConnectedRandomTile();
+            }
+            
+            Debug.Log($"[PatternManager] Generated connected random walk: [{string.Join(",", _pattern)}]");
+        }
+
+        /// <summary>
+        /// Checks if a tile index exists in the registered tiles.
+        /// </summary>
+        private bool TileExists(int tileIndex)
+        {
+            return _allTiles.Exists(t => t != null && t.TileIndex == tileIndex);
+        }
+
+        /// <summary>
+        /// Gets the neighbor tiles of a given tile (4-connected).
+        /// </summary>
+        private List<int> GetNeighborTiles(int tileIndex)
+        {
+            List<int> neighbors = new List<int>();
+            
+            if (!TileExists(tileIndex))
+                return neighbors;
+
+            int gridSize = GetGridSize();
+            int x = tileIndex % gridSize;
+            int y = tileIndex / gridSize;
+
+            // Check 4 neighbors (up, down, left, right)
+            int[] dx = { 0, 0, -1, 1 };
+            int[] dy = { -1, 1, 0, 0 };
+
+            for (int i = 0; i < 4; i++)
+            {
+                int nx = x + dx[i];
+                int ny = y + dy[i];
+
+                if (nx >= 0 && nx < gridSize && ny >= 0 && ny < gridSize)
+                {
+                    int neighborIndex = ny * gridSize + nx;
+                    if (TileExists(neighborIndex))
+                    {
+                        neighbors.Add(neighborIndex);
+                    }
+                }
+            }
+
+            return neighbors;
+        }
+
+        /// <summary>
+        /// Validates that all tiles in the current pattern exist on the board.
+        /// </summary>
+        private bool ValidatePatternTiles()
+        {
+            foreach (int tileIndex in _pattern)
+            {
+                if (!TileExists(tileIndex))
+                {
+                    Debug.LogWarning($"[PatternManager] Pattern validation failed: tile {tileIndex} not found on board");
+                    return false;
+                }
+            }
+            return true;
         }
 
         /// <summary>
@@ -1502,7 +1665,13 @@ namespace NeonRecall.Game.Pattern
                 bool tileExists = _allTiles.Exists(t => t != null && t.TileIndex == tileIndex);
                 if (!tileExists)
                 {
-                    Debug.LogWarning($"[PatternManager] Sequence set '{_sequenceSet.name}' references inactive/missing tile index {tileIndex} for round {roundNumber}. Falling back to random generation.");
+                    // Warn only once per sequence set per run
+                    string warningKey = $"{_sequenceSet.name}_{roundNumber}";
+                    if (!_sequenceSetMissingTileWarnings.Contains(warningKey))
+                    {
+                        Debug.LogWarning($"[PatternManager] Sequence set '{_sequenceSet.name}' references inactive/missing tile index {tileIndex} for round {roundNumber}. Falling back to connected walk (warning shown once per level).");
+                        _sequenceSetMissingTileWarnings.Add(warningKey);
+                    }
                     return false;
                 }
             }
@@ -1647,6 +1816,7 @@ namespace NeonRecall.Game.Pattern
         /// <summary>
         /// Resets the pattern and starts over.
         /// Stops all pending coroutines to prevent phantom rounds.
+        /// Does NOT reset _isFirstRound - that's only for run initialization.
         /// </summary>
         public void ResetPattern()
         {
@@ -1663,7 +1833,9 @@ namespace NeonRecall.Game.Pattern
             // Reset shape generation state
             _currentShape = null;
             _currentShapeTileIndex = 0;
-            _isFirstRound = true;
+            
+            // DO NOT reset _isFirstRound here - it's only for the very first round of a run
+            // Resetting it during level transitions causes initialPatternLength=2 to trigger at wrong times
             
             // During a level-up transition the board is reset mid-flow and the deferred
             // round request must survive (it's what starts play on the new board when the

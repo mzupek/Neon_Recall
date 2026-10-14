@@ -107,6 +107,30 @@ namespace NeonRecall.Game.Board
                 }
             }
 
+            // Ensure generated 3x3 layouts never match the World 1 Level 1 authored board (3-tile center line: tiles 3,4,5)
+            if (gridSize == 3 && layoutTiles.Count == 3)
+            {
+                // Check if this is the center horizontal line (positions (0,1), (1,1), (2,1))
+                var centerLine = new HashSet<Vector2Int> 
+                { 
+                    new Vector2Int(0, 1), 
+                    new Vector2Int(1, 1), 
+                    new Vector2Int(2, 1) 
+                };
+                
+                if (layoutTiles.SetEquals(centerLine))
+                {
+                    Debug.LogWarning("[LayoutVariantGenerator] Generated layout matches Level 1 intro board (3-tile center line) - adding one more tile");
+                    // Add one adjacent tile to differentiate
+                    var candidates = new List<Vector2Int> 
+                    { 
+                        new Vector2Int(1, 0), // above center
+                        new Vector2Int(1, 2)  // below center
+                    };
+                    layoutTiles.Add(candidates[Random.Range(0, candidates.Count)]);
+                }
+            }
+
             // Final safety check: never return fewer than 3 tiles
             if (layoutTiles.Count < ABSOLUTE_MIN_TILES)
             {
@@ -156,9 +180,23 @@ namespace NeonRecall.Game.Board
             switch (family.shapeType)
             {
                 case LayoutShapeType.Line:
-                    // Horizontal line through center
-                    for (int x = 0; x < gridSize; x++)
-                        tiles.Add(new Vector2Int(x, center));
+                    // For 3x3: create L-shape or 2 adjacent rows/columns (4+ tiles) to avoid duplicating level 1's 3-tile line
+                    // For 4x4+: horizontal line through center (unchanged)
+                    if (gridSize <= 3)
+                    {
+                        // L-shape: horizontal line + one tile below center
+                        for (int x = 0; x < gridSize; x++)
+                            tiles.Add(new Vector2Int(x, center));
+                        // Add perpendicular tile to make it 4 tiles minimum
+                        if (center > 0)
+                            tiles.Add(new Vector2Int(center, center - 1));
+                    }
+                    else
+                    {
+                        // Horizontal line through center (4x4+)
+                        for (int x = 0; x < gridSize; x++)
+                            tiles.Add(new Vector2Int(x, center));
+                    }
                     break;
 
                 case LayoutShapeType.Plus:
