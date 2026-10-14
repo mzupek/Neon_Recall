@@ -58,7 +58,7 @@ namespace NeonRecall.Game.Rhythm
         /// Starts the beat clock with the given BPM and first-beat offset.
         /// Returns the DSP time when music should start.
         /// </summary>
-        public double Start(float bpm, float firstBeatOffset, double scheduledStartTime = 0.0)
+        public double StartClock(float bpm, float firstBeatOffset, double scheduledStartTime = 0.0)
         {
             _bpm = Mathf.Clamp(bpm, 60f, 240f);
             _firstBeatOffset = firstBeatOffset;
@@ -84,7 +84,7 @@ namespace NeonRecall.Game.Rhythm
         /// <summary>
         /// Stops the beat clock.
         /// </summary>
-        public void Stop()
+        public void StopClock()
         {
             _isRunning = false;
             _lastBeatIndex = -1;

@@ -167,7 +167,7 @@ namespace NeonRecall.Game.Audio
                 {
                     // Start BeatClock and schedule music playback
                     double scheduledStartTime = AudioSettings.dspTime + 0.1; // 100ms buffer
-                    double actualStartTime = _beatClock.Start(config.bpm, config.firstBeatOffset, scheduledStartTime);
+                    double actualStartTime = _beatClock.StartClock(config.bpm, config.firstBeatOffset, scheduledStartTime);
                     
                     _musicSource.PlayScheduled(actualStartTime);
                     _currentMusicClip = config.musicClip;
@@ -281,7 +281,7 @@ namespace NeonRecall.Game.Audio
             
             if (_beatClock != null && _beatClock.IsRunning)
             {
-                _beatClock.Stop();
+                _beatClock.StopClock();
                 Debug.Log("[AudioManager] Stopped BeatClock.");
             }
         }
