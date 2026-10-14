@@ -517,7 +517,11 @@ namespace NeonRecall.Game.Modes
                     yield return _transitionController.PerformLevelTransition(() =>
                     {
                         _patternManager.ResetPattern();
-                        // Don't clear/respawn board, just reset pattern
+                        // ResetPattern clears the tile list; re-register the existing tiles
+                        foreach (var t in _boardSpawner.SpawnedTiles)
+                        {
+                            if (t != null) _patternManager.RegisterTile(t);
+                        }
                     }, isWorldChange, true);
                     
                     Debug.Log($"[EndlessArcadeMode] Board reshuffled (same layout)");
