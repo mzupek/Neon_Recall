@@ -574,6 +574,15 @@ namespace NeonRecall.Game.Pattern
                 }
                 if (_allTiles.Count == 0)
                 {
+                    // Safety net: tiles exist on the board but the list was cleared (same-layout reshuffle)
+                    foreach (var t in FindObjectsByType<TileController>(FindObjectsSortMode.None))
+                    {
+                        RegisterTile(t);
+                    }
+                    Debug.Log($"[PatternManager] Re-registered {_allTiles.Count} board tiles before generating pattern.");
+                }
+                if (_allTiles.Count == 0)
+                {
                     Debug.LogWarning("[PatternManager] No tiles registered! Cannot generate pattern.");
                     return;
                 }
