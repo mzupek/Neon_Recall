@@ -7,6 +7,7 @@ using NeonRecall.Game.Run;
 using NeonRecall.Game.Pattern;
 using NeonRecall.Game.Visuals;
 using NeonRecall.Game.Input;
+using NeonRecall.Progression;
 using NeonRecall.Utilities;
 using UnityEngine;
 using UnityEngine.UI;
@@ -550,18 +551,82 @@ namespace NeonRecall.Game.Modes
             
             if (countdownController != null)
             {
-                // Start countdown, then fly in tiles and start round
-                countdownController.StartCountdown(() =>
-                {
-                    RunInitialFlyInThenRound();
-                });
-                Debug.Log("[GameModeController] Countdown started. Tiles will fly in after countdown.");
+                // Countdown → Dialog → Tiles fly in → Round starts
+                // IMPORTANT: Call RunInitialFlyInThenRound BEFORE GameModeController becomes inactive
+                RunInitialFlyInThenRoundAfterCountdown(countdownController);
             }
             else
             {
-                // No countdown controller found - fly in and start round immediately
-                Debug.LogWarning("[GameModeController] CountdownController not found. Flying in tiles and starting round immediately.");
+                // No countdown controller found - show dialog and fly in immediately
+                Debug.LogWarning("[GameModeController] CountdownController not found. Showing dialog and flying in tiles immediately.");
                 RunInitialFlyInThenRound();
+            }
+        }
+
+        /// <summary>
+        /// Starts countdown, then runs the full initial sequence (dialog, fly-in) on an active host.
+        /// Called BEFORE GameModeController becomes inactive.
+        /// </summary>
+        private void RunInitialFlyInThenRoundAfterCountdown(UI.CountdownController countdownController)
+        {
+            var transitionController = FindObjectOfType<BoardTransitionController>();
+            var boardSpawner = FindObjectOfType<BoardSpawner>();
+            
+            if (transitionController != null && boardSpawner != null)
+            {
+                transitionController.SetBoardTransform(boardSpawner.transform);
+                
+                // Gather parameters for initial sequence
+                bool isWorldStart = _currentMode == GameMode.EndlessArcade;
+                int level = 1;
+                WorldData world = null;
+                bool campaignComplete = false;
+                LevelModifierType modifier = LevelModifierType.None;
+                
+                if (_currentMode == GameMode.EndlessArcade)
+                {
+                    var endlessMode = _endlessArcadeMode;
+                    if (endlessMode != null)
+                    {
+                        level = endlessMode.CurrentLevel;
+                        var themeManager = FindObjectOfType<Theme.ThemeManager>();
+                        world = themeManager != null ? themeManager.CurrentTheme : null;
+                    }
+                }
+                
+                // Start the full sequence coroutine on the active BoardTransitionController
+                // The coroutine will handle: Countdown → Dialog → World title → Fly in → Start round
+                transitionController.StartCoroutine(
+                    transitionController.RunCountdownThenInitialFlyIn(
+                        countdownController,
+                        () =>
+                        {
+                            if (_patternManager != null)
+                            {
+                                _patternManager.StartNewRound();
+                                Debug.Log("[GameModeController] First round started after initial fly-in sequence.");
+                            }
+                        },
+                        isWorldStart,
+                        level,
+                        world,
+                        campaignComplete,
+                        modifier
+                    )
+                );
+                Debug.Log("[GameModeController] Countdown and fly-in sequence started on BoardTransitionController.");
+            }
+            else
+            {
+                // Fallback: start countdown with simple callback
+                Debug.LogWarning("[GameModeController] Missing BoardTransitionController or BoardSpawner");
+                countdownController.StartCountdown(() =>
+                {
+                    if (_patternManager != null)
+                    {
+                        _patternManager.StartNewRound();
+                    }
+                });
             }
         }
 

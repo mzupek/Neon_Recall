@@ -4,6 +4,7 @@ using NeonRecall.Game.Audio;
 using NeonRecall.Game.Config;
 using NeonRecall.Game.Rhythm;
 using NeonRecall.Game.Tiles;
+using NeonRecall.Progression;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -60,6 +61,29 @@ namespace NeonRecall.Game.Board
         public void SetBoardTransform(Transform boardTransform)
         {
             _boardTransform = boardTransform;
+        }
+
+        /// <summary>
+        /// Runs countdown, then initial fly-in with dialog sequence on BoardTransitionController (active host).
+        /// Called from GameModeController before it becomes inactive.
+        /// Sequence: Countdown → Dialog → World title → Fly tiles in → Start round callback
+        /// </summary>
+        public IEnumerator RunCountdownThenInitialFlyIn(UI.CountdownController countdownController, System.Action onComplete, bool isWorldStart, int level, WorldData world, bool campaignComplete, LevelModifierType modifier)
+        {
+            // 1. Run countdown
+            bool countdownComplete = false;
+            countdownController.StartCountdown(() => countdownComplete = true);
+            
+            // Wait for countdown to finish
+            float timeout = 10f;
+            while (!countdownComplete && timeout > 0f)
+            {
+                timeout -= Time.deltaTime;
+                yield return null;
+            }
+            
+            // 2-5. Show dialog, world title, fly in tiles, start round
+            yield return RunInitialFlyInThenRound(onComplete, isWorldStart, level, world, campaignComplete, modifier);
         }
 
         /// <summary>

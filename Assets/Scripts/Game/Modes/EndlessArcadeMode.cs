@@ -74,9 +74,6 @@ namespace NeonRecall.Game.Modes
         /// <summary>Total campaign length from the progression config (0 when unconfigured).</summary>
         public int CampaignLevels => _arcadeProgression != null ? _arcadeProgression.TotalCampaignLevels : 0;
 
-        /// <summary>Level the current run is on (equals the round number, incl. endless offset).</summary>
-        public int CurrentLevel => _currentLevel;
-
         /// <summary>
         /// First level of the world containing the given level - the checkpoint a
         /// CONTINUE run restarts from (1 when unconfigured).
