@@ -517,6 +517,15 @@ namespace NeonRecall.Game.Modes
         /// </summary>
         private void StartCountdownThenRound()
         {
+            // Keep the board hidden until its level actually starts (fly-in reveals it)
+            var hideHost = FindObjectOfType<BoardTransitionController>();
+            var hideSpawner = FindObjectOfType<BoardSpawner>();
+            if (hideHost != null && hideHost.isActiveAndEnabled && hideSpawner != null)
+            {
+                hideHost.SetBoardTransform(hideSpawner.transform);
+                hideHost.StartCoroutine(hideHost.HideBoardTiles());
+            }
+
             if (_currentMode == GameMode.EndlessArcade)
             {
                 var themeManager = FindObjectOfType<Theme.ThemeManager>();

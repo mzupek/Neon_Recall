@@ -63,6 +63,45 @@ namespace NeonRecall.Game.Board
             _boardTransform = boardTransform;
         }
 
+        // Each tile's resting position/scale as laid out by BoardSpawner.
+        // Animations always return tiles here, so they never drift or shrink.
+        private readonly Dictionary<TileController, Vector3> _homePos = new Dictionary<TileController, Vector3>();
+        private readonly Dictionary<TileController, Vector3> _homeScale = new Dictionary<TileController, Vector3>();
+
+        private void RecordHome(TileController tile)
+        {
+            if (tile == null || _homePos.ContainsKey(tile)) return;
+            _homePos[tile] = tile.transform.localPosition;
+            _homeScale[tile] = tile.transform.localScale;
+        }
+
+        private void PruneHomes()
+        {
+            var dead = new List<TileController>();
+            foreach (var k in _homePos.Keys) if (k == null) dead.Add(k);
+            foreach (var k in dead) { _homePos.Remove(k); _homeScale.Remove(k); }
+        }
+
+        /// <summary>
+        /// Waits for the board to finish spawning, then hides every tile (inactive, untappable)
+        /// so nothing is visible until the level's fly-in. Layouts stay a surprise.
+        /// </summary>
+        public IEnumerator HideBoardTiles()
+        {
+            if (_boardTransform == null) yield break;
+            var boardSpawner = _boardTransform.GetComponent<BoardSpawner>();
+            if (boardSpawner == null) yield break;
+            while (boardSpawner.IsSpawning || !boardSpawner.HasSpawned) yield return null;
+            PruneHomes();
+            foreach (var tile in boardSpawner.SpawnedTiles)
+            {
+                if (tile == null) continue;
+                RecordHome(tile);
+                tile.SetInputEnabled(false);
+                tile.gameObject.SetActive(false);
+            }
+        }
+
         /// <summary>
         /// Runs countdown, then initial fly-in with dialog sequence on BoardTransitionController (active host).
         /// Called from GameModeController before it becomes inactive.
@@ -70,6 +109,9 @@ namespace NeonRecall.Game.Board
         /// </summary>
         public IEnumerator RunCountdownThenInitialFlyIn(UI.CountdownController countdownController, System.Action onComplete, bool isWorldStart, int level, WorldData world, bool campaignComplete, LevelModifierType modifier)
         {
+            // 0. Tiles hidden until the level starts
+            yield return HideBoardTiles();
+
             // 1. Run countdown
             bool countdownComplete = false;
             countdownController.StartCountdown(() => countdownComplete = true);
@@ -93,6 +135,9 @@ namespace NeonRecall.Game.Board
         /// </summary>
         public IEnumerator RunInitialFlyInThenRound(System.Action onComplete, bool isWorldStart, int level, WorldData world, bool campaignComplete, LevelModifierType modifier)
         {
+            // 0. Tiles hidden until the dialog has faded
+            yield return HideBoardTiles();
+
             // 1. Show and wait for level dialog (intro card or compact banner)
             bool useCompactBanner = _config != null && _config.useCompactBanner;
             
@@ -220,26 +265,8 @@ namespace NeonRecall.Game.Board
                 scatterDistance *= _config.worldScatterMultiplier;
             }
 
-            // Hide tiles by placing them off-screen, transparent, and small
-            foreach (var tile in tiles)
-            {
-                if (tile != null)
-                {
-                    Vector2 randomDir = Random.insideUnitCircle.normalized;
-                    tile.transform.localPosition += (Vector3)(randomDir * scatterDistance);
-                    tile.transform.localScale *= 0.3f;
-                    
-                    var spriteRenderer = tile.GetComponent<SpriteRenderer>();
-                    if (spriteRenderer != null)
-                    {
-                        Color color = spriteRenderer.color;
-                        color.a = 0f;
-                        spriteRenderer.color = color;
-                    }
-                    
-                    tile.SetInputEnabled(false);
-                }
-            }
+            // Make sure tiles are hidden and their home layout is recorded
+            yield return HideBoardTiles();
 
             // Now fly them in
             yield return FlyInTiles(tiles, scatterDistance);
@@ -326,6 +353,7 @@ namespace NeonRecall.Game.Board
             {
                 if (tile != null)
                 {
+                    RecordHome(tile);
                     originalPositions.Add(tile.transform.localPosition);
                     scatterDirections.Add(Random.insideUnitCircle.normalized);
                 }
@@ -350,7 +378,8 @@ namespace NeonRecall.Game.Board
                         tiles[i].transform.localPosition = originalPositions[i] + offset;
                         
                         // Fade and shrink
-                        tiles[i].transform.localScale = Vector3.Lerp(Vector3.one, Vector3.one * 0.3f, t);
+                        Vector3 home = _homeScale.TryGetValue(tiles[i], out var hs) ? hs : tiles[i].transform.localScale;
+                        tiles[i].transform.localScale = Vector3.Lerp(home, home * 0.3f, t);
                         var spriteRenderer = tiles[i].GetComponent<SpriteRenderer>();
                         if (spriteRenderer != null)
                         {
@@ -402,8 +431,9 @@ namespace NeonRecall.Game.Board
             {
                 if (tile != null)
                 {
-                    targetPositions.Add(tile.transform.localPosition);
-                    targetScales.Add(tile.transform.localScale); // CAPTURE CURRENT SCALE
+                    tile.gameObject.SetActive(true);
+                    targetPositions.Add(_homePos.TryGetValue(tile, out var hp) ? hp : tile.transform.localPosition);
+                    targetScales.Add(_homeScale.TryGetValue(tile, out var hsc) ? hsc : tile.transform.localScale);
                     startDirections.Add(Random.insideUnitCircle.normalized);
                     
                     // Start from off-board position
