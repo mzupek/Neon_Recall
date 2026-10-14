@@ -53,6 +53,7 @@ namespace NeonRecall.Game.Modes
         private UI.PhaseBannerController _phaseBanner;
         private Scoring.ScoringSystem _scoringSystem;
         private ProgressionManager _progressionManager;
+        private BoardTransitionController _transitionController;
 
         private float _basePlaybackSpeed = 1f;
         private BoardDefinition _currentBoard;
@@ -124,6 +125,16 @@ namespace NeonRecall.Game.Modes
             _campaignCelebrated = _startLevel > CampaignLevels; // Endless-start runs skip the WIN moment
 
             FindSystemReferences();
+            
+            // Reset transition controller for new run
+            if (_transitionController != null)
+            {
+                _transitionController.ResetLevelIndex();
+                if (_boardSpawner != null)
+                {
+                    _transitionController.SetBoardTransform(_boardSpawner.transform);
+                }
+            }
 
             // Clean up any leftover transition state from a previous run
             if (_transitionCoroutine != null)
@@ -222,6 +233,16 @@ namespace NeonRecall.Game.Modes
 
             if (_progressionManager == null)
                 _progressionManager = FindObjectOfType<ProgressionManager>();
+            
+            if (_transitionController == null)
+            {
+                _transitionController = FindObjectOfType<BoardTransitionController>();
+                if (_transitionController == null)
+                {
+                    GameObject transitionObj = new GameObject("BoardTransitionController");
+                    _transitionController = transitionObj.AddComponent<BoardTransitionController>();
+                }
+            }
         }
 
         /// <summary>
@@ -472,10 +493,16 @@ namespace NeonRecall.Game.Modes
             bool boardChanged = settings.board != null && settings.board != _currentBoard;
             if (boardChanged && _boardSpawner != null && _patternManager != null)
             {
-                _patternManager.ResetPattern(); // Clears stale tile references; board tiles are about to be destroyed
-                _boardSpawner.ClearBoard();
-                _boardSpawner.SetBoardDefinition(settings.board);
-                _boardSpawner.SpawnBoard();
+                // Use cube-flip transition
+                bool isWorldChange = worldChanged;
+                yield return _transitionController.PerformLevelTransition(() =>
+                {
+                    _patternManager.ResetPattern();
+                    _boardSpawner.ClearBoard();
+                    _boardSpawner.SetBoardDefinition(settings.board);
+                    _boardSpawner.SpawnBoard();
+                    _transitionController.SetBoardTransform(_boardSpawner.transform);
+                }, isWorldChange);
 
                 // Wait for the (async) spawn to finish before any pattern can play
                 while (_boardSpawner.IsSpawning || !_boardSpawner.HasSpawned)
@@ -485,6 +512,13 @@ namespace NeonRecall.Game.Modes
 
                 _currentBoard = settings.board;
                 Debug.Log($"[EndlessArcadeMode] Board swapped to layout: {settings.board.name}");
+            }
+            
+            // Show world title for world transitions
+            if (worldChanged && nextWorld != null && _transitionController != null)
+            {
+                Color worldColor = new Color(1f, 0.4f, 0.9f); // Default, could use theme color
+                yield return _transitionController.ShowWorldTitle($"WORLD {level / 6 + 1}", worldColor);
             }
 
             // New sequence pack + length range + speed + meter target for this level

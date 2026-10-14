@@ -21,6 +21,7 @@ namespace NeonRecall.Game.Tiles
         public Light2D light2D;
         public TileAudio tileAudio;
         public TilePulse tilePulse;
+        private TileDepthEffect _depthEffect;
 
         [Header("Tile Properties")]
         public int tileIndex = -1;
@@ -61,6 +62,13 @@ namespace NeonRecall.Game.Tiles
 
             if (tilePulse == null)
                 tilePulse = GetComponent<TilePulse>();
+            
+            // Get or add depth effect
+            _depthEffect = GetComponent<TileDepthEffect>();
+            if (_depthEffect == null)
+            {
+                _depthEffect = gameObject.AddComponent<TileDepthEffect>();
+            }
 
             if (spriteRenderer != null)
             {
@@ -164,6 +172,12 @@ namespace NeonRecall.Game.Tiles
                 _baseLightColor = color; // Keep reset state in sync with the theme color
             }
 
+            // Initialize tile depth effect
+            if (_depthEffect != null)
+            {
+                _depthEffect.Initialize(idleColor);
+            }
+
             // Tile audio pitch assignment intentionally disabled in Phase 1.
         }
 
@@ -218,6 +232,12 @@ namespace NeonRecall.Game.Tiles
             if (tilePulse != null)
             {
                 tilePulse.PlayPulse(speedMultiplier);
+            }
+            
+            // Trigger depth press effect
+            if (_depthEffect != null)
+            {
+                _depthEffect.PressDown();
             }
         }
 
