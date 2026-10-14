@@ -1,4 +1,7 @@
+using NeonRecall.Game.Audio;
+using NeonRecall.Game.Config;
 using NeonRecall.Game.Pattern;
+using NeonRecall.Game.Rhythm;
 using NeonRecall.Game.Tiles;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -8,16 +11,26 @@ namespace NeonRecall.Game.Input
     /// <summary>
     /// Detects clicks/touches on tiles and reports input to PatternManager.
     /// Uses collider-based detection with raycasting.
+    /// Supports on-beat timing grading when beat sync is enabled.
     /// </summary>
     public class InputManager : MonoBehaviour
     {
+        [Header("References")]
         [SerializeField] private Camera _mainCamera;
         [SerializeField] private LayerMask _tileLayerMask = -1;
         [SerializeField] private PatternManager _patternManager;
+        
+        [Header("Timing")]
         [SerializeField] private bool _inputEnabled = false;
-        [SerializeField] private float tapDebounceSeconds = 0.1f; // Simple debounce to prevent accidental rapid taps
+        [SerializeField] private float tapDebounceSeconds = 0.1f;
+        [SerializeField] private BeatTimingConfig _timingConfig;
+        [SerializeField] private DifficultyProfile _currentDifficulty; // Simple debounce to prevent accidental rapid taps
 
         private float _lastTapTime = -1f;
+        private int _perfectStreak = 0; // Track consecutive Perfects for locked-in combo
+        
+        // Timing grade events
+        public event System.Action<TimingGrade, float> OnTimingGrade; // grade, distance to beat
         
         // Input history tracking for Undo power-up (minimal - only last incorrect input)
         private struct InputHistoryEntry
@@ -29,6 +42,7 @@ namespace NeonRecall.Game.Input
         private InputHistoryEntry? _lastInputHistory = null; // Nullable to track if history exists
 
         public bool InputEnabled => _inputEnabled;
+        public int PerfectStreak => _perfectStreak;
         public event System.Action<int> OnTileTapped;
 
         private void Awake()
@@ -40,6 +54,15 @@ namespace NeonRecall.Game.Input
                 _patternManager = FindObjectOfType<PatternManager>();
             
             _inputEnabled = false; // Start disabled, enabled when pattern playback completes
+            _perfectStreak = 0;
+            
+            // Load calibration offset from PlayerPrefs
+            if (_timingConfig != null)
+            {
+                float savedOffset = PlayerPrefs.GetFloat("AudioLatencyOffset", 0f);
+                _timingConfig.globalLatencyOffset = savedOffset;
+                Debug.Log($"[InputManager] Loaded calibration offset: {savedOffset}s");
+            }
         }
 
         private void Update()
@@ -284,11 +307,52 @@ namespace NeonRecall.Game.Input
             if (_patternManager != null)
             {
                 Debug.Log($"[InputManager] Forwarding tap to PatternManager: tileIndex={tile.TileIndex}");
+            
+            // Get expected index from PatternManager before processing
+            int expectedIndex = GetExpectedTileIndex(_patternManager);
+            
+            // Calculate timing grade if beat sync is enabled
+            TimingGrade timingGrade = TimingGrade.Off;
+            float distanceToBeat = 0f;
+            
+            if (_timingConfig != null && AudioManager.Instance?.BeatClock != null && AudioManager.Instance.BeatClock.IsRunning)
+            {
+                // Get distance to nearest beat with calibration offset
+                BeatClock beatClock = AudioManager.Instance.BeatClock;
+                distanceToBeat = beatClock.GetAbsoluteDistanceToNearestBeat();
                 
-                // Get expected index from PatternManager before processing
-                int expectedIndex = GetExpectedTileIndex(_patternManager);
+                // Apply calibration offset
+                distanceToBeat -= _timingConfig.globalLatencyOffset;
+                distanceToBeat = Mathf.Abs(distanceToBeat);
                 
-                _patternManager.HandleTileTapped(tile.TileIndex);
+                // Grade the timing
+                float perfectWindow = _timingConfig.GetPerfectWindow(_currentDifficulty);
+                float greatWindow = _timingConfig.GetGreatWindow(_currentDifficulty);
+                
+                if (distanceToBeat <= perfectWindow)
+                {
+                    timingGrade = TimingGrade.Perfect;
+                    _perfectStreak++;
+                    Debug.Log($"[InputManager] PERFECT timing! Distance: {distanceToBeat * 1000f:F1}ms, streak: {_perfectStreak}");
+                }
+                else if (distanceToBeat <= greatWindow)
+                {
+                    timingGrade = TimingGrade.Great;
+                    _perfectStreak = 0; // Break streak
+                    Debug.Log($"[InputManager] GREAT timing! Distance: {distanceToBeat * 1000f:F1}ms");
+                }
+                else
+                {
+                    timingGrade = TimingGrade.Off;
+                    _perfectStreak = 0; // Break streak
+                    Debug.Log($"[InputManager] OFF-BEAT! Distance: {distanceToBeat * 1000f:F1}ms");
+                }
+                
+                // Fire timing event
+                OnTimingGrade?.Invoke(timingGrade, distanceToBeat);
+            }
+            
+            _patternManager.HandleTileTapped(tile.TileIndex, timingGrade);
                 
                 // After processing, we can't directly know if it was correct from here
                 // PatternManager will handle the correctness check
@@ -347,6 +411,31 @@ namespace NeonRecall.Game.Input
             return _patternManager.UndoLastInput();
         }
 
+        /// <summary>
+        /// Sets the difficulty profile for timing window adjustments.
+        /// </summary>
+        public void SetDifficulty(DifficultyProfile difficulty)
+        {
+            _currentDifficulty = difficulty;
+            Debug.Log($"[InputManager] Difficulty set for timing windows");
+        }
+        
+        /// <summary>
+        /// Sets the beat timing configuration.
+        /// </summary>
+        public void SetTimingConfig(BeatTimingConfig config)
+        {
+            _timingConfig = config;
+        }
+        
+        /// <summary>
+        /// Resets the perfect streak counter.
+        /// </summary>
+        public void ResetPerfectStreak()
+        {
+            _perfectStreak = 0;
+        }
+        
         /// <summary>
         /// Enables or disables input detection.
         /// </summary>

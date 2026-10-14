@@ -1,4 +1,5 @@
 using NeonRecall.Game.Config;
+using NeonRecall.Game.Rhythm;
 using NeonRecall.Game.Run;
 using NeonRecall.Utilities;
 using UnityEngine;
@@ -16,6 +17,7 @@ namespace NeonRecall.Scoring
         [Header("Configuration")]
         [SerializeField] private ScoringConfig _scoringConfig;
         [SerializeField] private StreakConfig _streakConfig;
+        [SerializeField] private BeatTimingConfig _timingConfig;
         [SerializeField] private ScoreData _scoreData = new ScoreData();
 
         [Header("System References")]
@@ -26,6 +28,11 @@ namespace NeonRecall.Scoring
         // Leaderboard-fair arcade scaling: per-sequence score grows with the current
         // level and playback speed, so deep runs always outscore early-level grinding.
         private float _arcadeScoreScale = 1f;
+        
+        // Timing grade tracking for current sequence
+        private System.Collections.Generic.List<TimingGrade> _currentSequenceGrades = new System.Collections.Generic.List<TimingGrade>();
+        private int _perfectCount = 0;
+        private int _greatCount = 0;
 
         // Public property for internal use (long)
         public long CurrentScore => _currentScore;
@@ -61,8 +68,32 @@ namespace NeonRecall.Scoring
         }
 
         /// <summary>
+        /// Records a timing grade for the current sequence.
+        /// Call this for each correct tap during input phase.
+        /// </summary>
+        public void RecordTimingGrade(TimingGrade grade)
+        {
+            _currentSequenceGrades.Add(grade);
+            
+            if (grade == TimingGrade.Perfect)
+                _perfectCount++;
+            else if (grade == TimingGrade.Great)
+                _greatCount++;
+        }
+        
+        /// <summary>
+        /// Resets timing grade tracking for a new sequence.
+        /// </summary>
+        public void ResetTimingGrades()
+        {
+            _currentSequenceGrades.Clear();
+            _perfectCount = 0;
+            _greatCount = 0;
+        }
+        
+        /// <summary>
         /// Calculates and adds score for a completed pattern using tiered streak multipliers.
-        /// Formula: (baseScore + depthBonus) * streakMultiplier * difficultyMultiplier
+        /// Formula: (baseScore + depthBonus) * streakMultiplier * difficultyMultiplier * timingMultiplier * lockedInBonus
         /// </summary>
         public void OnSequenceCompleted()
         {
@@ -89,13 +120,54 @@ namespace NeonRecall.Scoring
 
             // Get difficulty multiplier from profile
             float difficultyMultiplier = _runController.ActiveProfile.scoreMultiplier;
+            
+            // Calculate average timing multiplier from recorded grades
+            float timingMultiplier = CalculateAverageTimingMultiplier();
+            
+            // Check for locked-in bonus (all perfects)
+            bool isLockedIn = _timingConfig != null && 
+                              _currentSequenceGrades.Count > 0 && 
+                              _currentSequenceGrades.Count >= _timingConfig.perfectStreakThreshold &&
+                              _perfectCount == _currentSequenceGrades.Count;
+            float lockedInBonus = isLockedIn && _timingConfig != null ? _timingConfig.lockedInMultiplier : 1f;
 
-            // Final score calculation (avoid unbounded multiplication)
-            long patternScore = (long)((baseScore + depthBonus) * streakMultiplier * difficultyMultiplier * _arcadeScoreScale);
+            // Final score calculation
+            long patternScore = (long)((baseScore + depthBonus) * streakMultiplier * difficultyMultiplier * timingMultiplier * lockedInBonus * _arcadeScoreScale);
             
             AddScore(patternScore);
 
-            Debug.Log($"[ScoringSystem] Pattern completed - Score: {patternScore} (base: {baseScore}, depth: {depthBonus}, streak: {streakMultiplier}x, difficulty: {difficultyMultiplier}x, arcade: {_arcadeScoreScale:F2}x)");
+            Debug.Log($"[ScoringSystem] Pattern completed - Score: {patternScore} (base: {baseScore}, depth: {depthBonus}, streak: {streakMultiplier}x, difficulty: {difficultyMultiplier}x, timing: {timingMultiplier}x, lockedIn: {(isLockedIn ? lockedInBonus : 1f)}x, arcade: {_arcadeScoreScale:F2}x) | Timing: {_perfectCount}P {_greatCount}G {_currentSequenceGrades.Count - _perfectCount - _greatCount}Off");
+            
+            // Reset timing for next sequence
+            ResetTimingGrades();
+        }
+
+        /// <summary>
+        /// Calculates average timing multiplier from recorded grades in current sequence.
+        /// </summary>
+        private float CalculateAverageTimingMultiplier()
+        {
+            if (_currentSequenceGrades.Count == 0 || _timingConfig == null)
+                return 1f;
+            
+            float totalMultiplier = 0f;
+            foreach (var grade in _currentSequenceGrades)
+            {
+                switch (grade)
+                {
+                    case TimingGrade.Perfect:
+                        totalMultiplier += _timingConfig.perfectMultiplier;
+                        break;
+                    case TimingGrade.Great:
+                        totalMultiplier += _timingConfig.greatMultiplier;
+                        break;
+                    case TimingGrade.Off:
+                        totalMultiplier += _timingConfig.offMultiplier;
+                        break;
+                }
+            }
+            
+            return totalMultiplier / _currentSequenceGrades.Count;
         }
 
         /// <summary>

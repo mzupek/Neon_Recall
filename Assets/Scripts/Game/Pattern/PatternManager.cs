@@ -1037,7 +1037,7 @@ namespace NeonRecall.Game.Pattern
         /// Any extra or duplicate tap while State != WaitingForInput or while a tap is already processing
         /// must be ignored by guards above.
         /// </summary>
-        public void HandleTileTapped(int tileIndex)
+        public void HandleTileTapped(int tileIndex, Game.Rhythm.TimingGrade timingGrade = Game.Rhythm.TimingGrade.Off)
         {
             // Global guard: ignore taps if not in input phase
             if (_state != RoundState.WaitingForInput)
@@ -1124,6 +1124,12 @@ namespace NeonRecall.Game.Pattern
                 Debug.Log($"[PatternManager] Step advanced to {_currentInputIndex}");
                 Debug.Log($"[PatternManager] Incrementing step: oldStep={oldStep}, newStep={_currentInputIndex}, patternLength={_pattern.Count}");
                 Debug.Log($"[PatternManager] Correct tile at step {_currentInputIndex}/{_pattern.Count}");
+                
+                // Record timing grade for scoring
+                if (_scoringSystem != null)
+                {
+                    _scoringSystem.RecordTimingGrade(timingGrade);
+                }
 
                 if (_currentInputIndex >= _pattern.Count)
                 {

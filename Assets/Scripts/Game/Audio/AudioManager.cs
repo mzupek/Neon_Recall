@@ -1,4 +1,5 @@
 using NeonRecall.Game.Config;
+using NeonRecall.Game.Rhythm;
 using UnityEngine;
 
 namespace NeonRecall.Game.Audio
@@ -11,6 +12,10 @@ namespace NeonRecall.Game.Audio
     {
         public static AudioManager Instance { get; private set; }
 
+        [Header("Beat Synchronization")]
+        [Tooltip("Beat clock for rhythm synchronization (auto-created if not assigned)")]
+        [SerializeField] private BeatClock _beatClock;
+        
         [Header("Background Music")]
         [Tooltip("Default gameplay music track config (backbeat.mp3)")]
         [SerializeField] private MusicTrackConfig _defaultGameplayMusic;
@@ -86,6 +91,15 @@ namespace NeonRecall.Game.Audio
 
             Debug.Log($"[AudioManager] Initialized with SFX volume: {sfxVolume}, Background volume: {_backgroundVolume}");
             
+            // Initialize or find BeatClock
+            if (_beatClock == null)
+            {
+                GameObject beatClockObj = new GameObject("BeatClock");
+                beatClockObj.transform.SetParent(transform);
+                _beatClock = beatClockObj.AddComponent<BeatClock>();
+                Debug.Log("[AudioManager] BeatClock auto-created.");
+            }
+            
             // Start menu music on initialization (game starts in menu)
             // This will be stopped when gameplay starts and restarted when returning to menu
             if (_menuMusicConfig != null)
@@ -100,16 +114,22 @@ namespace NeonRecall.Game.Audio
         }
 
         /// <summary>
+        /// Gets the BeatClock instance.
+        /// </summary>
+        public BeatClock BeatClock => _beatClock;
+        
+        /// <summary>
         /// True while any background music (menu or gameplay) is playing.
         /// </summary>
         public bool IsMusicPlaying => _musicSource != null && _musicSource.isPlaying;
 
         /// <summary>
-        /// Starts playing gameplay background music.
+        /// Starts playing gameplay background music with beat synchronization.
         /// </summary>
         /// <param name="trackConfig">Music track config (uses default if null)</param>
         /// <param name="pitchMultiplier">Pitch multiplier for difficulty (default 1.0)</param>
-        public void PlayBackgroundMusic(MusicTrackConfig trackConfig = null, float pitchMultiplier = 1f)
+        /// <param name="useBeatSync">If true, uses DSP-locked playback with BeatClock</param>
+        public void PlayBackgroundMusic(MusicTrackConfig trackConfig = null, float pitchMultiplier = 1f, bool useBeatSync = true)
         {
             MusicTrackConfig config = trackConfig ?? _defaultGameplayMusic;
             
@@ -143,10 +163,25 @@ namespace NeonRecall.Game.Audio
                 _musicSource.loop = true;
                 _musicSource.volume = _backgroundVolume;
                 
-                _musicSource.Play();
-                _currentMusicClip = config.musicClip;
-                
-                Debug.Log($"[AudioManager] Started gameplay background music: {config.trackName} at {pitchMultiplier}x pitch");
+                if (useBeatSync && _beatClock != null)
+                {
+                    // Start BeatClock and schedule music playback
+                    double scheduledStartTime = AudioSettings.dspTime + 0.1; // 100ms buffer
+                    double actualStartTime = _beatClock.Start(config.bpm, config.firstBeatOffset, scheduledStartTime);
+                    
+                    _musicSource.PlayScheduled(actualStartTime);
+                    _currentMusicClip = config.musicClip;
+                    
+                    Debug.Log($"[AudioManager] Started gameplay music with beat sync: {config.trackName} at {pitchMultiplier}x pitch, BPM={config.bpm}, scheduled at DSP {actualStartTime:F3}");
+                }
+                else
+                {
+                    // Fallback to simple play (no beat sync)
+                    _musicSource.Play();
+                    _currentMusicClip = config.musicClip;
+                    
+                    Debug.Log($"[AudioManager] Started gameplay music (no beat sync): {config.trackName} at {pitchMultiplier}x pitch");
+                }
             }
         }
         
@@ -233,7 +268,7 @@ namespace NeonRecall.Game.Audio
         }
 
         /// <summary>
-        /// Stops background music (both menu and gameplay music).
+        /// Stops background music (both menu and gameplay music) and stops BeatClock.
         /// </summary>
         public void StopBackgroundMusic()
         {
@@ -242,6 +277,12 @@ namespace NeonRecall.Game.Audio
                 _musicSource.Stop();
                 _currentMusicClip = null;
                 Debug.Log("[AudioManager] Stopped background music.");
+            }
+            
+            if (_beatClock != null && _beatClock.IsRunning)
+            {
+                _beatClock.Stop();
+                Debug.Log("[AudioManager] Stopped BeatClock.");
             }
         }
 

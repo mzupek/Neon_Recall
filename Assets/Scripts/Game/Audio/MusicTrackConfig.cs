@@ -14,6 +14,15 @@ namespace NeonRecall.Game.Audio
         
         [Tooltip("Display name for this track")]
         public string trackName = "Untitled Track";
+        
+        [Header("Beat Synchronization")]
+        [Tooltip("Tempo in beats per minute (verify with actual track)")]
+        [Range(60f, 240f)]
+        public float bpm = 120f;
+        
+        [Tooltip("Time offset in seconds to first beat (negative = beat comes before music start)")]
+        [Range(-2f, 2f)]
+        public float firstBeatOffset = 0f;
     }
 }
 

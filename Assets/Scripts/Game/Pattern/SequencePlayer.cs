@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using NeonRecall.Game.Audio;
+using NeonRecall.Game.Rhythm;
 using NeonRecall.Game.Tiles;
 using NeonRecall.Game.Visuals;
 using UnityEngine;
@@ -7,13 +9,22 @@ using UnityEngine;
 namespace NeonRecall.Game.Pattern
 {
     /// <summary>
-    /// Plays back pattern sequences using deterministic fixed timing.
+    /// Plays back pattern sequences using beat-locked or fixed timing.
     /// Makes pattern callout visually obvious with configurable pulse duration and pauses.
+    /// Supports beat subdivision for difficulty scaling (whole beats, half beats, etc.)
     /// </summary>
     public class SequencePlayer : MonoBehaviour
     {
+        [Header("Playback Mode")]
+        [Tooltip("Enable beat-locked playback (requires BeatClock in AudioManager)")]
+        [SerializeField] private bool _useBeatSync = true;
+        [Tooltip("Beat subdivision: 1 = whole beats, 2 = half beats, 4 = quarter beats")]
+        [SerializeField] private int _beatSubdivision = 1;
+        
+        [Header("References")]
         [SerializeField] private BoardVisualsController _visualsController;
         [SerializeField] private TileHighlight _highlightPrefab;
+        [Header("Fixed Timing (fallback when beat sync disabled)")]
         [SerializeField] private float _playbackSpeed = 1f;
         [Tooltip("Pause after WATCH appears before the first tile pulses, so playback doesn't take the player by surprise.")]
         [SerializeField] private float preSequenceDelay = 1.0f;
@@ -33,6 +44,8 @@ namespace NeonRecall.Game.Pattern
 
         public bool IsPlaying => _isPlaying;
         public float PlaybackSpeed => _playbackSpeed;
+        public bool UseBeatSync => _useBeatSync;
+        public int BeatSubdivision => _beatSubdivision;
 
         public event System.Action OnPlaybackComplete;
         
@@ -113,13 +126,116 @@ namespace NeonRecall.Game.Pattern
             // Also stop any running coroutines (even if _isPlaying is false, there might be paused coroutines)
             StopAllCoroutines();
             
-            StartCoroutine(PlaySequenceCoroutine(tileIndices, allTiles));
+            // Decide between beat-locked and fixed-time playback
+            if (_useBeatSync)
+            {
+                StartCoroutine(PlaySequenceBeatLockedCoroutine(tileIndices, allTiles));
+            }
+            else
+            {
+                StartCoroutine(PlaySequenceFixedTimeCoroutine(tileIndices, allTiles));
+            }
         }
 
         /// <summary>
-        /// Coroutine that plays back the sequence with clear visual callouts.
+        /// Coroutine that plays back the sequence locked to beats.
+        /// Each tile flashes on a beat (or subdivision).
         /// </summary>
-        private IEnumerator PlaySequenceCoroutine(List<int> tileIndices, List<TileController> allTiles)
+        private IEnumerator PlaySequenceBeatLockedCoroutine(List<int> tileIndices, List<TileController> allTiles)
+        {
+            _isPlaying = true;
+            _previousTile = null;
+
+            // Get BeatClock from AudioManager
+            BeatClock beatClock = AudioManager.Instance?.BeatClock;
+            if (beatClock == null || !beatClock.IsRunning)
+            {
+                Debug.LogWarning("[SequencePlayer] BeatClock not available or not running. Falling back to fixed-time playback.");
+                yield return PlaySequenceFixedTimeCoroutine(tileIndices, allTiles);
+                yield break;
+            }
+
+            // Wait for next downbeat (or next beat for short delays)
+            float timeUntilNextBeat = beatClock.GetTimeUntilNextBeat();
+            if (timeUntilNextBeat < 0.1f) timeUntilNextBeat += beatClock.BeatInterval;
+            yield return new WaitForSeconds(timeUntilNextBeat);
+
+            // Calculate beat interval accounting for subdivision
+            float subdivisionInterval = beatClock.BeatInterval / _beatSubdivision;
+
+            int stepIndex = 0;
+            foreach (int tileIndex in tileIndices)
+            {
+                stepIndex++;
+                
+                // Find the tile
+                TileController tile = allTiles.Find(t => t.TileIndex == tileIndex);
+                
+                if (tile != null)
+                {
+                    Debug.Log($"[SequencePlayer] Playing tile {tileIndex} at step {stepIndex}/{tileIndices.Count} (beat-locked).");
+                    
+                    // Pulse the active tile
+                    tile.PlayPulse(_playbackSpeed);
+                    tile.PlayNote();
+
+                    // Dim all tiles except the active one
+                    if (_visualsController != null)
+                    {
+                        yield return _visualsController.DimAllExcept(tile, 0.5f, subdivisionInterval * 0.5f);
+                    }
+
+                    // Show highlight on active tile
+                    if (_highlightInstance != null)
+                    {
+                        if (!_highlightInstance.gameObject.activeSelf)
+                        {
+                            _highlightInstance.gameObject.SetActive(true);
+                        }
+                        _highlightInstance.SetTarget(tile.transform);
+                        _highlightInstance.Show();
+                        Debug.Log($"[SequencePlayer] Highlighting tile {tileIndex}");
+                    }
+
+                    _previousTile = tile;
+
+                    // Wait for most of the beat subdivision (leave a small gap before next beat)
+                    yield return new WaitForSeconds(subdivisionInterval * 0.7f);
+
+                    // Hide highlight before next step
+                    if (_highlightInstance != null)
+                    {
+                        _highlightInstance.Hide();
+                    }
+
+                    // Restore all tiles
+                    if (_visualsController != null)
+                    {
+                        yield return _visualsController.RestoreAllTiles(subdivisionInterval * 0.2f);
+                    }
+
+                    // Wait for the beat subdivision to complete (sync to next beat)
+                    float remainingTime = beatClock.GetTimeUntilNextBeat() % subdivisionInterval;
+                    if (remainingTime > 0.01f)
+                    {
+                        yield return new WaitForSeconds(remainingTime);
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning($"[SequencePlayer] Tile {tileIndex} not found in tile list!");
+                }
+            }
+
+            CleanupPlayback(allTiles);
+            _isPlaying = false;
+            OnPlaybackComplete?.Invoke();
+        }
+
+        /// <summary>
+        /// Coroutine that plays back the sequence with fixed timing (original implementation).
+        /// </summary>
+        private IEnumerator PlaySequenceFixedTimeCoroutine(List<int> tileIndices, List<TileController> allTiles)
         {
             _isPlaying = true;
             _previousTile = null; // Reset for new playback
@@ -229,6 +345,17 @@ namespace NeonRecall.Game.Pattern
                 }
             }
 
+            Debug.Log("[SequencePlayer] Pattern playback complete (fixed-time).");
+            CleanupPlayback(allTiles);
+            _isPlaying = false;
+            OnPlaybackComplete?.Invoke();
+        }
+
+        /// <summary>
+        /// Common cleanup after playback completes.
+        /// </summary>
+        private void CleanupPlayback(List<TileController> allTiles)
+        {
             Debug.Log("[SequencePlayer] Pattern playback complete.");
             
             // Stop all pulse animations first
@@ -257,10 +384,6 @@ namespace NeonRecall.Game.Pattern
             
             // Reset previous tile reference
             _previousTile = null;
-            
-            _isPlaying = false;
-            
-            OnPlaybackComplete?.Invoke();
         }
 
         /// <summary>
@@ -281,11 +404,27 @@ namespace NeonRecall.Game.Pattern
         }
 
         /// <summary>
-        /// Sets the playback speed multiplier.
+        /// Sets the playback speed multiplier (for fixed-time mode).
         /// </summary>
         public void SetPlaybackSpeed(float speed)
         {
             _playbackSpeed = Mathf.Clamp(speed, 0.5f, 3f);
+        }
+        
+        /// <summary>
+        /// Sets the beat subdivision (for beat-locked mode).
+        /// </summary>
+        public void SetBeatSubdivision(int subdivision)
+        {
+            _beatSubdivision = Mathf.Clamp(subdivision, 1, 4);
+        }
+        
+        /// <summary>
+        /// Sets whether to use beat synchronization.
+        /// </summary>
+        public void SetUseBeatSync(bool useBeatSync)
+        {
+            _useBeatSync = useBeatSync;
         }
 
         /// <summary>
