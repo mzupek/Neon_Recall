@@ -278,10 +278,8 @@ namespace NeonRecall.Game.Input
             Debug.Log($"[InputManager] Playing pulse for tile {tile.TileIndex}");
 
             // Subtle press feedback: UI click + light haptic tick
-            if (Game.Audio.AudioManager.Instance != null)
-            {
-                Game.Audio.AudioManager.Instance.PlayTileTap();
-            }
+            // Play the tile's own note so taps match pattern playback
+            tile.PlayNote();
             NeonRecall.Utilities.Haptics.LightTap();
 
             // Trigger the same neon highlight used in pattern playback
