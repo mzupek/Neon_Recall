@@ -1766,6 +1766,7 @@ MonoBehaviour:
   _powerUpManager: {fileID: 957572011}
   _featureFlags: {fileID: 11400000, guid: 5b568a8da8f6e4ee09d4f8d67c5cd8c2, type: 2}
   _sequenceSet: {fileID: 0}
+  _shapeLibrary: {fileID: 11400000, guid: f9a247216ce204642994c43f0d5771dd, type: 2}
   _initialPatternLength: 3
   _patternLengthIncrement: 1
   _inputDelayAfterPlayback: 0.5
@@ -9094,12 +9095,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Audio.PatternAudioController
   _pulseClip: {fileID: 8300000, guid: a8fee387b27994f1eacd6a35097f2dcb, type: 3}
-  _basePitch: 0.701
-  _startingOctaveOffset: 0
-  _maxOctaves: 2
-  _usePitchVariance: 1
-  _pitchVariancePercent: 0.226
-  _pulseVolume: 0.7
+  _pitchMapper: {fileID: 11400000, guid: 43ea38f6334cf4a81b61f1a1bc6f6dd6, type: 2}
   _audioSourcePoolSize: 4
 --- !u!4 &1522382059
 Transform:
