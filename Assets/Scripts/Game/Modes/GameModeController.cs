@@ -553,7 +553,7 @@ namespace NeonRecall.Game.Modes
                 // Start countdown, then fly in tiles and start round
                 countdownController.StartCountdown(() =>
                 {
-                    StartCoroutine(InitialBoardFlyInThenRound());
+                    RunInitialFlyInThenRound();
                 });
                 Debug.Log("[GameModeController] Countdown started. Tiles will fly in after countdown.");
             }
@@ -561,7 +561,29 @@ namespace NeonRecall.Game.Modes
             {
                 // No countdown controller found - fly in and start round immediately
                 Debug.LogWarning("[GameModeController] CountdownController not found. Flying in tiles and starting round immediately.");
+                RunInitialFlyInThenRound();
+            }
+        }
+
+        /// <summary>
+        /// Starts the initial fly-in on an active host. GameModeController's own
+        /// GameObject can be inactive during gameplay, so run it on the transition
+        /// controller instead, or start the round directly if none is available.
+        /// </summary>
+        private void RunInitialFlyInThenRound()
+        {
+            var transitionController = FindObjectOfType<BoardTransitionController>();
+            if (transitionController != null && transitionController.isActiveAndEnabled)
+            {
+                transitionController.StartCoroutine(InitialBoardFlyInThenRound());
+            }
+            else if (isActiveAndEnabled)
+            {
                 StartCoroutine(InitialBoardFlyInThenRound());
+            }
+            else if (_patternManager != null)
+            {
+                _patternManager.StartNewRound();
             }
         }
 
