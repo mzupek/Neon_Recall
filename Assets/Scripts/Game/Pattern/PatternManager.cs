@@ -591,6 +591,8 @@ namespace NeonRecall.Game.Pattern
                     return;
                 }
 
+                bool runOpeningRound = _isFirstRound && _pattern.Count == 0;
+
                 // Honor initialPatternLength on first round
                 if (_isFirstRound && _pattern.Count == 0)
                 {
@@ -619,6 +621,15 @@ namespace NeonRecall.Game.Pattern
                 {
                     Debug.LogWarning("[PatternManager] Pattern contains missing tiles after generation - regenerating with connected walk");
                     GenerateConnectedRandomWalk();
+                }
+
+                // HARD FLOOR (Matt's rule): never a 1-tile pattern. Opening round of a run = 2,
+                // every other round >= 3 (or the level's min length if higher).
+                int floorLength = runOpeningRound ? 2 : Mathf.Max(3, _minSequenceLength);
+                int guard = 0;
+                while (_pattern.Count < floorLength && guard++ < 32)
+                {
+                    AddConnectedRandomTile();
                 }
 
                 string newPatternStr = string.Join(",", _pattern);
