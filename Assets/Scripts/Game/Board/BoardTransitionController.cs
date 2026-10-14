@@ -252,7 +252,7 @@ namespace NeonRecall.Game.Board
 
                 // Un-squash and slide in
                 Vector3 scale = targetScale;
-                Vector3 offset = Vector3.lerp(startOffset, Vector3.zero, t);
+                Vector3 offset = Vector3.Lerp(startOffset, Vector3.zero, t);
                 
                 switch (direction)
                 {
