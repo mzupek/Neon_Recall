@@ -22,6 +22,11 @@ namespace NeonRecall.Game.Board
 
         private static BoardTransitionController _instance;
         public static BoardTransitionController Instance => _instance;
+        
+        /// <summary>
+        /// Public access to config for other systems (e.g. EndlessArcadeMode checking useCompactBanner).
+        /// </summary>
+        public BoardTransitionConfig Config => _config;
 
         private void Awake()
         {
@@ -86,15 +91,64 @@ namespace NeonRecall.Game.Board
             {
                 // Double flip for world transitions
                 yield return FlipOut(direction, true);
+                
+                // Reset transform and spawn new board while hidden
+                ResetBoardTransform();
                 duringTransition?.Invoke();
+                
+                // Wait one frame for spawn coroutine to start
+                yield return null;
+                
+                // Wait for board spawn to complete before revealing
+                var boardSpawner = _boardTransform.GetComponent<NeonRecall.Game.Board.BoardSpawner>();
+                if (boardSpawner != null)
+                {
+                    while (boardSpawner.IsSpawning || !boardSpawner.HasSpawned)
+                    {
+                        yield return null;
+                    }
+                }
+                
                 yield return FlipIn(direction, true);
             }
             else
             {
                 // Single flip for level transitions
                 yield return FlipOut(direction, false);
+                
+                // Reset transform and spawn new board while hidden
+                ResetBoardTransform();
                 duringTransition?.Invoke();
+                
+                // Wait one frame for spawn coroutine to start
+                yield return null;
+                
+                // Wait for board spawn to complete before revealing
+                var boardSpawner = _boardTransform.GetComponent<NeonRecall.Game.Board.BoardSpawner>();
+                if (boardSpawner != null)
+                {
+                    while (boardSpawner.IsSpawning || !boardSpawner.HasSpawned)
+                    {
+                        yield return null;
+                    }
+                }
+                
                 yield return FlipIn(direction, false);
+            }
+        }
+
+        /// <summary>
+        /// Resets board transform to identity state before spawning new tiles.
+        /// </summary>
+        private void ResetBoardTransform()
+        {
+            if (_boardTransform == null) return;
+            
+            _boardTransform.localScale = Vector3.one;
+            _boardTransform.localPosition = Vector3.zero;
+            if (_boardCanvasGroup != null)
+            {
+                _boardCanvasGroup.alpha = 1f;
             }
         }
 

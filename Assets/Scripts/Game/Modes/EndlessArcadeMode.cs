@@ -439,53 +439,65 @@ namespace NeonRecall.Game.Modes
                 AudioManager.Instance.PlayFX(sting);
             }
 
-            // Level intro card: world icon + "LEVEL X" + world name, tap to skip.
-            // The campaign finale reuses the card as an oversized WIN moment.
-            // Falls back to the old text banner if the intro controller can't be hosted.
-            var levelIntro = UI.LevelIntroController.GetOrCreate();
+            // Check if we should use compact banner
+            bool useCompactBanner = _transitionController != null && 
+                                   _transitionController.Config != null && 
+                                   _transitionController.Config.useCompactBanner;
+
             bool introDone = false;
-            WorldData introWorld = _themeManager != null && _themeManager.CurrentTheme != null
-                ? _themeManager.CurrentTheme
-                : nextWorld;
-            if (levelIntro != null)
+            
+            if (useCompactBanner)
             {
-                if (campaignJustCompleted)
-                {
-                    levelIntro.ShowIntro(
-                        "CAMPAIGN COMPLETE!",
-                        "ENDLESS MODE - THE HIGH SCORE CHASE NEVER STOPS",
-                        new Color(1f, 0.85f, 0.2f),
-                        introWorld,
-                        () => introDone = true);
-                }
-                else if (settings.modifier != LevelModifierType.None)
-                {
-                    // Twist level: the card announces the rule change instead of the world
-                    levelIntro.ShowIntro(
-                        $"LEVEL {level}",
-                        $"{LevelModifierInfo.DisplayName(settings.modifier)} - {LevelModifierInfo.Tagline(settings.modifier)}",
-                        LevelModifierInfo.AccentColor(settings.modifier),
-                        introWorld,
-                        () => introDone = true);
-                }
-                else
-                {
-                    levelIntro.ShowIntro(level, introWorld, () => introDone = true);
-                }
+                // Compact banner doesn't block - show after transition
+                introDone = true;
             }
             else
             {
-                introDone = true;
-                if (_phaseBanner != null)
+                // Legacy full-screen intro card: world icon + "LEVEL X" + world name, tap to skip.
+                var levelIntro = UI.LevelIntroController.GetOrCreate();
+                WorldData introWorld = _themeManager != null && _themeManager.CurrentTheme != null
+                    ? _themeManager.CurrentTheme
+                    : nextWorld;
+                    
+                if (levelIntro != null)
                 {
-                    string bannerText = campaignJustCompleted
-                        ? "CAMPAIGN COMPLETE!"
-                        : (worldChanged ? $"LEVEL {level}\n{nextWorld.WorldName.ToUpperInvariant()}" : $"LEVEL {level}");
-                    if (!campaignJustCompleted && settings.modifier != LevelModifierType.None)
+                    if (campaignJustCompleted)
                     {
-                        bannerText += $"\n{LevelModifierInfo.DisplayName(settings.modifier)}!";
+                        levelIntro.ShowIntro(
+                            "CAMPAIGN COMPLETE!",
+                            "ENDLESS MODE - THE HIGH SCORE CHASE NEVER STOPS",
+                            new Color(1f, 0.85f, 0.2f),
+                            introWorld,
+                            () => introDone = true);
                     }
-                    _phaseBanner.ShowAnnouncement(bannerText, _levelUpBannerColor, _bannerHoldDuration);
+                    else if (settings.modifier != LevelModifierType.None)
+                    {
+                        levelIntro.ShowIntro(
+                            $"LEVEL {level}",
+                            $"{LevelModifierInfo.DisplayName(settings.modifier)} - {LevelModifierInfo.Tagline(settings.modifier)}",
+                            LevelModifierInfo.AccentColor(settings.modifier),
+                            introWorld,
+                            () => introDone = true);
+                    }
+                    else
+                    {
+                        levelIntro.ShowIntro(level, introWorld, () => introDone = true);
+                    }
+                }
+                else
+                {
+                    introDone = true;
+                    if (_phaseBanner != null)
+                    {
+                        string bannerText = campaignJustCompleted
+                            ? "CAMPAIGN COMPLETE!"
+                            : (worldChanged ? $"LEVEL {level}\n{nextWorld.WorldName.ToUpperInvariant()}" : $"LEVEL {level}");
+                        if (!campaignJustCompleted && settings.modifier != LevelModifierType.None)
+                        {
+                            bannerText += $"\n{LevelModifierInfo.DisplayName(settings.modifier)}!";
+                        }
+                        _phaseBanner.ShowAnnouncement(bannerText, _levelUpBannerColor, _bannerHoldDuration);
+                    }
                 }
             }
 
@@ -493,7 +505,7 @@ namespace NeonRecall.Game.Modes
             bool boardChanged = settings.board != null && settings.board != _currentBoard;
             if (boardChanged && _boardSpawner != null && _patternManager != null)
             {
-                // Use cube-flip transition
+                // Use cube-flip transition (waits for spawn to complete internally)
                 bool isWorldChange = worldChanged;
                 yield return _transitionController.PerformLevelTransition(() =>
                 {
@@ -504,14 +516,44 @@ namespace NeonRecall.Game.Modes
                     _transitionController.SetBoardTransform(_boardSpawner.transform);
                 }, isWorldChange);
 
-                // Wait for the (async) spawn to finish before any pattern can play
-                while (_boardSpawner.IsSpawning || !_boardSpawner.HasSpawned)
-                {
-                    yield return null;
-                }
-
                 _currentBoard = settings.board;
                 Debug.Log($"[EndlessArcadeMode] Board swapped to layout: {settings.board.name}");
+                
+                // Show compact banner AFTER transition lands
+                if (useCompactBanner)
+                {
+                    var compactBanner = UI.CompactLevelBanner.GetOrCreate();
+                    if (compactBanner != null)
+                    {
+                        string title;
+                        string subtitle = "";
+                        Color color = Color.white;
+                        
+                        if (campaignJustCompleted)
+                        {
+                            title = "CAMPAIGN COMPLETE!";
+                            subtitle = "ENDLESS MODE UNLOCKED";
+                            color = new Color(1f, 0.85f, 0.2f);
+                        }
+                        else if (settings.modifier != LevelModifierType.None)
+                        {
+                            title = $"LEVEL {level}";
+                            subtitle = $"{LevelModifierInfo.DisplayName(settings.modifier)}";
+                            color = LevelModifierInfo.AccentColor(settings.modifier);
+                        }
+                        else
+                        {
+                            title = $"LEVEL {level}";
+                            if (worldChanged && nextWorld != null)
+                            {
+                                subtitle = nextWorld.WorldName.ToUpperInvariant();
+                            }
+                            color = worldChanged ? new Color(1f, 0.4f, 0.9f) : Color.white;
+                        }
+                        
+                        compactBanner.ShowBanner(title, subtitle, color);
+                    }
+                }
             }
             
             // Show world title for world transitions
@@ -527,7 +569,7 @@ namespace NeonRecall.Game.Modes
             // Gameplay resumes only after the intro card fades out (or is skipped).
             // The board swap above already happened behind the card. The timeout is a
             // safety net: a lost callback must never leave the run frozen on hold.
-            if (levelIntro != null)
+            if (!useCompactBanner)
             {
                 float safetyTimeout = 10f;
                 while (!introDone && safetyTimeout > 0f)
@@ -536,7 +578,7 @@ namespace NeonRecall.Game.Modes
                     yield return null;
                 }
             }
-            else
+            else if (!introDone)
             {
                 // Fallback text banner: keep it readable before gameplay resumes
                 float remainingHold = _bannerHoldDuration - _delayBeforeBanner;

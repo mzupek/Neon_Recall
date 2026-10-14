@@ -44,6 +44,21 @@ namespace NeonRecall.Game.Config
         [Range(0.5f, 2f)]
         public float worldTitleDuration = 1.2f;
 
+        [Header("Level Banner")]
+        [Tooltip("Use compact slide-in banner instead of full-screen intro card")]
+        public bool useCompactBanner = true;
+        
+        [Tooltip("Banner slide-in duration")]
+        [Range(0.2f, 0.8f)]
+        public float bannerSlideDuration = 0.4f;
+        
+        [Tooltip("Banner hold duration")]
+        [Range(0.5f, 3f)]
+        public float bannerHoldDuration = 1.2f;
+        
+        [Tooltip("Banner position: Top (true) or Bottom (false)")]
+        public bool bannerAtTop = true;
+
         [Header("Tile Depth")]
         [Tooltip("Enable tile depth effect (raised keys with shadows)")]
         public bool enableTileDepth = true;
