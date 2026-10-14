@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15b281795beb0474097aa6f73880318d, type: 3}
+  m_Name: Seq_Cross_Gentle
+  m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Config.PatternSequenceSet
+  boardDefinition: {fileID: 11400000, guid: 3f7579d255ba94d0ca6178c308920488, type: 2}
+  selectionMode: 1
+  loopWhenExhausted: 1
+  sequences:
+  - sequenceId: cross_g01
+    tileIndices: 0400000001000000
+  - sequenceId: cross_g02
+    tileIndices: 0400000003000000
+  - sequenceId: cross_g03
+    tileIndices: 0400000005000000
+  - sequenceId: cross_g04
+    tileIndices: 0400000007000000
+  - sequenceId: cross_g05
+    tileIndices: 010000000400000007000000
+  - sequenceId: cross_g06
+    tileIndices: 030000000400000005000000
+  - sequenceId: cross_g07
+    tileIndices: 070000000400000001000000
+  - sequenceId: cross_g08
+    tileIndices: 050000000400000003000000
+  - sequenceId: cross_g09
+    tileIndices: 01000000040000000300000007000000
+  - sequenceId: cross_g10
+    tileIndices: 07000000040000000500000001000000
+  - sequenceId: cross_g11
+    tileIndices: 03000000040000000100000005000000
+  - sequenceId: cross_g12
+    tileIndices: 05000000040000000700000003000000
