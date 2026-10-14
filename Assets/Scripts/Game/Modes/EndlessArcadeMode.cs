@@ -61,6 +61,8 @@ namespace NeonRecall.Game.Modes
 
         private int _startLevel = 1;
         private int _currentLevel = 1;
+        
+        public int CurrentLevel => _currentLevel;
         private bool _campaignCelebrated;
 
         public DifficultyProfile SelectedProfile => _selectedProfile;
@@ -443,14 +445,10 @@ namespace NeonRecall.Game.Modes
                                    _transitionController.Config != null && 
                                    _transitionController.Config.useCompactBanner;
 
-            bool introDone = false;
+            // SEQUENCE: Show dialog → Wait for fade → Transition tiles → Show banner after
             
-            if (useCompactBanner)
-            {
-                // Compact banner doesn't block - show after transition
-                introDone = true;
-            }
-            else
+            // 1. Show and wait for level dialog (if full-screen intro card)
+            if (!useCompactBanner)
             {
                 // Legacy full-screen intro card: world icon + "LEVEL X" + world name, tap to skip.
                 var levelIntro = UI.LevelIntroController.GetOrCreate();
@@ -460,6 +458,8 @@ namespace NeonRecall.Game.Modes
                     
                 if (levelIntro != null)
                 {
+                    bool introDone = false;
+                    
                     if (campaignJustCompleted)
                     {
                         levelIntro.ShowIntro(
@@ -482,25 +482,18 @@ namespace NeonRecall.Game.Modes
                     {
                         levelIntro.ShowIntro(level, introWorld, () => introDone = true);
                     }
-                }
-                else
-                {
-                    introDone = true;
-                    if (_phaseBanner != null)
+                    
+                    // Wait for intro card to fade out before transitioning tiles
+                    float timeout = 10f;
+                    while (!introDone && timeout > 0f)
                     {
-                        string bannerText = campaignJustCompleted
-                            ? "CAMPAIGN COMPLETE!"
-                            : (worldChanged ? $"LEVEL {level}\n{nextWorld.WorldName.ToUpperInvariant()}" : $"LEVEL {level}");
-                        if (!campaignJustCompleted && settings.modifier != LevelModifierType.None)
-                        {
-                            bannerText += $"\n{LevelModifierInfo.DisplayName(settings.modifier)}!";
-                        }
-                        _phaseBanner.ShowAnnouncement(bannerText, _levelUpBannerColor, _bannerHoldDuration);
+                        timeout -= Time.deltaTime;
+                        yield return null;
                     }
                 }
             }
 
-            // ALWAYS show transition - even if board doesn't change (quick reshuffle)
+            // 2. Transition tiles: scatter out → spawn new board → show world title → fly in
             bool boardChanged = settings.board != null && settings.board != _currentBoard;
             bool isWorldChange = worldChanged;
             
@@ -532,7 +525,8 @@ namespace NeonRecall.Game.Modes
                     
                     Debug.Log($"[EndlessArcadeMode] Board reshuffled (same layout)");
                 }
-                // Show compact banner AFTER transition lands
+                
+                // 3. Show compact banner AFTER tiles land (if enabled)
                 if (useCompactBanner)
                 {
                     var compactBanner = UI.CompactLevelBanner.GetOrCreate();
@@ -570,37 +564,12 @@ namespace NeonRecall.Game.Modes
             }
             
             // Show world title for world transitions
-            if (worldChanged && nextWorld != null && _transitionController != null)
-            {
-                Color worldColor = new Color(1f, 0.4f, 0.9f); // Default, could use theme color
-                yield return _transitionController.ShowWorldTitle($"WORLD {level / 6 + 1}", worldColor);
-            }
+            // (Removed - now handled in BoardTransitionController.PerformLevelTransition before tiles fly in)
 
             // New sequence pack + length range + speed + meter target for this level
             ApplyNonBoardSettings(settings, level);
 
-            // Gameplay resumes only after the intro card fades out (or is skipped).
-            // The board swap above already happened behind the card. The timeout is a
-            // safety net: a lost callback must never leave the run frozen on hold.
-            if (!useCompactBanner)
-            {
-                float safetyTimeout = 10f;
-                while (!introDone && safetyTimeout > 0f)
-                {
-                    safetyTimeout -= Time.deltaTime;
-                    yield return null;
-                }
-            }
-            else if (!introDone)
-            {
-                // Fallback text banner: keep it readable before gameplay resumes
-                float remainingHold = _bannerHoldDuration - _delayBeforeBanner;
-                if (remainingHold > 0f)
-                {
-                    yield return new WaitForSeconds(remainingHold);
-                }
-            }
-
+            // Transition complete, gameplay can resume
             Debug.Log($"[EndlessArcadeMode] Level {level} ready: board={(settings.board != null ? settings.board.name : "unchanged")}, " +
                       $"world={(worldChanged ? nextWorld.WorldName : "unchanged")}{(campaignJustCompleted ? ", CAMPAIGN COMPLETE" : "")}");
 

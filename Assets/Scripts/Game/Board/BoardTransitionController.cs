@@ -63,8 +63,111 @@ namespace NeonRecall.Game.Board
         }
 
         /// <summary>
+        /// Runs initial fly-in with dialog sequence on BoardTransitionController (active host).
+        /// Called from GameModeController after countdown.
+        /// Sequence: Show dialog → Dialog fades → Fly tiles in → Start round callback
+        /// </summary>
+        public IEnumerator RunInitialFlyInThenRound(System.Action onComplete, bool isWorldStart, int level, WorldData world, bool campaignComplete, LevelModifierType modifier)
+        {
+            // 1. Show and wait for level dialog (intro card or compact banner)
+            bool useCompactBanner = _config != null && _config.useCompactBanner;
+            
+            if (!useCompactBanner)
+            {
+                // Full-screen intro card
+                var levelIntro = UI.LevelIntroController.GetOrCreate();
+                if (levelIntro != null && world != null)
+                {
+                    bool introDone = false;
+                    
+                    if (campaignComplete)
+                    {
+                        levelIntro.ShowIntro(
+                            "CAMPAIGN COMPLETE!",
+                            "ENDLESS MODE - THE HIGH SCORE CHASE NEVER STOPS",
+                            new Color(1f, 0.85f, 0.2f),
+                            world,
+                            () => introDone = true);
+                    }
+                    else if (modifier != LevelModifierType.None)
+                    {
+                        levelIntro.ShowIntro(
+                            $"LEVEL {level}",
+                            $"{LevelModifierInfo.DisplayName(modifier)} - {LevelModifierInfo.Tagline(modifier)}",
+                            LevelModifierInfo.AccentColor(modifier),
+                            world,
+                            () => introDone = true);
+                    }
+                    else
+                    {
+                        levelIntro.ShowIntro(level, world, () => introDone = true);
+                    }
+                    
+                    // Wait for intro to complete
+                    float timeout = 10f;
+                    while (!introDone && timeout > 0f)
+                    {
+                        timeout -= Time.deltaTime;
+                        yield return null;
+                    }
+                }
+            }
+            // If using compact banner, skip it at run start (will show after tiles fly in)
+            
+            // 2. Show world title if world start (BEFORE tiles fly in, never overlap)
+            if (isWorldStart && world != null)
+            {
+                Color worldColor = new Color(1f, 0.4f, 0.9f);
+                yield return ShowWorldTitle($"WORLD {level / 6 + 1}", worldColor);
+            }
+            
+            // 3. Fly tiles in
+            yield return PerformInitialFlyIn(isWorldStart);
+            
+            // 4. Show compact banner AFTER tiles land (if enabled)
+            if (useCompactBanner)
+            {
+                var compactBanner = UI.CompactLevelBanner.GetOrCreate();
+                if (compactBanner != null)
+                {
+                    string title;
+                    string subtitle = "";
+                    Color color = Color.white;
+                    
+                    if (campaignComplete)
+                    {
+                        title = "CAMPAIGN COMPLETE!";
+                        subtitle = "ENDLESS MODE UNLOCKED";
+                        color = new Color(1f, 0.85f, 0.2f);
+                    }
+                    else if (modifier != LevelModifierType.None)
+                    {
+                        title = $"LEVEL {level}";
+                        subtitle = $"{LevelModifierInfo.DisplayName(modifier)}";
+                        color = LevelModifierInfo.AccentColor(modifier);
+                    }
+                    else
+                    {
+                        title = $"LEVEL {level}";
+                        if (isWorldStart && world != null)
+                        {
+                            subtitle = world.WorldName.ToUpperInvariant();
+                        }
+                        color = isWorldStart ? new Color(1f, 0.4f, 0.9f) : Color.white;
+                    }
+                    
+                    compactBanner.ShowBanner(title, subtitle, color);
+                }
+            }
+            
+            // 5. Complete - start round
+            onComplete?.Invoke();
+        }
+
+        /// <summary>
         /// Performs initial fly-in for the first board at run/world start.
-        /// Tiles fly in from scattered positions without any scatter-out phase.
+        /// Ensures tiles are hidden off-screen first, then flies them in.
+        /// Call this AFTER dialog fades out.
         /// </summary>
         public IEnumerator PerformInitialFlyIn(bool isWorldStart = false)
         {
@@ -85,7 +188,7 @@ namespace NeonRecall.Game.Board
                 yield return null;
             }
 
-            // Fly in tiles
+            // Get tiles and hide them off-screen first
             var tiles = new List<TileController>(boardSpawner.SpawnedTiles);
             float scatterDistance = _config.scatterDistance;
             if (isWorldStart && _config.enableWorldShuffleBoost)
@@ -93,6 +196,28 @@ namespace NeonRecall.Game.Board
                 scatterDistance *= _config.worldScatterMultiplier;
             }
 
+            // Hide tiles by placing them off-screen, transparent, and small
+            foreach (var tile in tiles)
+            {
+                if (tile != null)
+                {
+                    Vector2 randomDir = Random.insideUnitCircle.normalized;
+                    tile.transform.localPosition += (Vector3)(randomDir * scatterDistance);
+                    tile.transform.localScale *= 0.3f;
+                    
+                    var spriteRenderer = tile.GetComponent<SpriteRenderer>();
+                    if (spriteRenderer != null)
+                    {
+                        Color color = spriteRenderer.color;
+                        color.a = 0f;
+                        spriteRenderer.color = color;
+                    }
+                    
+                    tile.SetInputEnabled(false);
+                }
+            }
+
+            // Now fly them in
             yield return FlyInTiles(tiles, scatterDistance);
         }
 
@@ -100,6 +225,7 @@ namespace NeonRecall.Game.Board
         /// Performs a level transition with tile-shuffle animation.
         /// ALWAYS plays, even when board doesn't change (quick reshuffle).
         /// Blocks until complete, staggered on beat subdivisions when BeatClock available.
+        /// Call this AFTER dialog fades out.
         /// </summary>
         public IEnumerator PerformLevelTransition(System.Action duringTransition, bool isWorldChange = false, bool sameBoard = false)
         {
@@ -138,6 +264,19 @@ namespace NeonRecall.Game.Board
             while (boardSpawner.IsSpawning || !boardSpawner.HasSpawned)
             {
                 yield return null;
+            }
+
+            // Show world title BEFORE tiles fly in (for world changes)
+            if (isWorldChange)
+            {
+                // Calculate world number from context (EndlessArcadeMode will have set this)
+                var endlessMode = FindAnyObjectByType<EndlessArcadeMode>();
+                if (endlessMode != null)
+                {
+                    int worldNum = (endlessMode.CurrentLevel / 6) + 1;
+                    Color worldColor = new Color(1f, 0.4f, 0.9f);
+                    yield return ShowWorldTitle($"WORLD {worldNum}", worldColor);
+                }
             }
 
             // Fly in new tiles staggered

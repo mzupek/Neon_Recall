@@ -573,41 +573,54 @@ namespace NeonRecall.Game.Modes
         private void RunInitialFlyInThenRound()
         {
             var transitionController = FindObjectOfType<BoardTransitionController>();
-            if (transitionController != null && transitionController.isActiveAndEnabled)
-            {
-                transitionController.StartCoroutine(InitialBoardFlyInThenRound());
-            }
-            else if (isActiveAndEnabled)
-            {
-                StartCoroutine(InitialBoardFlyInThenRound());
-            }
-            else if (_patternManager != null)
-            {
-                _patternManager.StartNewRound();
-            }
-        }
-
-        /// <summary>
-        /// Plays initial tile fly-in, then starts the first round.
-        /// </summary>
-        private IEnumerator InitialBoardFlyInThenRound()
-        {
-            // Fly in the initial board
             var boardSpawner = FindObjectOfType<BoardSpawner>();
-            var transitionController = FindObjectOfType<BoardTransitionController>();
             
             if (transitionController != null && boardSpawner != null)
             {
                 transitionController.SetBoardTransform(boardSpawner.transform);
-                bool isWorldStart = _currentMode == GameMode.EndlessArcade; // World start for arcade
-                yield return transitionController.PerformInitialFlyIn(isWorldStart);
+                
+                // Gather parameters for initial sequence
+                bool isWorldStart = _currentMode == GameMode.EndlessArcade;
+                int level = 1;
+                WorldData world = null;
+                bool campaignComplete = false;
+                LevelModifierType modifier = LevelModifierType.None;
+                
+                if (_currentMode == GameMode.EndlessArcade)
+                {
+                    var endlessMode = _endlessArcadeMode;
+                    if (endlessMode != null)
+                    {
+                        level = endlessMode.CurrentLevel;
+                        var themeManager = FindObjectOfType<Theme.ThemeManager>();
+                        world = themeManager != null ? themeManager.CurrentTheme : null;
+                    }
+                }
+                
+                // Run full sequence on active host: Dialog → World title → Fly in → Start round
+                transitionController.StartCoroutine(
+                    transitionController.RunInitialFlyInThenRound(
+                        () =>
+                        {
+                            if (_patternManager != null)
+                            {
+                                _patternManager.StartNewRound();
+                                Debug.Log("[GameModeController] First round started after initial fly-in sequence.");
+                            }
+                        },
+                        isWorldStart,
+                        level,
+                        world,
+                        campaignComplete,
+                        modifier
+                    )
+                );
             }
-
-            // Start the first round
-            if (_patternManager != null)
+            else if (_patternManager != null)
             {
+                // Fallback: start immediately
+                Debug.LogWarning("[GameModeController] Missing BoardTransitionController or BoardSpawner");
                 _patternManager.StartNewRound();
-                Debug.Log("[GameModeController] First round started after initial fly-in.");
             }
         }
 
