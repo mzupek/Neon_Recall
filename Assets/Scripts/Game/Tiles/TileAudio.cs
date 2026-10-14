@@ -34,6 +34,8 @@ namespace NeonRecall.Game.Tiles
             // Auto-assign AudioSource if missing
             if (audioSource == null)
                 audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+                audioSource = gameObject.AddComponent<AudioSource>();
 
             if (audioSource != null)
             {

@@ -140,6 +140,8 @@ namespace NeonRecall.Game.Tiles
 
             // Ensure both the field and property are set correctly
             tileIndex = index;
+            if (tileAudio == null) tileAudio = GetComponent<TileAudio>();
+            if (tileAudio != null) tileAudio.AssignPitch(index);
             
             Debug.Log($"[TileController] TileIndex set to {TileIndex} for tile at {transform.position}");
 
