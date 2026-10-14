@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Config.DifficultyProfile
   gridSize: 3
   boardDefinition: {fileID: 11400000, guid: 139afba5d6654452ea34a0592a59a1a0, type: 2}
-  initialPatternLength: 3
+  initialPatternLength: 2
   sequenceSet: {fileID: 11400000, guid: c8f13b1776f424536beaaf77b87b4f56, type: 2}
   patternLengthIncrement: 1
   playbackSpeedBase: 1

@@ -14,6 +14,7 @@ namespace NeonRecall.Game.Board
         /// <summary>
         /// Generates a runtime BoardDefinition for the given level in a world.
         /// Rotates through layout families, removes tiles based on depth, ensures connectivity.
+        /// HARD FLOOR: Never generates fewer than 3 tiles regardless of settings.
         /// </summary>
         public static BoardDefinition GenerateLayout(
             WorldLayoutSettings settings,
@@ -37,12 +38,14 @@ namespace NeonRecall.Game.Board
             // Get base shape for this family
             HashSet<Vector2Int> baseTiles = GetFamilyBaseShape(family, gridSize);
             
-            // Calculate how many tiles to remove based on level depth in world
+            // HARD FLOOR: Never go below 3 tiles
+            const int ABSOLUTE_MIN_TILES = 3;
             int baseTileCount = baseTiles.Count;
-            int minTiles = Mathf.Max(settings.minTilesPerLayout, 3);
+            int minTiles = Mathf.Max(settings.minTilesPerLayout, ABSOLUTE_MIN_TILES);
             
             // Never remove so many tiles that we go below minTiles or make the shape meaningless
             minTiles = Mathf.Min(minTiles, baseTileCount - 1);
+            minTiles = Mathf.Max(minTiles, ABSOLUTE_MIN_TILES); // Enforce hard floor again after clamping
             
             int maxRemovable = baseTileCount - minTiles;
             
@@ -70,8 +73,12 @@ namespace NeonRecall.Game.Board
             {
                 attempts++;
                 
+                // Stop if we'd go below hard floor
+                if (layoutTiles.Count <= ABSOLUTE_MIN_TILES)
+                    break;
+                
                 // Try to remove a random tile
-                var candidateTiles = layoutTiles.Where(t => CanRemoveTile(t, layoutTiles, minTiles)).ToList();
+                var candidateTiles = layoutTiles.Where(t => CanRemoveTile(t, layoutTiles, ABSOLUTE_MIN_TILES)).ToList();
                 if (candidateTiles.Count == 0)
                     break;
 
@@ -92,12 +99,19 @@ namespace NeonRecall.Game.Board
             // Ensure we differ from previous level
             if (previousTiles != null && layoutTiles.SetEquals(previousTiles))
             {
-                // Force a difference by removing one more tile or adding one back
-                var removable = layoutTiles.Where(t => CanRemoveTile(t, layoutTiles, minTiles)).ToList();
-                if (removable.Count > 0 && layoutTiles.Count > minTiles)
+                // Force a difference by removing one more tile (respecting hard floor)
+                var removable = layoutTiles.Where(t => CanRemoveTile(t, layoutTiles, ABSOLUTE_MIN_TILES)).ToList();
+                if (removable.Count > 0 && layoutTiles.Count > ABSOLUTE_MIN_TILES)
                 {
                     layoutTiles.Remove(removable[Random.Range(0, removable.Count)]);
                 }
+            }
+
+            // Final safety check: never return fewer than 3 tiles
+            if (layoutTiles.Count < ABSOLUTE_MIN_TILES)
+            {
+                Debug.LogWarning($"[LayoutVariantGenerator] Generated layout had {layoutTiles.Count} tiles, restoring to base shape with {baseTiles.Count} tiles");
+                layoutTiles = new HashSet<Vector2Int>(baseTiles);
             }
 
             // Create runtime BoardDefinition
@@ -382,7 +396,7 @@ namespace NeonRecall.Game.Board
         [Range(0, 5)]
         public int gridSizeOverride = 0;
 
-        [Tooltip("Minimum tiles that must remain after removal")]
+        [Tooltip("Minimum tiles that must remain after removal (hard floor is 3, never go below)")]
         [Range(3, 20)]
         public int minTilesPerLayout = 5;
 
