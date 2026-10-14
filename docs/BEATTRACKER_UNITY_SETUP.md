@@ -1,314 +1,265 @@
-# BeatTracker Unity Setup Guide
+# Beat Sync System - Unity Setup Guide
 
-> Deprecated (Phase 1 pivot): Beat sync systems were removed in the deterministic arcade refactor.  
-> This document is kept for historical reference only and should not be used for current setup.
+## Overview
 
-This guide covers all Unity Editor setup steps needed to integrate the DSP-locked BeatTracker system.
+Neon Recall now features a fully restored beat-synchronized gameplay system. This guide explains how the beat sync works, how to configure it, and how to tune it for your music tracks.
 
----
+## System Architecture
 
-## Prerequisites
+### Core Components
 
-- All scripts have been created (BeatTracker.cs, updated AudioManager.cs, etc.)
-- Gameplay scene is open
-- MusicTrackConfig assets exist and are configured
+1. **BeatClock** (`Assets/Scripts/Game/Rhythm/BeatClock.cs`)
+   - DSP-locked beat tracking using `AudioSettings.dspTime`
+   - Provides sample-accurate beat timing
+   - Fires events on beats and downbeats
+   - Calculates distance to nearest beat for timing grading
 
----
+2. **AudioManager** (`Assets/Scripts/Game/Audio/AudioManager.cs`)
+   - Integrates BeatClock with music playback
+   - Uses `AudioSource.PlayScheduled()` for synchronized starts
+   - Auto-creates BeatClock if not assigned
 
-## Step 1: Verify AudioManager Setup
+3. **SequencePlayer** (`Assets/Scripts/Game/Pattern/SequencePlayer.cs`)
+   - Beat-locked playback mode
+   - Beat subdivision support (whole beats, half beats, quarter beats)
+   - Falls back to fixed timing if beat sync unavailable
 
-### 1.1: Locate AudioManager GameObject
+4. **InputManager** (`Assets/Scripts/Game/Input/InputManager.cs`)
+   - Calculates timing grade for each tap (Perfect/Great/Off)
+   - Tracks perfect streak for locked-in combo
+   - Applies calibration offset
 
-1. In Unity Hierarchy, find the `AudioManager` GameObject (usually in root or under a "Managers" parent)
-2. If it doesn't exist, create it:
-   - Right-click in Hierarchy → **Create Empty**
-   - Name: `AudioManager`
-   - Add Component → **Audio Manager** script
+5. **ScoringSystem** (`Assets/Scripts/Scoring/ScoringSystem.cs`)
+   - Applies timing multipliers to score
+   - Perfect streak bonus (locked-in)
+   - Records timing distribution
 
-### 1.2: Verify AudioManager Configuration
+## Configuration
 
-1. Select `AudioManager` GameObject
-2. In Inspector, verify:
-   - **Default Gameplay Music**: Assigned to a `MusicTrackConfig` asset
-   - **Menu Music Config**: Assigned to a `MusicTrackConfig` asset (optional)
-   - **Background Volume**: Set to desired level (0.5 default)
-   - **Music Source**: Auto-created (should show "MusicSource" child GameObject)
+### Music Track Config
 
-**Note:** No changes needed here - AudioManager will automatically use `PlayScheduled()` after code update.
+Each music track needs BPM and first-beat offset configured:
 
----
+**File:** `Assets/ScriptableObjects/MusicConfigs/MusicTrackConfig_*.asset`
 
-## Step 2: Create BeatTracker GameObject
+Key fields:
+- **bpm**: Tempo in beats per minute (60-240)
+- **firstBeatOffset**: Time in seconds to first beat (negative = beat comes before music start)
 
-### 2.1: Create BeatTracker GameObject
+**How to find BPM:**
+1. Use a tempo detection tool (e.g., Sonic Visualizer, Audacity with Beat Finder)
+2. Tap along with the music in a BPM counter
+3. Check the music production notes if available
 
-1. In Unity Hierarchy, right-click → **Create Empty**
-2. Name: `BeatTracker`
-3. Add Component → **Beat Tracker** script
+**How to find first-beat offset:**
+1. In Unity, play the music and watch the beat clock log
+2. Adjust offset in inspector until visual feedback aligns with music
+3. Negative offset means the beat grid starts before the audio (common for tracks with intro)
 
-### 2.2: Verify BeatTracker Setup
+**Example:**
+```yaml
+musicClip: {fileID: 8300000, guid: b78096eee315545f9b49ea9948930b7e, type: 3}
+trackName: Neon Arcade
+bpm: 120
+firstBeatOffset: 0
+```
 
-The BeatTracker is designed to work automatically - no configuration needed:
+### Beat Timing Config
 
-1. Select `BeatTracker` GameObject
-2. In Inspector, verify the **Beat Tracker** component is attached
-3. No fields need to be configured - BeatTracker initializes automatically when music starts
+Global timing windows and scoring:
 
-**Note:** BeatTracker has no Inspector fields. It will automatically initialize when `AudioManager.PlayBackgroundMusic()` is called and music is scheduled via `PlayScheduled()`.
+**File:** `Assets/ScriptableObjects/Config/BeatTimingConfig_Default.asset`
 
----
+Key fields:
+- **perfectWindow**: Perfect window in seconds (default ±0.06s / ±60ms)
+- **greatWindow**: Great window in seconds (default ±0.12s / ±120ms)
+- **perfectMultiplier**: Score multiplier for Perfect (default 1.5x)
+- **greatMultiplier**: Score multiplier for Great (default 1.2x)
+- **offMultiplier**: Score multiplier for Off (default 1.0x, no bonus)
+- **perfectStreakThreshold**: Perfects needed for locked-in (default 5)
+- **lockedInMultiplier**: Bonus when locked-in (default 2.0x)
+- **easyRelaxation**: Easy mode window multiplier (default 1.5x)
+- **hardStrictness**: Hard mode window multiplier (default 0.75x)
+- **globalLatencyOffset**: Audio calibration offset in seconds
 
-## Step 3: Update BeatSynchronizer (If Exists in Scene)
+### Difficulty Profiles
 
-### 3.1: Locate BeatSynchronizer
+Per-difficulty timing adjustments:
 
-1. Find `BeatSynchronizer` GameObject in Hierarchy (may be on same GameObject as AudioManager or separate)
-2. If it doesn't exist, create it:
-   - Right-click → **Create Empty**
-   - Name: `BeatSynchronizer`
-   - Add Component → **Beat Synchronizer** script
+The system uses `DifficultyProfile.scoreMultiplier` as a proxy for difficulty:
+- **Easy** (scoreMultiplier ≤ 0.9): Windows multiplied by `easyRelaxation` (1.5x = 50% more lenient)
+- **Normal** (scoreMultiplier ~1.0): Windows unchanged
+- **Hard** (scoreMultiplier ≥ 1.5): Windows multiplied by `hardStrictness` (0.75x = 25% stricter)
 
-### 3.2: Wire BeatTracker Reference
+## Scene Setup
 
-1. Select `BeatSynchronizer` GameObject
-2. In Inspector, find **Beat Tracker** field
-3. Drag `BeatTracker` GameObject from Hierarchy into this field
+### Required Components
 
-**Alternative:** Leave as None - BeatSynchronizer will auto-find BeatTracker if not assigned.
+**Gameplay.unity** hierarchy:
 
-### 3.3: Verify BeatSynchronizer Settings
+```
+GameManager
+├── AudioManager (should auto-create BeatClock child)
+├── PatternManager
+│   └── SequencePlayer (enable "Use Beat Sync", set "Beat Subdivision")
+└── InputManager (assign BeatTimingConfig, will be set by GameModeController)
 
-1. In Inspector, verify:
-   - **BPM**: Will be set automatically when music starts (no manual input needed)
-   - **Use Metronome**: Checked (default)
-   - **Music Source**: Will be set automatically by AudioManager
+HUD
+├── TimingFeedbackUI (optional, for Perfect/Great pop-ups)
+└── BeatPulseVisualizer (optional, for visual beat pulse)
+```
 
----
+### AudioManager Inspector
 
-## Step 4: Update SequencePlayer References
+- **Beat Synchronization > Beat Clock**: Auto-created if null
+- **Background Music > Default Gameplay Music**: Assign MusicTrackConfig
 
-### 4.1: Locate SequencePlayer
+### SequencePlayer Inspector
 
-1. Find `SequencePlayer` GameObject in Hierarchy (usually on same GameObject as PatternManager)
-2. If not found, search for GameObject with **Sequence Player** component
+- **Playback Mode > Use Beat Sync**: Enable for beat-locked playback
+- **Playback Mode > Beat Subdivision**: 
+  - 1 = whole beats (Easy)
+  - 2 = half beats (Normal)
+  - 4 = quarter beats (Hard)
+- **Fixed Timing**: Fallback parameters when beat sync disabled
 
-### 4.2: Verify SequencePlayer Configuration
+### InputManager Inspector
 
-1. Select `SequencePlayer` GameObject
-2. In Inspector, verify:
-   - **Beat Synchronizer**: Assigned to `BeatSynchronizer` GameObject
-   - **Visuals Controller**: Assigned to BoardVisualsController
-   - **Pattern Audio Controller**: Assigned (if using pattern audio)
-   - **Beat Sync Mode**: Set to desired mode (Beats1And3, EveryBeat, etc.)
+- **Timing > Timing Config**: Assign BeatTimingConfig_Default
+- **Timing > Current Difficulty**: Set by GameModeController at runtime
 
-**Note:** No new fields needed - SequencePlayer will automatically use BeatTracker via BeatSynchronizer.
+### GameModeController
 
----
+Ensure it sets InputManager's difficulty and timing config during run start.
 
-## Step 5: Setup BeatTrackerDebug (Optional - For Verification)
+## Testing & Tuning
 
-### 5.1: Create Debug Display GameObject
+### Step 1: Verify Beat Alignment
 
-1. In Unity Hierarchy, find **Canvas HUD** (or main UI Canvas)
-2. Right-click on Canvas → **UI** → **Text - TextMeshPro** (or **Text** if TMP not available)
-3. Name: `BeatTrackerDebugText`
+1. Play in editor with beat sync enabled
+2. Watch console logs: `[BeatClock] Beat X at DSP time...`
+3. Listen for visual pulses and metronome (if enabled)
+4. If beats drift or feel off, adjust `firstBeatOffset` in MusicTrackConfig
 
-### 5.2: Configure Debug Text
+### Step 2: Tune Timing Windows
 
-1. Select `BeatTrackerDebugText`
-2. In Inspector:
-   - **Anchor**: Top-Left or Top-Right
-   - **Position**: (50, -50, 0) or similar corner position
-   - **Font Size**: 14-16
-   - **Color**: White or bright color for visibility
-   - **Alignment**: Left (or Right if top-right)
+1. Play with Perfect/Great feedback enabled
+2. If feedback feels too strict/lenient, adjust windows in BeatTimingConfig
+3. Test across Easy/Normal/Hard difficulties
 
-### 5.3: Add BeatTrackerDebug Component
+### Step 3: Calibration Offset
 
-1. Select `BeatTracker` GameObject (or create new GameObject for debug)
-2. Add Component → **Beat Tracker Debug** script
-3. In Inspector, configure:
-   - **Debug Text**: Drag `BeatTrackerDebugText` from Hierarchy (leave null to use OnGUI instead)
-   - **Update Interval**: 0.1 (updates 10 times per second)
-   - **Show DSP Time**: Checked (for verification)
-   - **Show Beat Progress**: Checked (for verification)
-   - **Use OnGUI**: Checked (only if Debug Text is null - enables OnGUI display)
+**For audio latency compensation:**
 
-**Note:** The BeatTrackerDebug component automatically displays beat information when active. To disable debug display, simply disable or remove the BeatTrackerDebug component before shipping.
+1. Add a calibration screen to your menu (future feature)
+2. User taps along with a metronome
+3. Calculate average offset and save to `PlayerPrefs["AudioLatencyOffset"]`
+4. InputManager loads this on Awake and applies to timing calculations
 
----
+**Manual calibration for testing:**
+- Set `BeatTimingConfig.globalLatencyOffset` in inspector
+- Positive = delay (compensate for late audio)
+- Negative = advance (compensate for early audio)
 
-## Step 6: Verify MusicTrackConfig Assets
+## Beat Subdivision for Difficulty
 
-### 6.1: Check MusicTrackConfig Settings
+Use beat subdivision to scale difficulty without changing BPM:
 
-1. In Project window, navigate to `Assets/ScriptableObjects/MusicConfigs/` (or wherever MusicTrackConfig assets are stored)
-2. Select your gameplay music config (e.g., `MusicTrackConfig_default`)
-3. In Inspector, verify:
-   - **Music Clip**: Assigned to audio file
-   - **Original BPM**: Set correctly (e.g., 120)
-   - **Time Signature Numerator**: 4 (for 4/4 time)
-   - **Time Signature Denominator**: 4
-   - **Subdivisions Per Beat**: 16 (or desired value)
-   - **Beat Offset Seconds**: 0 (adjust if beats don't align)
+- **Easy**: Subdivision = 1 (one tile per beat, slow pace)
+- **Normal**: Subdivision = 2 (one tile per half beat)
+- **Hard**: Subdivision = 4 (one tile per quarter beat, double-time feel)
 
-**Note:** Beat offset may need calibration - use existing Beat Sync Tool if available.
+This keeps the beat pulse consistent while varying pattern density.
 
----
+## Scoring Formula
 
-## Step 7: Testing Checklist
+```
+patternScore = (baseScore + depthBonus) 
+             × streakMultiplier 
+             × difficultyMultiplier 
+             × averageTimingMultiplier 
+             × lockedInBonus 
+             × arcadeScaleMultiplier
+```
 
-After setup, test the following in Play Mode:
+Where:
+- **averageTimingMultiplier** = average of all tap timing multipliers (Perfect 1.5x, Great 1.2x, Off 1.0x)
+- **lockedInBonus** = 2.0x if all taps are Perfect and streak ≥ perfectStreakThreshold (5), else 1.0x
 
-### 7.1: Music Playback
+**Example:**
+- 5 taps: 3 Perfect, 2 Great
+- Average timing = (1.5+1.5+1.5+1.2+1.2)/5 = 1.38x
+- If streak ≥ 5 but not all Perfect: no locked-in bonus
+- Final multiplier = 1.38x
 
-- [ ] Music starts playing when game begins
-- [ ] Music loops correctly
-- [ ] No audio glitches or stuttering
+## UI Feedback
 
-### 7.2: Beat Tracking
+### TimingFeedbackUI
 
-- [ ] BeatTrackerDebug shows current beat incrementing
-- [ ] Beat progress cycles smoothly (0.0 → 1.0)
-- [ ] Song time increments correctly
-- [ ] DSP time shows accurate values
+Displays "PERFECT" or "GREAT" pop-up above tapped tile:
+- Gold text for Perfect
+- Green text for Great
+- Off-beat gives no feedback (to avoid clutter)
 
-### 7.3: Pattern Playback
+Add to HUD canvas, assign TextMeshProUGUI and CanvasGroup.
 
-- [ ] Patterns play tiles exactly on beats (visual confirmation)
-- [ ] Pattern timing matches music rhythm
-- [ ] No drift over multiple pattern loops
-- [ ] Pattern completion events fire correctly
+### BeatPulseVisualizer
 
-### 7.4: Game Loop
+Subtly pulses board scale and HUD alpha on beats/downbeats:
+- Assign HUD CanvasGroup and board Transform
+- Toggle `Pulse On All Beats` or `Pulse On Downbeats`
+- Optional metronome click sound
 
-- [ ] Pattern generation works (patterns are created)
-- [ ] Input phase starts after pattern playback
-- [ ] Player can tap tiles correctly
-- [ ] Round advancement works
-- [ ] No regressions in existing gameplay
+## Debugging
 
-### 7.5: Visual Verification
+### Console Logs
 
-- [ ] Tile pulses align with music beats
-- [ ] Dimming/restoration effects timing preserved
-- [ ] Highlight animations work correctly
-- [ ] No visual stuttering or frame drops
+Enable debug logs in:
+- `BeatClock._showDebugLogs`: Beat timing and events
+- `InputManager`: Timing grade calculations and perfect streak
 
----
+### Common Issues
 
-## Step 8: Rollback Configuration (If Needed)
+**Music and beats drift apart:**
+- BPM is incorrect → Use tempo detection tool
+- Music has tempo changes → Beat sync doesn't support variable tempo yet
 
-### 8.1: Enable Feature Flag
+**Timing feels off:**
+- Adjust `globalLatencyOffset` in BeatTimingConfig
+- Check audio driver latency (lower buffer size if possible)
+- Verify device audio latency (iOS/Android may need calibration)
 
-If timing issues occur, you can disable DSP-locked timing:
+**All taps graded as Off:**
+- BeatClock not running → Check AudioManager logs
+- Beat subdivision too high → Reduce to 1 or 2
+- Music not scheduled correctly → Verify `PlayScheduled` called
 
-1. Select `BeatSynchronizer` GameObject
-2. In Inspector, find **Use DSP Locked Timing** checkbox
-3. **Uncheck** to revert to old timing system
-4. Test to confirm old behavior restored
+**Playback stutters or feels jerky:**
+- DSP timing issue → Check Unity audio settings
+- Beat subdivision sync issue → Fall back to fixed timing
 
-**Note:** This flag allows switching between systems without code changes.
+## Migration from Fixed Timing
 
----
+If you have existing fixed-time sequences:
 
-## Troubleshooting
+1. Leave `SequencePlayer.useBeatSync = false` for legacy levels
+2. Create new beat-sync levels with `useBeatSync = true`
+3. Test side-by-side to verify beat-locked playback works
+4. Gradually migrate as you tune BPM and offsets
 
-### Music Doesn't Start
+## Future Enhancements
 
-**Symptoms:** No music plays when game starts
+- **Tempo detection:** Auto-detect BPM from music files
+- **Dynamic timing windows:** Tighten windows as player improves
+- **Visual beat indicator:** On-screen metronome or beat bar
+- **Calibration screen:** In-game audio latency calibration
+- **Variable BPM:** Support tempo changes within tracks
+- **Polyrhythmic patterns:** Multiple simultaneous subdivisions
 
-**Solutions:**
-- Check AudioManager has MusicTrackConfig assigned
-- Verify MusicSource AudioSource exists (auto-created)
-- Check AudioSource volume > 0
-- Verify music clip is assigned in MusicTrackConfig
+## Reference: Pivot History
 
-### BeatTracker Not Initializing
+**August 2024:** Beat sync was removed during "deterministic pivot" (see `.cursor/plans/neon_recall_pivot_ae53dc4b.plan.md`)
 
-**Symptoms:** BeatTrackerDebug shows "Not Initialized" or beat stays at 0
+**October 2024:** Beat sync fully restored with improved DSP-locked timing, timing-based scoring, and difficulty-scaled windows.
 
-**Solutions:**
-- Check BeatTracker GameObject exists in scene
-- Verify AudioManager is playing music
-- Check console for BeatTracker initialization errors
-- Ensure BeatTracker can find AudioManager (auto-find should work)
-
-### Patterns Don't Align with Music
-
-**Symptoms:** Tiles play off-beat or drift over time
-
-**Solutions:**
-- Verify MusicTrackConfig BPM matches actual music tempo
-- Check Beat Offset Seconds in MusicTrackConfig (may need calibration)
-- Verify BeatTracker is initialized (check debug display)
-- Check console for timing calculation errors
-
-### Game Loop Broken
-
-**Symptoms:** Patterns don't advance, input doesn't work, game freezes
-
-**Solutions:**
-- Verify SequencePlayer still has BeatSynchronizer reference
-- Check PatternManager state machine (should be unchanged)
-- Verify no coroutine errors in console
-- Disable DSP timing temporarily to isolate issue
-
-### Performance Issues
-
-**Symptoms:** Frame drops, stuttering, audio glitches
-
-**Solutions:**
-- Check BeatTracker update frequency (should be minimal)
-- Verify no excessive logging in console
-- Disable BeatTrackerDebug if enabled
-- Check AudioSource settings (no excessive quality settings)
-
----
-
-## Unity Inspector Reference
-
-### BeatTracker Component Fields
-
-**Note:** BeatTracker has no Inspector fields - it's a pure service class that initializes automatically when music starts. The component only needs to exist in the scene.
-
-### BeatSynchronizer Component Fields
-
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| Beat Tracker | BeatTracker | Reference to BeatTracker (auto-find if null) | null |
-| Use DSP Locked Timing | bool | Enable DSP-locked timing (disable to rollback) | true |
-| BPM | float | Current BPM (set automatically) | 120 |
-| Use Metronome | bool | Enable beat events | true |
-| Music Source | AudioSource | Music AudioSource (set automatically) | null |
-
-### BeatTrackerDebug Component Fields
-
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| Debug Text | TextMeshProUGUI | UI Text to display beat info (null = use OnGUI) | null |
-| Update Interval | float | Seconds between display updates | 0.1 |
-| Show DSP Time | bool | Display DSP time in debug text | true |
-| Show Beat Progress | bool | Display beat progress (0-1) | true |
-| Use OnGUI | bool | Enable OnGUI display when Debug Text is null | true |
-
----
-
-## Next Steps
-
-After Unity setup is complete:
-
-1. **Test in Play Mode** - Verify all checklist items pass
-2. **Calibrate Beat Offset** - Use Beat Sync Tool if beats don't align
-3. **Disable Debug Display** - Remove or disable BeatTrackerDebug component before shipping
-4. **Document Any Issues** - Note any Unity-specific configuration needed
-
----
-
-## Notes
-
-- BeatTracker is designed to work automatically - minimal Unity setup required
-- BeatTracker has no Inspector fields - it initializes automatically when music starts
-- Most references are auto-found (AudioManager, BeatSynchronizer, etc.)
-- BeatTrackerDebug component is optional and should be removed/disabled before shipping
-- Rollback is available via feature flag if issues occur
+Old pre-pivot code was recovered from commit `4f16304` and rewritten for robustness.

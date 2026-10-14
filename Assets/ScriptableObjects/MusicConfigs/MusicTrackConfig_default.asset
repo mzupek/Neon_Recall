@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Audio.MusicTrackConfig
   musicClip: {fileID: 8300000, guid: b78096eee315545f9b49ea9948930b7e, type: 3}
   trackName: Neon Arcade
+  bpm: 120
+  firstBeatOffset: 0
   originalBPM: 120
   timeSignatureNumerator: 4
   timeSignatureDenominator: 4

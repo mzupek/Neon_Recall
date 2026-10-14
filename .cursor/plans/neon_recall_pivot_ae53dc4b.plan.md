@@ -1,6 +1,7 @@
 ---
 name: Neon Recall Pivot
 overview: "Pivot from rhythm-memory experiment to deterministic pattern-recognition arcade framework. Preserve world→level→round→sequence→meter progression and narrative wrappers; simplify interaction only. Remove beat sync entirely; park power-ups via flags; 3×3 masked board for testing with expandable BoardDefinition."
+status: SUPERSEDED - Beat sync fully restored in October 2024 (see docs/BEATTRACKER_UNITY_SETUP.md)
 todos:
   - id: phase1-beat-removal
     content: "Phase 1: Delete beat sync stack; refactor SequencePlayer, PatternManager, AudioManager, CountdownController to timer-only playback"
@@ -36,6 +37,10 @@ isProject: false
 ---
 
 # Neon Recall Deterministic Arcade Pivot
+
+> **NOTE (October 2024):** This pivot plan is now SUPERSEDED. Beat synchronization has been **fully restored** with improved DSP-locked timing, on-beat tap grading, and difficulty-scaled windows. See `docs/BEATTRACKER_UNITY_SETUP.md` for the new beat-sync architecture.
+> 
+> This document remains for historical context on the August 2024 pivot that temporarily removed beat sync.
 
 ## Product repositioning
 
