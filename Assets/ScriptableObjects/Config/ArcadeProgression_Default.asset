@@ -28,6 +28,7 @@ MonoBehaviour:
       sequenceSet: {fileID: 11400000, guid: 05c5b09fe68741ce96cdd3426ee295a1, type: 2}
     - board: {fileID: 11400000, guid: eeec7e3e329924b958f939a7ff556554, type: 2}
       sequenceSet: {fileID: 11400000, guid: 404a476eb06a4d1c9ae6245ed9b41e4a, type: 2}
+    levelBoardIndices: 00000000010000000200000002000000030000000400000005000000050000000000000000000000
     minSequenceLength: 2
     maxSequenceLength: 3
     speedMultiplierStart: 1

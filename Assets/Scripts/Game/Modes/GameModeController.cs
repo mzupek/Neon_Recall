@@ -549,26 +549,42 @@ namespace NeonRecall.Game.Modes
             
             if (countdownController != null)
             {
-                // Start countdown, then start round when it completes
+                // Start countdown, then fly in tiles and start round
                 countdownController.StartCountdown(() =>
                 {
-                    if (_patternManager != null)
-                    {
-                        _patternManager.StartNewRound();
-                        Debug.Log("[GameModeController] First round started after countdown.");
-                    }
+                    StartCoroutine(InitialBoardFlyInThenRound());
                 });
-                Debug.Log("[GameModeController] Countdown started. Pattern will begin after countdown.");
+                Debug.Log("[GameModeController] Countdown started. Tiles will fly in after countdown.");
             }
             else
             {
-                // No countdown controller found - start round immediately
-                Debug.LogWarning("[GameModeController] CountdownController not found. Starting round immediately (no countdown).");
-                if (_patternManager != null)
-                {
-                    _patternManager.StartNewRound();
-                    Debug.Log("[GameModeController] First round started immediately (no countdown).");
-                }
+                // No countdown controller found - fly in and start round immediately
+                Debug.LogWarning("[GameModeController] CountdownController not found. Flying in tiles and starting round immediately.");
+                StartCoroutine(InitialBoardFlyInThenRound());
+            }
+        }
+
+        /// <summary>
+        /// Plays initial tile fly-in, then starts the first round.
+        /// </summary>
+        private IEnumerator InitialBoardFlyInThenRound()
+        {
+            // Fly in the initial board
+            var boardSpawner = FindObjectOfType<BoardSpawner>();
+            var transitionController = FindObjectOfType<BoardTransitionController>();
+            
+            if (transitionController != null && boardSpawner != null)
+            {
+                transitionController.SetBoardTransform(boardSpawner.transform);
+                bool isWorldStart = _currentMode == GameMode.EndlessArcade; // World start for arcade
+                yield return transitionController.PerformInitialFlyIn(isWorldStart);
+            }
+
+            // Start the first round
+            if (_patternManager != null)
+            {
+                _patternManager.StartNewRound();
+                Debug.Log("[GameModeController] First round started after initial fly-in.");
             }
         }
 

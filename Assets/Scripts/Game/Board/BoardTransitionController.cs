@@ -63,6 +63,40 @@ namespace NeonRecall.Game.Board
         }
 
         /// <summary>
+        /// Performs initial fly-in for the first board at run/world start.
+        /// Tiles fly in from scattered positions without any scatter-out phase.
+        /// </summary>
+        public IEnumerator PerformInitialFlyIn(bool isWorldStart = false)
+        {
+            if (!_config.enableTransitions || _boardTransform == null)
+            {
+                yield break;
+            }
+
+            var boardSpawner = _boardTransform.GetComponent<BoardSpawner>();
+            if (boardSpawner == null)
+            {
+                yield break;
+            }
+
+            // Wait for board to spawn if needed
+            while (boardSpawner.IsSpawning || !boardSpawner.HasSpawned)
+            {
+                yield return null;
+            }
+
+            // Fly in tiles
+            var tiles = new List<TileController>(boardSpawner.SpawnedTiles);
+            float scatterDistance = _config.scatterDistance;
+            if (isWorldStart && _config.enableWorldShuffleBoost)
+            {
+                scatterDistance *= _config.worldScatterMultiplier;
+            }
+
+            yield return FlyInTiles(tiles, scatterDistance);
+        }
+
+        /// <summary>
         /// Performs a level transition with tile-shuffle animation.
         /// ALWAYS plays, even when board doesn't change (quick reshuffle).
         /// Blocks until complete, staggered on beat subdivisions when BeatClock available.
@@ -196,8 +230,9 @@ namespace NeonRecall.Game.Board
                 }
             }
 
-            // Store target positions and assign random start directions
+            // Store target positions AND SCALES (BoardSpawner sets specific scale for screen-fill)
             var targetPositions = new List<Vector3>();
+            var targetScales = new List<Vector3>();
             var startDirections = new List<Vector2>();
             
             foreach (var tile in tiles)
@@ -205,12 +240,13 @@ namespace NeonRecall.Game.Board
                 if (tile != null)
                 {
                     targetPositions.Add(tile.transform.localPosition);
+                    targetScales.Add(tile.transform.localScale); // CAPTURE CURRENT SCALE
                     startDirections.Add(Random.insideUnitCircle.normalized);
                     
                     // Start from off-board position
                     Vector3 startOffset = startDirections[startDirections.Count - 1] * distance;
                     tile.transform.localPosition = targetPositions[targetPositions.Count - 1] + startOffset;
-                    tile.transform.localScale = Vector3.one * 0.3f;
+                    tile.transform.localScale = targetScales[targetScales.Count - 1] * 0.3f; // Scale down from target
                     
                     // Set to fully transparent
                     var spriteRenderer = tile.GetComponent<SpriteRenderer>();
@@ -224,6 +260,7 @@ namespace NeonRecall.Game.Board
                 else
                 {
                     targetPositions.Add(Vector3.zero);
+                    targetScales.Add(Vector3.one);
                     startDirections.Add(Vector2.zero);
                 }
             }
@@ -239,7 +276,6 @@ namespace NeonRecall.Game.Board
             }
 
             // Animate tiles in with stagger
-            int tilesComplete = 0;
             float[] tileStartTimes = new float[tiles.Count];
             
             for (int i = 0; i < tiles.Count; i++)
@@ -269,7 +305,10 @@ namespace NeonRecall.Game.Board
 
                         Vector3 startPos = targetPositions[i] + (Vector3)(startDirections[i] * distance);
                         tiles[i].transform.localPosition = Vector3.Lerp(startPos, targetPositions[i], easedT);
-                        tiles[i].transform.localScale = Vector3.Lerp(Vector3.one * 0.3f, Vector3.one, easedT);
+                        
+                        // Lerp from 30% of target scale to full target scale (preserves BoardSpawner sizing)
+                        Vector3 startScale = targetScales[i] * 0.3f;
+                        tiles[i].transform.localScale = Vector3.Lerp(startScale, targetScales[i], easedT);
                         
                         var spriteRenderer = tiles[i].GetComponent<SpriteRenderer>();
                         if (spriteRenderer != null)
@@ -278,24 +317,19 @@ namespace NeonRecall.Game.Board
                             color.a = easedT;
                             spriteRenderer.color = color;
                         }
-
-                        if (t >= 1f && tileElapsed - Time.deltaTime < _config.flyInDuration)
-                        {
-                            tilesComplete++;
-                        }
                     }
                 }
 
                 yield return null;
             }
 
-            // Ensure all tiles are at target positions
+            // Ensure all tiles are at target positions and scales
             for (int i = 0; i < tiles.Count; i++)
             {
                 if (tiles[i] != null)
                 {
                     tiles[i].transform.localPosition = targetPositions[i];
-                    tiles[i].transform.localScale = Vector3.one;
+                    tiles[i].transform.localScale = targetScales[i]; // Restore exact target scale
                     
                     var spriteRenderer = tiles[i].GetComponent<SpriteRenderer>();
                     if (spriteRenderer != null)

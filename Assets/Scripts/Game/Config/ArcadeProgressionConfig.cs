@@ -31,6 +31,9 @@ namespace NeonRecall.Game.Config
 
         [Tooltip("Board + sequence pack options used in this band. The band is split into equal segments, one per option, in order.")]
         public List<ArcadeBoardOption> boards = new List<ArcadeBoardOption>();
+        
+        [Tooltip("Optional explicit per-level board indices (0-based into boards list). If provided, overrides automatic splitting. Must have exactly levelCount entries.")]
+        public List<int> levelBoardIndices = new List<int>();
 
         [Tooltip("Shortest sequence length drawn from the pack in this band.")]
         [Min(1)] public int minSequenceLength = 2;
@@ -169,10 +172,24 @@ namespace NeonRecall.Game.Config
             int bandLevels = Mathf.Max(1, band.levelCount);
             float t = bandLevels > 1 ? (float)levelInBand / (bandLevels - 1) : 0f;
 
-            // Board option: band split into equal segments, one per option, in order
+            // Board option: explicit per-level mapping or automatic splitting
             if (band.boards != null && band.boards.Count > 0)
             {
-                int optionIndex = Mathf.Clamp(levelInBand * band.boards.Count / bandLevels, 0, band.boards.Count - 1);
+                int optionIndex;
+                
+                // Use explicit mapping if provided and valid
+                if (band.levelBoardIndices != null && 
+                    band.levelBoardIndices.Count == bandLevels &&
+                    levelInBand < band.levelBoardIndices.Count)
+                {
+                    optionIndex = Mathf.Clamp(band.levelBoardIndices[levelInBand], 0, band.boards.Count - 1);
+                }
+                else
+                {
+                    // Automatic: split band into equal segments, one per option
+                    optionIndex = Mathf.Clamp(levelInBand * band.boards.Count / bandLevels, 0, band.boards.Count - 1);
+                }
+                
                 ArcadeBoardOption option = band.boards[optionIndex];
                 if (option != null)
                 {
