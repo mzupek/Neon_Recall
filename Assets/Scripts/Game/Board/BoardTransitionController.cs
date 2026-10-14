@@ -75,6 +75,15 @@ namespace NeonRecall.Game.Board
             _homeScale[tile] = tile.transform.localScale;
         }
 
+        // Hide by turning off renderers and 2D lights only. Deactivating the GameObject
+        // would unregister the tile from PatternManager ("No tiles registered!").
+        private static void SetTileVisible(TileController tile, bool visible)
+        {
+            if (tile == null) return;
+            foreach (var r in tile.GetComponentsInChildren<Renderer>(true)) r.enabled = visible;
+            foreach (var l in tile.GetComponentsInChildren<UnityEngine.Rendering.Universal.Light2D>(true)) l.enabled = visible;
+        }
+
         private void PruneHomes()
         {
             var dead = new List<TileController>();
@@ -98,7 +107,7 @@ namespace NeonRecall.Game.Board
                 if (tile == null) continue;
                 RecordHome(tile);
                 tile.SetInputEnabled(false);
-                tile.gameObject.SetActive(false);
+                SetTileVisible(tile, false);
             }
         }
 
@@ -398,7 +407,7 @@ namespace NeonRecall.Game.Board
             {
                 if (tile != null)
                 {
-                    tile.gameObject.SetActive(false);
+                    SetTileVisible(tile, false);
                 }
             }
         }
@@ -431,7 +440,7 @@ namespace NeonRecall.Game.Board
             {
                 if (tile != null)
                 {
-                    tile.gameObject.SetActive(true);
+                    SetTileVisible(tile, true);
                     targetPositions.Add(_homePos.TryGetValue(tile, out var hp) ? hp : tile.transform.localPosition);
                     targetScales.Add(_homeScale.TryGetValue(tile, out var hsc) ? hsc : tile.transform.localScale);
                     startDirections.Add(Random.insideUnitCircle.normalized);
