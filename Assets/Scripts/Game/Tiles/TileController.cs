@@ -40,6 +40,7 @@ namespace NeonRecall.Game.Tiles
 
         private Color _baseColor;
         private Color _baseLightColor;
+        private bool _inputEnabled = true;
 
         public int TileIndex => tileIndex;
         public Color TileColor => tileColor;
@@ -47,6 +48,22 @@ namespace NeonRecall.Game.Tiles
         public Light2D Light2D => light2D;
         public TileAudio TileAudio => tileAudio;
         public TilePulse TilePulse => tilePulse;
+        
+        /// <summary>
+        /// Enables or disables input on this tile (used during transitions).
+        /// </summary>
+        public void SetInputEnabled(bool enabled)
+        {
+            _inputEnabled = enabled;
+        }
+        
+        /// <summary>
+        /// Returns true if input is currently enabled on this tile.
+        /// </summary>
+        public bool IsInputEnabled()
+        {
+            return _inputEnabled;
+        }
 
         private void Awake()
         {

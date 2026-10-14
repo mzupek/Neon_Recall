@@ -18,9 +18,13 @@ MonoBehaviour:
     boards:
     - board: {fileID: 11400000, guid: 590296c929c145dfb95b99ff8e201820, type: 2}
       sequenceSet: {fileID: 11400000, guid: cdbac6f4ce2f4602b0e3974e1c526be2, type: 2}
-    - board: {fileID: 11400000, guid: 3f7579d255ba94d0ca6178c308920488, type: 2}
+    - board: {fileID: 11400000, guid: 5b1ba6d4598e4e239f388d489d9b0eae, type: 2}
+      sequenceSet: {fileID: 11400000, guid: cdbac6f4ce2f4602b0e3974e1c526be2, type: 2}
+    - board: {fileID: 11400000, guid: 892e5efd10864626b9accc0a7d3f6ba5, type: 2}
       sequenceSet: {fileID: 11400000, guid: b7294dd25b3b46d1b2a4802824a30f34, type: 2}
-    - board: {fileID: 11400000, guid: 24120fd4c96b946a3af8767db26f1556, type: 2}
+    - board: {fileID: 11400000, guid: 52c868049ef440d6a438158529b752e8, type: 2}
+      sequenceSet: {fileID: 11400000, guid: b7294dd25b3b46d1b2a4802824a30f34, type: 2}
+    - board: {fileID: 11400000, guid: 20c7fcc325134175bdbdd77f5461d84a, type: 2}
       sequenceSet: {fileID: 11400000, guid: 245d2d5850a94cb18aaa1880196fc019, type: 2}
     - board: {fileID: 11400000, guid: eeec7e3e329924b958f939a7ff556554, type: 2}
       sequenceSet: {fileID: 11400000, guid: 404a476eb06a4d1c9ae6245ed9b41e4a, type: 2}

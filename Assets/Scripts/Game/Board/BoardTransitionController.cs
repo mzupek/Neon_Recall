@@ -1,24 +1,24 @@
 using System.Collections;
+using System.Collections.Generic;
 using NeonRecall.Game.Audio;
 using NeonRecall.Game.Config;
 using NeonRecall.Game.Rhythm;
+using NeonRecall.Game.Tiles;
 using TMPro;
 using UnityEngine;
 
 namespace NeonRecall.Game.Board
 {
     /// <summary>
-    /// Handles cube-flip board transitions and world title displays.
+    /// Handles tile-shuffle board transitions and world title displays.
     /// Auto-loads config from Resources if not assigned.
     /// </summary>
     public class BoardTransitionController : MonoBehaviour
     {
         private BoardTransitionConfig _config;
         private Transform _boardTransform;
-        private CanvasGroup _boardCanvasGroup;
         private TextMeshProUGUI _worldTitleText;
         private CanvasGroup _worldTitleCanvasGroup;
-        private int _levelIndex = 0;
 
         private static BoardTransitionController _instance;
         public static BoardTransitionController Instance => _instance;
@@ -59,23 +59,14 @@ namespace NeonRecall.Game.Board
         public void SetBoardTransform(Transform boardTransform)
         {
             _boardTransform = boardTransform;
-            
-            // Try to find or create CanvasGroup for fade effects
-            if (_boardTransform != null)
-            {
-                _boardCanvasGroup = _boardTransform.GetComponent<CanvasGroup>();
-                if (_boardCanvasGroup == null)
-                {
-                    _boardCanvasGroup = _boardTransform.gameObject.AddComponent<CanvasGroup>();
-                }
-            }
         }
 
         /// <summary>
-        /// Performs a level transition with cube-flip animation.
-        /// Blocks until complete, landing on next downbeat if BeatClock available.
+        /// Performs a level transition with tile-shuffle animation.
+        /// ALWAYS plays, even when board doesn't change (quick reshuffle).
+        /// Blocks until complete, staggered on beat subdivisions when BeatClock available.
         /// </summary>
-        public IEnumerator PerformLevelTransition(System.Action duringTransition, bool isWorldChange = false)
+        public IEnumerator PerformLevelTransition(System.Action duringTransition, bool isWorldChange = false, bool sameBoard = false)
         {
             if (!_config.enableTransitions || _boardTransform == null)
             {
@@ -84,307 +75,315 @@ namespace NeonRecall.Game.Board
                 yield break;
             }
 
-            FlipDirection direction = _config.GetFlipDirectionForLevel(_levelIndex);
-            _levelIndex++;
-
-            if (isWorldChange && _config.enableWorldDoubleFlip)
+            var boardSpawner = _boardTransform.GetComponent<BoardSpawner>();
+            if (boardSpawner == null)
             {
-                // Double flip for world transitions
-                yield return FlipOut(direction, true);
-                
-                // Reset transform and spawn new board while hidden
-                ResetBoardTransform();
+                Debug.LogWarning("[BoardTransitionController] No BoardSpawner found on board transform");
                 duringTransition?.Invoke();
-                
-                // Wait one frame for spawn coroutine to start
-                yield return null;
-                
-                // Wait for board spawn to complete before revealing
-                var boardSpawner = _boardTransform.GetComponent<NeonRecall.Game.Board.BoardSpawner>();
-                if (boardSpawner != null)
-                {
-                    while (boardSpawner.IsSpawning || !boardSpawner.HasSpawned)
-                    {
-                        yield return null;
-                    }
-                }
-                
-                yield return FlipIn(direction, true);
-            }
-            else
-            {
-                // Single flip for level transitions
-                yield return FlipOut(direction, false);
-                
-                // Reset transform and spawn new board while hidden
-                ResetBoardTransform();
-                duringTransition?.Invoke();
-                
-                // Wait one frame for spawn coroutine to start
-                yield return null;
-                
-                // Wait for board spawn to complete before revealing
-                var boardSpawner = _boardTransform.GetComponent<NeonRecall.Game.Board.BoardSpawner>();
-                if (boardSpawner != null)
-                {
-                    while (boardSpawner.IsSpawning || !boardSpawner.HasSpawned)
-                    {
-                        yield return null;
-                    }
-                }
-                
-                yield return FlipIn(direction, false);
-            }
-        }
-
-        /// <summary>
-        /// Resets board transform to identity state before spawning new tiles.
-        /// </summary>
-        private void ResetBoardTransform()
-        {
-            if (_boardTransform == null) return;
-            
-            _boardTransform.localScale = Vector3.one;
-            _boardTransform.localPosition = Vector3.zero;
-            if (_boardCanvasGroup != null)
-            {
-                _boardCanvasGroup.alpha = 1f;
-            }
-        }
-
-        /// <summary>
-        /// Shows world title during transition.
-        /// </summary>
-        public IEnumerator ShowWorldTitle(string worldName, Color worldColor)
-        {
-            EnsureWorldTitleUI();
-            
-            if (_worldTitleText == null || _worldTitleCanvasGroup == null)
                 yield break;
+            }
 
-            _worldTitleText.text = worldName;
-            _worldTitleText.color = worldColor;
-            _worldTitleCanvasGroup.alpha = 0f;
-            _worldTitleText.gameObject.SetActive(true);
+            // Scatter out old tiles
+            var oldTiles = new List<TileController>(boardSpawner.SpawnedTiles);
+            float scatterDistance = _config.scatterDistance;
+            if (isWorldChange && _config.enableWorldShuffleBoost)
+            {
+                scatterDistance *= _config.worldScatterMultiplier;
+            }
 
-            // Fade in
-            float fadeTime = _config.worldFlashDuration;
+            yield return ScatterTiles(oldTiles, scatterDistance);
+
+            // Spawn new board while tiles are scattered
+            duringTransition?.Invoke();
+            
+            // Wait one frame for spawn coroutine to start
+            yield return null;
+            
+            // Wait for board spawn to complete
+            while (boardSpawner.IsSpawning || !boardSpawner.HasSpawned)
+            {
+                yield return null;
+            }
+
+            // Fly in new tiles staggered
+            var newTiles = new List<TileController>(boardSpawner.SpawnedTiles);
+            yield return FlyInTiles(newTiles, scatterDistance);
+        }
+
+        /// <summary>
+        /// Scatters tiles outward to random offsets, fading and shrinking them.
+        /// </summary>
+        private IEnumerator ScatterTiles(List<TileController> tiles, float distance)
+        {
+            if (tiles == null || tiles.Count == 0)
+            {
+                yield break;
+            }
+
+            // Store original positions and assign random scatter directions
+            var originalPositions = new List<Vector3>();
+            var scatterDirections = new List<Vector2>();
+            
+            foreach (var tile in tiles)
+            {
+                if (tile != null)
+                {
+                    originalPositions.Add(tile.transform.localPosition);
+                    scatterDirections.Add(Random.insideUnitCircle.normalized);
+                }
+                else
+                {
+                    originalPositions.Add(Vector3.zero);
+                    scatterDirections.Add(Vector2.zero);
+                }
+            }
+
             float elapsed = 0f;
-            while (elapsed < fadeTime)
+            while (elapsed < _config.scatterDuration)
             {
                 elapsed += Time.deltaTime;
-                _worldTitleCanvasGroup.alpha = Mathf.Clamp01(elapsed / fadeTime);
+                float t = _config.shuffleEasing.Evaluate(elapsed / _config.scatterDuration);
+
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    if (tiles[i] != null)
+                    {
+                        Vector3 offset = scatterDirections[i] * distance * t;
+                        tiles[i].transform.localPosition = originalPositions[i] + offset;
+                        
+                        // Fade and shrink
+                        tiles[i].transform.localScale = Vector3.Lerp(Vector3.one, Vector3.one * 0.3f, t);
+                        var spriteRenderer = tiles[i].GetComponent<SpriteRenderer>();
+                        if (spriteRenderer != null)
+                        {
+                            Color color = spriteRenderer.color;
+                            color.a = 1f - t;
+                            spriteRenderer.color = color;
+                        }
+                    }
+                }
+
                 yield return null;
             }
+
+            // Hide tiles completely
+            foreach (var tile in tiles)
+            {
+                if (tile != null)
+                {
+                    tile.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Flies in tiles from scattered off-board positions, staggered on beat subdivisions.
+        /// </summary>
+        private IEnumerator FlyInTiles(List<TileController> tiles, float distance)
+        {
+            if (tiles == null || tiles.Count == 0)
+            {
+                yield break;
+            }
+
+            // Disable input on all tiles during transition
+            foreach (var tile in tiles)
+            {
+                if (tile != null)
+                {
+                    tile.SetInputEnabled(false);
+                }
+            }
+
+            // Store target positions and assign random start directions
+            var targetPositions = new List<Vector3>();
+            var startDirections = new List<Vector2>();
+            
+            foreach (var tile in tiles)
+            {
+                if (tile != null)
+                {
+                    targetPositions.Add(tile.transform.localPosition);
+                    startDirections.Add(Random.insideUnitCircle.normalized);
+                    
+                    // Start from off-board position
+                    Vector3 startOffset = startDirections[startDirections.Count - 1] * distance;
+                    tile.transform.localPosition = targetPositions[targetPositions.Count - 1] + startOffset;
+                    tile.transform.localScale = Vector3.one * 0.3f;
+                    
+                    // Set to fully transparent
+                    var spriteRenderer = tile.GetComponent<SpriteRenderer>();
+                    if (spriteRenderer != null)
+                    {
+                        Color color = spriteRenderer.color;
+                        color.a = 0f;
+                        spriteRenderer.color = color;
+                    }
+                }
+                else
+                {
+                    targetPositions.Add(Vector3.zero);
+                    startDirections.Add(Vector2.zero);
+                }
+            }
+
+            // Check for BeatClock for beat-synced stagger
+            BeatClock beatClock = FindAnyObjectByType<BeatClock>();
+            float stagger = _config.staggerDelay;
+            
+            if (beatClock != null && beatClock.IsRunning)
+            {
+                // Use beat subdivisions (e.g., 16th notes)
+                stagger = beatClock.SecondsPerBeat / 4f;
+            }
+
+            // Animate tiles in with stagger
+            int tilesComplete = 0;
+            float[] tileStartTimes = new float[tiles.Count];
+            
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                tileStartTimes[i] = i * stagger;
+            }
+
+            float elapsed = 0f;
+            float maxDuration = tileStartTimes[tiles.Count - 1] + _config.flyInDuration;
+            
+            while (elapsed < maxDuration)
+            {
+                elapsed += Time.deltaTime;
+
+                for (int i = 0; i < tiles.Count; i++)
+                {
+                    if (tiles[i] != null)
+                    {
+                        float tileElapsed = elapsed - tileStartTimes[i];
+                        if (tileElapsed < 0f)
+                        {
+                            continue; // Not started yet
+                        }
+
+                        float t = Mathf.Clamp01(tileElapsed / _config.flyInDuration);
+                        float easedT = _config.shuffleEasing.Evaluate(t);
+
+                        Vector3 startPos = targetPositions[i] + (Vector3)(startDirections[i] * distance);
+                        tiles[i].transform.localPosition = Vector3.Lerp(startPos, targetPositions[i], easedT);
+                        tiles[i].transform.localScale = Vector3.Lerp(Vector3.one * 0.3f, Vector3.one, easedT);
+                        
+                        var spriteRenderer = tiles[i].GetComponent<SpriteRenderer>();
+                        if (spriteRenderer != null)
+                        {
+                            Color color = spriteRenderer.color;
+                            color.a = easedT;
+                            spriteRenderer.color = color;
+                        }
+
+                        if (t >= 1f && tileElapsed - Time.deltaTime < _config.flyInDuration)
+                        {
+                            tilesComplete++;
+                        }
+                    }
+                }
+
+                yield return null;
+            }
+
+            // Ensure all tiles are at target positions
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                if (tiles[i] != null)
+                {
+                    tiles[i].transform.localPosition = targetPositions[i];
+                    tiles[i].transform.localScale = Vector3.one;
+                    
+                    var spriteRenderer = tiles[i].GetComponent<SpriteRenderer>();
+                    if (spriteRenderer != null)
+                    {
+                        Color color = spriteRenderer.color;
+                        color.a = 1f;
+                        spriteRenderer.color = color;
+                    }
+                    
+                    // Re-enable input
+                    tiles[i].SetInputEnabled(true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Displays the world title with fade in/hold/fade out.
+        /// </summary>
+        public IEnumerator ShowWorldTitle(string title, Color color)
+        {
+            if (_worldTitleText == null)
+            {
+                CreateWorldTitleUI();
+            }
+
+            if (_worldTitleText == null || _worldTitleCanvasGroup == null)
+            {
+                yield break;
+            }
+
+            _worldTitleText.text = title;
+            _worldTitleText.color = color;
+
+            // Fade in
+            float elapsed = 0f;
+            while (elapsed < 0.3f)
+            {
+                elapsed += Time.deltaTime;
+                _worldTitleCanvasGroup.alpha = Mathf.Clamp01(elapsed / 0.3f);
+                yield return null;
+            }
+
+            _worldTitleCanvasGroup.alpha = 1f;
 
             // Hold
             yield return new WaitForSeconds(_config.worldTitleDuration);
 
             // Fade out
             elapsed = 0f;
-            while (elapsed < fadeTime)
+            while (elapsed < 0.3f)
             {
                 elapsed += Time.deltaTime;
-                _worldTitleCanvasGroup.alpha = 1f - Mathf.Clamp01(elapsed / fadeTime);
+                _worldTitleCanvasGroup.alpha = 1f - Mathf.Clamp01(elapsed / 0.3f);
                 yield return null;
             }
 
-            _worldTitleText.gameObject.SetActive(false);
+            _worldTitleCanvasGroup.alpha = 0f;
         }
 
-        private IEnumerator FlipOut(FlipDirection direction, bool fast)
+        private void CreateWorldTitleUI()
         {
-            if (_boardTransform == null) yield break;
-
-            float duration = fast ? _config.flipDuration * 0.5f : _config.flipDuration;
-            
-            // Try to sync with next beat
-            BeatClock beatClock = AudioManager.Instance?.BeatClock;
-            if (beatClock != null && beatClock.IsRunning)
-            {
-                float timeUntilBeat = beatClock.GetTimeUntilNextBeat();
-                if (timeUntilBeat > 0.05f && timeUntilBeat < duration * 2f)
-                {
-                    duration = timeUntilBeat;
-                }
-            }
-
-            Vector3 originalScale = _boardTransform.localScale;
-            Vector3 originalPosition = _boardTransform.position;
-            float originalAlpha = _boardCanvasGroup != null ? _boardCanvasGroup.alpha : 1f;
-
-            float elapsed = 0f;
-            while (elapsed < duration)
-            {
-                elapsed += Time.deltaTime;
-                float t = _config.flipEasing.Evaluate(elapsed / duration);
-
-                // Squash along flip axis
-                Vector3 scale = originalScale;
-                Vector3 offset = Vector3.zero;
-                
-                switch (direction)
-                {
-                    case FlipDirection.Right:
-                        scale.x = Mathf.Lerp(1f, _config.squashAmount, t);
-                        offset.x = Mathf.Lerp(0f, 2f, t);
-                        break;
-                    case FlipDirection.Left:
-                        scale.x = Mathf.Lerp(1f, _config.squashAmount, t);
-                        offset.x = Mathf.Lerp(0f, -2f, t);
-                        break;
-                    case FlipDirection.Down:
-                        scale.y = Mathf.Lerp(1f, _config.squashAmount, t);
-                        offset.y = Mathf.Lerp(0f, -2f, t);
-                        break;
-                    case FlipDirection.Up:
-                        scale.y = Mathf.Lerp(1f, _config.squashAmount, t);
-                        offset.y = Mathf.Lerp(0f, 2f, t);
-                        break;
-                }
-
-                _boardTransform.localScale = scale;
-                _boardTransform.position = originalPosition + offset;
-
-                if (_boardCanvasGroup != null)
-                {
-                    float darken = Mathf.Lerp(1f, _config.darkenMultiplier, t);
-                    _boardCanvasGroup.alpha = originalAlpha * darken;
-                }
-
-                yield return null;
-            }
-
-            // Fully squashed and off-screen
-            _boardTransform.localScale = Vector3.zero;
-            if (_boardCanvasGroup != null)
-            {
-                _boardCanvasGroup.alpha = 0f;
-            }
-        }
-
-        private IEnumerator FlipIn(FlipDirection direction, bool fast)
-        {
-            if (_boardTransform == null) yield break;
-
-            float duration = fast ? _config.flipDuration * 0.5f : _config.flipDuration;
-
-            Vector3 targetScale = Vector3.one;
-            Vector3 targetPosition = _boardTransform.position;
-            float targetAlpha = 1f;
-
-            // Start from opposite edge
-            Vector3 startOffset = Vector3.zero;
-            switch (direction)
-            {
-                case FlipDirection.Right:
-                    startOffset.x = -2f;
-                    break;
-                case FlipDirection.Left:
-                    startOffset.x = 2f;
-                    break;
-                case FlipDirection.Down:
-                    startOffset.y = 2f;
-                    break;
-                case FlipDirection.Up:
-                    startOffset.y = -2f;
-                    break;
-            }
-
-            _boardTransform.position = targetPosition + startOffset;
-            _boardTransform.localScale = Vector3.one * _config.squashAmount;
-            if (_boardCanvasGroup != null)
-            {
-                _boardCanvasGroup.alpha = 0f;
-            }
-
-            float elapsed = 0f;
-            while (elapsed < duration)
-            {
-                elapsed += Time.deltaTime;
-                float t = _config.flipEasing.Evaluate(elapsed / duration);
-
-                // Un-squash and slide in
-                Vector3 scale = targetScale;
-                Vector3 offset = Vector3.Lerp(startOffset, Vector3.zero, t);
-                
-                switch (direction)
-                {
-                    case FlipDirection.Right:
-                    case FlipDirection.Left:
-                        scale.x = Mathf.Lerp(_config.squashAmount, 1f, t);
-                        break;
-                    case FlipDirection.Down:
-                    case FlipDirection.Up:
-                        scale.y = Mathf.Lerp(_config.squashAmount, 1f, t);
-                        break;
-                }
-
-                _boardTransform.localScale = scale;
-                _boardTransform.position = targetPosition + offset;
-
-                if (_boardCanvasGroup != null)
-                {
-                    float brighten = Mathf.Lerp(_config.darkenMultiplier, 1f, t);
-                    _boardCanvasGroup.alpha = targetAlpha * brighten;
-                }
-
-                yield return null;
-            }
-
-            // Fully restored
-            _boardTransform.localScale = targetScale;
-            _boardTransform.position = targetPosition;
-            if (_boardCanvasGroup != null)
-            {
-                _boardCanvasGroup.alpha = targetAlpha;
-            }
-        }
-
-        private void EnsureWorldTitleUI()
-        {
-            if (_worldTitleText != null) return;
-
-            // Find or create canvas for world title
-            Canvas canvas = FindObjectOfType<Canvas>();
+            // Find or create canvas
+            Canvas canvas = FindAnyObjectByType<Canvas>();
             if (canvas == null)
             {
                 GameObject canvasObj = new GameObject("WorldTitleCanvas");
                 canvas = canvasObj.AddComponent<Canvas>();
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 100; // Above everything
-                canvasObj.AddComponent<UnityEngine.UI.CanvasScaler>();
-                canvasObj.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+                canvas.sortingOrder = 900;
+                canvasObj.AddComponent<CanvasScaler>();
+                canvasObj.AddComponent<GraphicRaycaster>();
             }
 
-            // Create world title text
-            GameObject titleObj = new GameObject("WorldTitleText");
+            GameObject titleObj = new GameObject("WorldTitle");
             titleObj.transform.SetParent(canvas.transform, false);
-            
-            _worldTitleText = titleObj.AddComponent<TextMeshProUGUI>();
-            _worldTitleText.fontSize = 72;
-            _worldTitleText.alignment = TextAlignmentOptions.Center;
-            _worldTitleText.fontStyle = FontStyles.Bold;
-            _worldTitleText.color = Color.white;
-            
-            RectTransform rectTransform = titleObj.GetComponent<RectTransform>();
-            rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            rectTransform.sizeDelta = new Vector2(800, 200);
-            rectTransform.anchoredPosition = Vector2.zero;
-            
+
             _worldTitleCanvasGroup = titleObj.AddComponent<CanvasGroup>();
             _worldTitleCanvasGroup.alpha = 0f;
-            
-            titleObj.SetActive(false);
-        }
 
-        /// <summary>
-        /// Resets level index (called when starting a new run).
-        /// </summary>
-        public void ResetLevelIndex()
-        {
-            _levelIndex = 0;
+            RectTransform rect = titleObj.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(800, 200);
+
+            _worldTitleText = titleObj.AddComponent<TextMeshProUGUI>();
+            _worldTitleText.fontSize = 72;
+            _worldTitleText.fontStyle = FontStyles.Bold;
+            _worldTitleText.alignment = TextAlignmentOptions.Center;
+            _worldTitleText.color = Color.white;
         }
     }
 }

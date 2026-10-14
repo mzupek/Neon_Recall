@@ -3,38 +3,43 @@ using UnityEngine;
 namespace NeonRecall.Game.Config
 {
     /// <summary>
-    /// Configuration for board cube-flip transitions and tile depth effects.
+    /// Configuration for board tile-shuffle transitions and tile depth effects.
     /// Auto-loads from Resources/BoardTransitionConfig_Default if not assigned.
     /// </summary>
     [CreateAssetMenu(fileName = "BoardTransitionConfig", menuName = "Neon Recall/Config/Board Transition Config")]
     public class BoardTransitionConfig : ScriptableObject
     {
         [Header("Transition Enable")]
-        [Tooltip("Master toggle for cube-flip transitions (false = instant swap)")]
+        [Tooltip("Master toggle for tile shuffle transitions (false = instant swap)")]
         public bool enableTransitions = true;
 
-        [Header("Level Transition")]
-        [Tooltip("Flip duration in seconds (used if BeatClock not running)")]
-        [Range(0.2f, 1.5f)]
-        public float flipDuration = 0.5f;
+        [Header("Tile Shuffle")]
+        [Tooltip("Duration for tiles to scatter out (in seconds, or beat subdivisions if BeatClock available)")]
+        [Range(0.2f, 1f)]
+        public float scatterDuration = 0.4f;
         
-        [Tooltip("Easing curve for flip animation (0-1 time, 0-1 value)")]
-        public AnimationCurve flipEasing = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+        [Tooltip("Duration for tiles to fly in (in seconds, or beat subdivisions if BeatClock available)")]
+        [Range(0.2f, 1f)]
+        public float flyInDuration = 0.5f;
         
-        [Tooltip("Flip direction order per level: 0=Right, 1=Down, 2=Left, 3=Up")]
-        public int[] flipDirectionOrder = new int[] { 0, 1, 2, 3 }; // Right, Down, Left, Up
+        [Tooltip("Stagger delay between tiles when no BeatClock (in seconds)")]
+        [Range(0.02f, 0.15f)]
+        public float staggerDelay = 0.06f;
         
-        [Tooltip("Maximum squash amount (scale toward 0 on flip axis)")]
-        [Range(0f, 0.3f)]
-        public float squashAmount = 0.1f;
+        [Tooltip("Random scatter distance (tiles slide this far in random directions)")]
+        [Range(2f, 10f)]
+        public float scatterDistance = 5f;
         
-        [Tooltip("Darken multiplier during flip")]
-        [Range(0.3f, 1f)]
-        public float darkenMultiplier = 0.6f;
+        [Tooltip("Easing curve for scatter/fly animations (0-1 time, 0-1 value)")]
+        public AnimationCurve shuffleEasing = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
         [Header("World Transition")]
-        [Tooltip("Enable double-flip for world transitions")]
-        public bool enableWorldDoubleFlip = true;
+        [Tooltip("World transitions use bigger/faster shuffle")]
+        public bool enableWorldShuffleBoost = true;
+        
+        [Tooltip("World transition shuffle distance multiplier")]
+        [Range(1.5f, 3f)]
+        public float worldScatterMultiplier = 2f;
         
         [Tooltip("World transition flash duration")]
         [Range(0.1f, 0.5f)]
@@ -83,26 +88,5 @@ namespace NeonRecall.Game.Config
         [Tooltip("Press spring-back duration")]
         [Range(0.05f, 0.3f)]
         public float pressDuration = 0.15f;
-
-        /// <summary>
-        /// Gets flip direction for a given level index (rotates through direction order).
-        /// </summary>
-        public FlipDirection GetFlipDirectionForLevel(int levelIndex)
-        {
-            if (flipDirectionOrder == null || flipDirectionOrder.Length == 0)
-                return FlipDirection.Right;
-            
-            int dirIndex = levelIndex % flipDirectionOrder.Length;
-            int dir = flipDirectionOrder[dirIndex];
-            return (FlipDirection)(dir % 4);
-        }
-    }
-
-    public enum FlipDirection
-    {
-        Right = 0,
-        Down = 1,
-        Left = 2,
-        Up = 3
     }
 }

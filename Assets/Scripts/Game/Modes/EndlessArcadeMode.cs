@@ -501,24 +501,38 @@ namespace NeonRecall.Game.Modes
                 }
             }
 
-            // Swap the board layout if this level uses a different one
+            // ALWAYS show transition - even if board doesn't change (quick reshuffle)
             bool boardChanged = settings.board != null && settings.board != _currentBoard;
-            if (boardChanged && _boardSpawner != null && _patternManager != null)
+            bool isWorldChange = worldChanged;
+            
+            if (_boardSpawner != null && _patternManager != null && _transitionController != null)
             {
-                // Use cube-flip transition (waits for spawn to complete internally)
-                bool isWorldChange = worldChanged;
-                yield return _transitionController.PerformLevelTransition(() =>
+                if (boardChanged)
                 {
-                    _patternManager.ResetPattern();
-                    _boardSpawner.ClearBoard();
-                    _boardSpawner.SetBoardDefinition(settings.board);
-                    _boardSpawner.SpawnBoard();
-                    _transitionController.SetBoardTransform(_boardSpawner.transform);
-                }, isWorldChange);
+                    // Board swap with shuffle transition (waits for spawn to complete internally)
+                    yield return _transitionController.PerformLevelTransition(() =>
+                    {
+                        _patternManager.ResetPattern();
+                        _boardSpawner.ClearBoard();
+                        _boardSpawner.SetBoardDefinition(settings.board);
+                        _boardSpawner.SpawnBoard();
+                        _transitionController.SetBoardTransform(_boardSpawner.transform);
+                    }, isWorldChange, false);
 
-                _currentBoard = settings.board;
-                Debug.Log($"[EndlessArcadeMode] Board swapped to layout: {settings.board.name}");
-                
+                    _currentBoard = settings.board;
+                    Debug.Log($"[EndlessArcadeMode] Board swapped to layout: {settings.board.name}");
+                }
+                else
+                {
+                    // Same board - quick reshuffle without swap
+                    yield return _transitionController.PerformLevelTransition(() =>
+                    {
+                        _patternManager.ResetPattern();
+                        // Don't clear/respawn board, just reset pattern
+                    }, isWorldChange, true);
+                    
+                    Debug.Log($"[EndlessArcadeMode] Board reshuffled (same layout)");
+                }
                 // Show compact banner AFTER transition lands
                 if (useCompactBanner)
                 {
