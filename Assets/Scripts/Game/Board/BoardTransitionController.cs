@@ -6,6 +6,7 @@ using NeonRecall.Game.Rhythm;
 using NeonRecall.Game.Tiles;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace NeonRecall.Game.Board
 {
@@ -234,7 +235,7 @@ namespace NeonRecall.Game.Board
             if (beatClock != null && beatClock.IsRunning)
             {
                 // Use beat subdivisions (e.g., 16th notes)
-                stagger = beatClock.SecondsPerBeat / 4f;
+                stagger = beatClock.BeatInterval / 4f;
             }
 
             // Animate tiles in with stagger

@@ -129,7 +129,6 @@ namespace NeonRecall.Game.Modes
             // Reset transition controller for new run
             if (_transitionController != null)
             {
-                _transitionController.ResetLevelIndex();
                 if (_boardSpawner != null)
                 {
                     _transitionController.SetBoardTransform(_boardSpawner.transform);
