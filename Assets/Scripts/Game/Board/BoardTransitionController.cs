@@ -294,7 +294,7 @@ namespace NeonRecall.Game.Board
             if (isWorldChange)
             {
                 // Calculate world number from context (EndlessArcadeMode will have set this)
-                var endlessMode = FindAnyObjectByType<EndlessArcadeMode>();
+                var endlessMode = FindAnyObjectByType<NeonRecall.Game.Modes.EndlessArcadeMode>();
                 if (endlessMode != null)
                 {
                     int worldNum = (endlessMode.CurrentLevel / 6) + 1;
