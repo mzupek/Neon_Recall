@@ -632,6 +632,19 @@ namespace NeonRecall.Game.Pattern
                     AddConnectedRandomTile();
                 }
 
+                // Variety pass: replace lazy back-and-forth / one-corner patterns
+                if (PatternLacksVariety())
+                {
+                    int len = _pattern.Count;
+                    for (int attempt = 0; attempt < 6 && PatternLacksVariety(); attempt++)
+                    {
+                        _pattern.Clear();
+                        while (_pattern.Count < len) AddConnectedRandomTile();
+                    }
+                    Debug.Log($"[PatternManager] Re-rolled pattern for variety: [{string.Join(",", _pattern)}]");
+                }
+                DecayRecentTileUse();
+
                 string newPatternStr = string.Join(",", _pattern);
                 Debug.Log($"[PatternManager] Starting new round {_currentRound}. Pattern length: {_pattern.Count}, pattern=[{newPatternStr}], currentStep={_currentInputIndex}");
             }
@@ -809,6 +822,21 @@ namespace NeonRecall.Game.Pattern
         /// Adds a random tile connected to the last tile in the pattern (connected walk).
         /// Falls back to any random tile if pattern is empty or no neighbors found.
         /// </summary>
+        // How often each tile has shown up in recent patterns (decays each round).
+        // Used to spread patterns across the whole layout instead of one corner.
+        private readonly Dictionary<int, float> _recentTileUse = new Dictionary<int, float>();
+
+        private void DecayRecentTileUse()
+        {
+            var keys = new List<int>(_recentTileUse.Keys);
+            foreach (var k in keys) _recentTileUse[k] *= 0.6f;
+        }
+
+        /// <summary>
+        /// Adds a tile chosen for variety: never the same tile twice in a row, avoids A-B-A
+        /// ping-pong, favors tiles not yet in this pattern and not used much lately.
+        /// Neighbors of the last tile get a small bonus so patterns still flow.
+        /// </summary>
         private void AddConnectedRandomTile()
         {
             if (_allTiles.Count == 0)
@@ -817,30 +845,55 @@ namespace NeonRecall.Game.Pattern
                 return;
             }
 
-            int tileIndex = -1;
+            int n = _pattern.Count;
+            int last = n > 0 ? _pattern[n - 1] : -1;
+            int beforeLast = n > 1 ? _pattern[n - 2] : -1;
+            var neighbors = last >= 0 ? GetNeighborTiles(last) : new List<int>();
 
-            // If pattern has tiles, try to pick a neighbor of the last tile
-            if (_pattern.Count > 0)
+            var candidates = new List<int>();
+            var weights = new List<float>();
+            float total = 0f;
+            foreach (var tile in _allTiles)
             {
-                int lastTile = _pattern[_pattern.Count - 1];
-                List<int> neighborIndices = GetNeighborTiles(lastTile);
-                
-                if (neighborIndices.Count > 0)
-                {
-                    tileIndex = neighborIndices[Random.Range(0, neighborIndices.Count)];
-                    Debug.Log($"[PatternManager] Added connected tile {tileIndex} (neighbor of {lastTile})");
-                }
+                if (tile == null) continue;
+                int idx = tile.TileIndex;
+                if (idx == last && _allTiles.Count > 1) continue;
+                float w = 1f;
+                if (idx == beforeLast && _allTiles.Count > 2) w *= 0.05f;   // no back-and-forth
+                int inPattern = 0;
+                foreach (var p in _pattern) if (p == idx) inPattern++;
+                w /= (1f + inPattern) * (1f + inPattern);                   // spread within pattern
+                _recentTileUse.TryGetValue(idx, out float recent);
+                w /= 1f + recent;                                           // spread across rounds
+                if (neighbors.Contains(idx)) w *= 1.5f;                     // gentle flow
+                candidates.Add(idx);
+                weights.Add(w);
+                total += w;
             }
 
-            // Fallback: pick any random tile
-            if (tileIndex == -1)
+            int tileIndex = candidates.Count > 0 ? candidates[0] : _allTiles[0].TileIndex;
+            float roll = Random.value * total;
+            for (int c = 0; c < candidates.Count; c++)
             {
-                int randomIndex = Random.Range(0, _allTiles.Count);
-                tileIndex = _allTiles[randomIndex].TileIndex;
-                Debug.Log($"[PatternManager] Added random tile {tileIndex} (no neighbors or first tile)");
+                roll -= weights[c];
+                if (roll <= 0f) { tileIndex = candidates[c]; break; }
             }
 
             _pattern.Add(tileIndex);
+            _recentTileUse.TryGetValue(tileIndex, out float used);
+            _recentTileUse[tileIndex] = used + 1f;
+        }
+
+        /// <summary>True if the pattern is a lazy 2-tile toggle or ignores most of the board.</summary>
+        private bool PatternLacksVariety()
+        {
+            if (_pattern.Count < 3) return false;
+            var distinct = new HashSet<int>(_pattern);
+            int wanted = Mathf.Min(_allTiles.Count, Mathf.Max(3, Mathf.CeilToInt(_pattern.Count * 0.6f)));
+            if (distinct.Count < wanted) return true;
+            for (int k = 2; k < _pattern.Count; k++)
+                if (_pattern[k] == _pattern[k - 2] && _pattern[k - 1] == _pattern[k - 3 < 0 ? k - 1 : k - 3]) return true;
+            return false;
         }
 
         /// <summary>
