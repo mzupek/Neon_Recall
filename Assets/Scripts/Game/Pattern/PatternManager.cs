@@ -592,6 +592,7 @@ namespace NeonRecall.Game.Pattern
                 }
 
                 bool runOpeningRound = _isFirstRound && _pattern.Count == 0;
+                int keepPrefix = _pattern.Count; // tiles carried over from earlier rounds stay fixed
 
                 // Honor initialPatternLength on first round
                 if (_isFirstRound && _pattern.Count == 0)
@@ -638,7 +639,7 @@ namespace NeonRecall.Game.Pattern
                     int len = _pattern.Count;
                     for (int attempt = 0; attempt < 6 && PatternLacksVariety(); attempt++)
                     {
-                        _pattern.Clear();
+                        _pattern.RemoveRange(keepPrefix, _pattern.Count - keepPrefix);
                         while (_pattern.Count < len) AddConnectedRandomTile();
                     }
                     Debug.Log($"[PatternManager] Re-rolled pattern for variety: [{string.Join(",", _pattern)}]");
@@ -891,9 +892,10 @@ namespace NeonRecall.Game.Pattern
             var distinct = new HashSet<int>(_pattern);
             int wanted = Mathf.Min(_allTiles.Count, Mathf.Max(3, Mathf.CeilToInt(_pattern.Count * 0.6f)));
             if (distinct.Count < wanted) return true;
+            int pingPongs = 0;
             for (int k = 2; k < _pattern.Count; k++)
-                if (_pattern[k] == _pattern[k - 2] && _pattern[k - 1] == _pattern[k - 3 < 0 ? k - 1 : k - 3]) return true;
-            return false;
+                if (_pattern[k] == _pattern[k - 2]) pingPongs++;
+            return pingPongs > 0 && _allTiles.Count > 2;
         }
 
         /// <summary>
