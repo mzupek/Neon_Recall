@@ -34,9 +34,25 @@ namespace NeonRecall.Game.Modes
             // Validate and spawn rider
             if (_riderPrefab == null)
             {
-                Debug.LogError("[WalkController] _riderPrefab is not assigned! Cannot spawn rider. Please run 'Neon Recall > Build Adventure MVP'.");
-                enabled = false;
-                return;
+                Debug.LogWarning("[WalkController] _riderPrefab not assigned, attempting to load from Resources...");
+                
+                // Try to load from Resources
+                _riderPrefab = Resources.Load<GameObject>("Adventure/HoverRider");
+                
+                if (_riderPrefab == null)
+                {
+                    Debug.LogWarning("[WalkController] HoverRider prefab not found in Resources, creating dynamically...");
+                    _riderPrefab = CreateRiderAtRuntime();
+                }
+                
+                if (_riderPrefab == null)
+                {
+                    Debug.LogError("[WalkController] Failed to create rider! Cannot proceed.");
+                    enabled = false;
+                    return;
+                }
+                
+                Debug.Log("[WalkController] ✓ Rider loaded/created successfully at runtime");
             }
             
             Vector3 startPos = new Vector3(-5f, _groundY, 0f);
@@ -133,6 +149,83 @@ namespace NeonRecall.Game.Modes
         private void TriggerEncounter()
         {
             GameFlowManager.Instance.StartNextEncounter();
+        }
+        
+        /// <summary>
+        /// Runtime fallback: Create rider GameObject from sprite if prefab not available
+        /// </summary>
+        private GameObject CreateRiderAtRuntime()
+        {
+            // Try to load hero_ride sprite from Resources
+            Sprite riderSprite = Resources.Load<Sprite>("hero_ride");
+            
+            if (riderSprite == null)
+            {
+                // Try to find it in Assets
+                #if UNITY_EDITOR
+                riderSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Sprites/hero_ride.png");
+                #endif
+            }
+            
+            if (riderSprite == null)
+            {
+                Debug.LogError("[WalkController] hero_ride sprite not found!");
+                return null;
+            }
+            
+            // Create rider GameObject
+            var riderObj = new GameObject("RuntimeHoverRider");
+            
+            // Sprite renderer
+            var spriteObj = new GameObject("RiderSprite");
+            spriteObj.transform.SetParent(riderObj.transform);
+            var sr = spriteObj.AddComponent<SpriteRenderer>();
+            sr.sprite = riderSprite;
+            sr.sortingOrder = 30;
+            
+            // Add HoverRide script
+            var hoverRide = spriteObj.AddComponent<HoverRide>();
+            
+            // Create simple glow
+            var glowObj = new GameObject("Glow");
+            glowObj.transform.SetParent(riderObj.transform);
+            glowObj.transform.localPosition = new Vector3(0, -0.5f, 0);
+            glowObj.transform.localScale = new Vector3(1.5f, 0.5f, 1f);
+            
+            var glowSr = glowObj.AddComponent<SpriteRenderer>();
+            glowSr.color = new Color(0, 1, 1, 0.4f);
+            glowSr.sortingOrder = 5;
+            
+            // Create simple circle sprite for glow
+            Texture2D glowTex = new Texture2D(64, 64);
+            Color[] pixels = new Color[64 * 64];
+            for (int y = 0; y < 64; y++)
+            {
+                for (int x = 0; x < 64; x++)
+                {
+                    float dist = Vector2.Distance(new Vector2(x, y), new Vector2(32, 32));
+                    float alpha = Mathf.Clamp01(1f - (dist / 32f));
+                    alpha = Mathf.Pow(alpha, 2f);
+                    pixels[y * 64 + x] = new Color(1, 1, 1, alpha);
+                }
+            }
+            glowTex.SetPixels(pixels);
+            glowTex.Apply();
+            
+            glowSr.sprite = Sprite.Create(glowTex, new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f), 100f);
+            
+            // Add trail
+            var trail = spriteObj.AddComponent<TrailRenderer>();
+            trail.time = 0.3f;
+            trail.startWidth = 0.3f;
+            trail.endWidth = 0.05f;
+            trail.startColor = new Color(0, 1, 1, 0.6f);
+            trail.endColor = new Color(0, 0.5f, 1, 0);
+            trail.enabled = false;
+            
+            Debug.Log("[WalkController] ✓ Created rider at runtime from hero_ride sprite");
+            
+            return riderObj;
         }
     }
 }

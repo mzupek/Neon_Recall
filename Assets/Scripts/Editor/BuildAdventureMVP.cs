@@ -157,7 +157,7 @@ namespace NeonRecall.Editor
             CreateParallaxLayer("bg_near_ground", -1f, 0.6f, 20);
             CreateParallaxLayer("bg_foreground", 1f, 0.9f, 40); // z=1 to be in front of rider
             
-            // Create rider prefab on the fly
+            // Create rider prefab and copy to Resources for runtime fallback
             var riderPrefab = CreateHoverRiderPrefab();
             
             // Walk controller
@@ -171,8 +171,33 @@ namespace NeonRecall.Editor
             so.FindProperty("_checkpointDistance").floatValue = 10f;
             so.ApplyModifiedProperties();
             
+            // CRITICAL: Mark dirty and save to persist the reference
+            EditorUtility.SetDirty(controller);
+            EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Adventure_Walk.unity");
-            Debug.Log("  ✓ Adventure_Walk scene saved");
+            
+            // Force asset database refresh
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            
+            Debug.Log("  ✓ Adventure_Walk scene saved with _riderPrefab assigned");
+            
+            // Verify the assignment was saved
+            var verifyScene = EditorSceneManager.OpenScene($"{SCENES_PATH}/Adventure_Walk.unity", OpenSceneMode.Single);
+            var verifyController = Object.FindFirstObjectByType<Game.Modes.WalkController>();
+            if (verifyController != null)
+            {
+                SerializedObject verifySo = new SerializedObject(verifyController);
+                var verifyPrefab = verifySo.FindProperty("_riderPrefab").objectReferenceValue;
+                if (verifyPrefab != null)
+                {
+                    Debug.Log($"  ✓ Verified: _riderPrefab is assigned to {verifyPrefab.name}");
+                }
+                else
+                {
+                    Debug.LogError("  ✗ VERIFICATION FAILED: _riderPrefab is still null after save!");
+                }
+            }
         }
         
         private static GameObject CreateHoverRiderPrefab()
@@ -235,17 +260,33 @@ namespace NeonRecall.Editor
             hoverSo.FindProperty("_trail").objectReferenceValue = trail;
             hoverSo.ApplyModifiedProperties();
             
-            // Save as prefab
+            // Save as prefab in both locations (Prefabs and Resources)
             string prefabPath = "Assets/Prefabs/Hero/HoverRider.prefab";
+            string resourcesPath = "Assets/Resources/Adventure/HoverRider.prefab";
+            
             if (!Directory.Exists("Assets/Prefabs/Hero"))
             {
                 Directory.CreateDirectory("Assets/Prefabs/Hero");
             }
             
+            if (!Directory.Exists("Assets/Resources/Adventure"))
+            {
+                Directory.CreateDirectory("Assets/Resources/Adventure");
+                AssetDatabase.Refresh();
+            }
+            
+            // Save main prefab
             var prefab = PrefabUtility.SaveAsPrefabAsset(riderObj, prefabPath);
+            
+            // Copy to Resources for runtime fallback
+            AssetDatabase.CopyAsset(prefabPath, resourcesPath);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            
             Object.DestroyImmediate(riderObj);
             
             Debug.Log($"  ✓ Created HoverRider prefab at {prefabPath}");
+            Debug.Log($"  ✓ Copied to Resources at {resourcesPath}");
             return prefab;
         }
         
