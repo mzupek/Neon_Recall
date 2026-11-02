@@ -1,0 +1,81 @@
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections;
+using TMPro;
+
+namespace NeonRecall.UI
+{
+    /// <summary>
+    /// Displays glitchy neon encounter transition card before puzzle.
+    /// </summary>
+    public class TransitionController : MonoBehaviour
+    {
+        [SerializeField] private TextMeshProUGUI _encounterNameText;
+        [SerializeField] private TextMeshProUGUI _encounterSubtitleText;
+        [SerializeField] private CanvasGroup _canvasGroup;
+        [SerializeField] private float _displayDuration = 2f;
+        
+        private void Start()
+        {
+            var encounter = Game.Modes.GameFlowManager.Instance.GetCurrentEncounter();
+            if (encounter != null)
+            {
+                if (_encounterNameText != null)
+                {
+                    _encounterNameText.text = encounter.name.ToUpper();
+                }
+                
+                if (_encounterSubtitleText != null)
+                {
+                    string subtitle = encounter.type switch
+                    {
+                        Game.Modes.GameFlowManager.EncounterType.Gate => "BREACH THE LOCK",
+                        Game.Modes.GameFlowManager.EncounterType.Bridge => "CROSS THE GAP",
+                        Game.Modes.GameFlowManager.EncounterType.Drone => "DRONE ENGAGED",
+                        Game.Modes.GameFlowManager.EncounterType.Boss => "BOSS FIGHT",
+                        _ => "PREPARE"
+                    };
+                    _encounterSubtitleText.text = subtitle;
+                }
+            }
+            
+            StartCoroutine(ShowAndTransition());
+        }
+        
+        private IEnumerator ShowAndTransition()
+        {
+            // Fade in
+            if (_canvasGroup != null)
+            {
+                float elapsed = 0f;
+                float fadeDuration = 0.5f;
+                while (elapsed < fadeDuration)
+                {
+                    elapsed += Time.deltaTime;
+                    _canvasGroup.alpha = elapsed / fadeDuration;
+                    yield return null;
+                }
+                _canvasGroup.alpha = 1f;
+            }
+            
+            // Hold
+            yield return new WaitForSeconds(_displayDuration);
+            
+            // Fade out
+            if (_canvasGroup != null)
+            {
+                float elapsed = 0f;
+                float fadeDuration = 0.5f;
+                while (elapsed < fadeDuration)
+                {
+                    elapsed += Time.deltaTime;
+                    _canvasGroup.alpha = 1f - (elapsed / fadeDuration);
+                    yield return null;
+                }
+            }
+            
+            // Load puzzle scene
+            Game.Modes.GameFlowManager.Instance.LoadPuzzleScene();
+        }
+    }
+}
