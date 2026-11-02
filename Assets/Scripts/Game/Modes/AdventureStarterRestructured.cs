@@ -25,6 +25,7 @@ namespace NeonRecall.Game.Modes
                 _boardSpawner = FindObjectOfType<BoardSpawner>();
             }
             
+            // Start adventure immediately - board will spawn async but adventure hero starts now
             StartAdventure();
         }
         
@@ -32,10 +33,17 @@ namespace NeonRecall.Game.Modes
         {
             Debug.Log("[AdventureStarter] Starting restructured Adventure mode...");
             
-            // Spawn tile board (hidden until puzzle mode)
+            // Start adventure mode FIRST so hero spawns
+            if (_adventureMode != null)
+            {
+                _adventureMode.StartAdventure();
+                Debug.Log("[AdventureStarter] Adventure started, hero should be walking");
+            }
+            
+            // Spawn tile board in parallel (hidden until puzzle mode)
             if (_boardSpawner != null)
             {
-                StartCoroutine(SpawnBoardAndStart());
+                StartCoroutine(SpawnBoardAsync());
             }
             else
             {
@@ -43,35 +51,14 @@ namespace NeonRecall.Game.Modes
             }
         }
         
-        private System.Collections.IEnumerator SpawnBoardAndStart()
+        private System.Collections.IEnumerator SpawnBoardAsync()
         {
             _boardSpawner.SpawnBoard(_gridSize);
             
-            // Wait for board to actually spawn
-            yield return new WaitForSeconds(0.5f);
+            // Wait for board to spawn
+            yield return new WaitForSeconds(1f);
             
-            Debug.Log("[AdventureStarter] Board ready, starting adventure...");
-            
-            // Register tiles with PatternManager
-            var patternManager = FindObjectOfType<Game.Pattern.PatternManager>();
-            if (patternManager != null)
-            {
-                patternManager.ResetPattern();
-                
-                var tiles = FindObjectsOfType<Game.Tiles.TileController>();
-                foreach (var tile in tiles)
-                {
-                    patternManager.RegisterTile(tile);
-                }
-                
-                Debug.Log($"[AdventureStarter] Registered {tiles.Length} tiles");
-            }
-            
-            // Start adventure mode
-            if (_adventureMode != null)
-            {
-                _adventureMode.StartAdventure();
-            }
+            Debug.Log("[AdventureStarter] Board spawned in background");
         }
     }
 }
