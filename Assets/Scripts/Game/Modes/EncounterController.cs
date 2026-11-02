@@ -353,12 +353,18 @@ namespace NeonRecall.Game.Modes
         {
             yield return new WaitForSeconds(1f);
             
-            Debug.Log($"[EncounterController] Encounter complete: {_currentEncounter.encounterName}");
+            string encounterName = _currentEncounter != null ? _currentEncounter.encounterName : 
+                                  (_currentInteractionPoint != null ? _currentInteractionPoint.EncounterName : "Unknown");
+            Debug.Log($"[EncounterController] Encounter complete: {encounterName}");
             
             if (_adventureHUD != null)
             {
                 _adventureHUD.HideEncounter();
             }
+            
+            // Notify AdventureModeRestructured that encounter is complete
+            Debug.Log("[EncounterController] Firing OnEncounterComplete event");
+            OnEncounterComplete?.Invoke(true); // true = success
             
             // Move to next encounter
             _currentEncounterIndex++;

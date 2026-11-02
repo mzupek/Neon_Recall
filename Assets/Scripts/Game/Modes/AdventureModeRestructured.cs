@@ -67,6 +67,39 @@ namespace NeonRecall.Game.Modes
             {
                 _encounterController = FindObjectOfType<EncounterController>();
             }
+            
+            // Subscribe to encounter completion
+            if (_encounterController != null)
+            {
+                _encounterController.OnEncounterComplete += OnEncounterFinished;
+            }
+        }
+        
+        private void OnDestroy()
+        {
+            if (_encounterController != null)
+            {
+                _encounterController.OnEncounterComplete -= OnEncounterFinished;
+            }
+        }
+        
+        private void OnEncounterFinished(bool success)
+        {
+            Debug.Log($"[AdventureMode] Encounter finished: {(success ? "SUCCESS" : "FAILURE")}");
+            StartCoroutine(ReturnToWalkView());
+        }
+        
+        private IEnumerator ReturnToWalkView()
+        {
+            yield return new WaitForSeconds(0.5f);
+            
+            // Transition back to walk view
+            yield return StartCoroutine(TransitionToWalkView());
+            
+            Debug.Log("[AdventureMode] Returned to walk view, resuming walking");
+            
+            // Resume walking
+            StartWalking();
         }
         
         public void StartAdventure()
@@ -203,17 +236,23 @@ namespace NeonRecall.Game.Modes
             // Show prompt
             Debug.Log($"[AdventureMode] Encounter: {_currentInteraction.EncounterName} - {_currentInteraction.PromptText}");
             
-            // TODO: Show interaction prompt UI
+            if (_hud != null)
+            {
+                _hud.ShowEncounterStart(_currentInteraction.EncounterName);
+            }
             
-            yield return new WaitForSeconds(1f);
+            // Auto-dismiss after 1.5s
+            yield return new WaitForSeconds(1.5f);
             
-            // Transition to puzzle view
+            // Transition to puzzle view (board activated, centered, scaled, backgrounds dimmed)
             yield return StartCoroutine(TransitionToPuzzleView());
             
-            // Start the puzzle/combat
+            Debug.Log("[AdventureMode] Puzzle view ready, starting pattern...");
+            
+            // NOW start the pattern through EncounterController
             if (_encounterController != null)
             {
-                _encounterController.StartEncounter(_currentInteraction);
+                _encounterController.StartPattern(_currentInteraction);
             }
         }
         
