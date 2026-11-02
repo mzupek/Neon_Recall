@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using NeonRecall.Data;
 
 namespace NeonRecall.Game.Modes
 {
@@ -46,6 +47,10 @@ namespace NeonRecall.Game.Modes
         // Encounter progression
         public int CurrentEncounterIndex { get; private set; } = 0;
         public EncounterData[] Encounters { get; private set; }
+        
+        // Chapter system
+        private Data.ChapterData _currentChapter;
+        private int _currentStepIndex = 0;
         
         // Scene names
         private const string SCENE_TITLE = "Title";
@@ -235,7 +240,7 @@ namespace NeonRecall.Game.Modes
             Debug.Log($"[GameFlowManager] Used {amount} energy. Remaining: {PlayerEnergy}");
         }
         
-        public ChapterStep GetCurrentEncounter()
+        public Data.ChapterStep GetCurrentEncounter()
         {
             if (_currentChapter != null && _currentStepIndex >= 0 && _currentStepIndex < _currentChapter.steps.Count)
             {

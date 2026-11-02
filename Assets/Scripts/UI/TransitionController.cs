@@ -33,11 +33,11 @@ namespace NeonRecall.UI
             }
             
             var encounter = flowManager.GetCurrentEncounter();
-            if (encounter != null)
+            if (encounter != null && encounter.encounterConfig != null)
             {
                 if (_encounterNameText != null)
                 {
-                    _encounterNameText.text = encounter.name.ToUpper();
+                    _encounterNameText.text = encounter.encounterConfig.enemyId.ToUpper();
                 }
                 else
                 {
@@ -46,14 +46,24 @@ namespace NeonRecall.UI
                 
                 if (_encounterSubtitleText != null)
                 {
-                    string subtitle = encounter.type switch
+                    string subtitle = "PREPARE FOR ENCOUNTER";
+                    if (encounter.encounterConfig.enemyId.Contains("gate", System.StringComparison.OrdinalIgnoreCase))
                     {
-                        Game.Modes.GameFlowManager.EncounterType.Gate => "BREACH THE LOCK",
-                        Game.Modes.GameFlowManager.EncounterType.Bridge => "CROSS THE GAP",
-                        Game.Modes.GameFlowManager.EncounterType.Drone => "DRONE ENGAGED",
-                        Game.Modes.GameFlowManager.EncounterType.Boss => "BOSS FIGHT",
-                        _ => "PREPARE"
-                    };
+                        subtitle = "BREACH THE LOCK";
+                    }
+                    else if (encounter.encounterConfig.enemyId.Contains("bridge", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        subtitle = "CROSS THE GAP";
+                    }
+                    else if (encounter.encounterConfig.enemyId.Contains("drone", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        subtitle = "DRONE ENGAGED";
+                    }
+                    else if (encounter.encounterConfig.enemyId.Contains("boss", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        subtitle = "BOSS FIGHT";
+                    }
+                    
                     _encounterSubtitleText.text = subtitle;
                 }
                 else
