@@ -1,0 +1,399 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using System.Collections.Generic;
+using System.IO;
+using TMPro;
+
+namespace NeonRecall.Editor
+{
+    /// <summary>
+    /// Automated builder for multi-scene Adventure MVP.
+    /// Creates all scenes from scratch with ZERO manual Inspector work.
+    /// Menu: Neon Recall > Build Adventure MVP
+    /// </summary>
+    public static class BuildAdventureMVP
+    {
+        private const string SCENES_PATH = "Assets/Scenes";
+        
+        [MenuItem("Neon Recall/Build Adventure MVP")]
+        public static void BuildAll()
+        {
+            Debug.Log("[BuildAdventureMVP] Starting automated scene construction...");
+            
+            // Ensure scenes folder exists
+            if (!Directory.Exists(SCENES_PATH))
+            {
+                Directory.CreateDirectory(SCENES_PATH);
+            }
+            
+            // Build each scene
+            BuildTitleScene();
+            BuildBackstoryScene();
+            BuildWalkScene();
+            BuildTransitionScene();
+            BuildPuzzleScene();
+            BuildResultsScene();
+            
+            // Update Build Settings
+            UpdateBuildSettings();
+            
+            Debug.Log("[BuildAdventureMVP] ✓ All scenes created and added to Build Settings!");
+            EditorUtility.DisplayDialog("Adventure MVP", "All scenes built successfully!\n\nReady to play from Title scene.", "OK");
+        }
+        
+        private static void BuildTitleScene()
+        {
+            Debug.Log("[BuildAdventureMVP] Building Title scene...");
+            
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            
+            // Canvas
+            var canvas = CreateCanvas("TitleCanvas");
+            
+            // Background image
+            var bg = CreateImage(canvas.transform, "Background", new Vector2(0, 0), new Vector2(1920, 1080));
+            var bgImage = bg.GetComponent<Image>();
+            bgImage.color = new Color(0.05f, 0.05f, 0.15f); // Dark blue-black
+            
+            // Title text
+            var title = CreateText(canvas.transform, "TitleText", new Vector2(0, 200), "NEON RECALL", 80);
+            title.color = Color.cyan;
+            
+            // Start button
+            var startBtn = CreateButton(canvas.transform, "StartButton", new Vector2(0, -50), new Vector2(300, 80), "ADVENTURE");
+            startBtn.onClick.AddListener(() => Game.Modes.GameFlowManager.Instance.StartNewGame());
+            
+            // Classic button
+            var classicBtn = CreateButton(canvas.transform, "ClassicButton", new Vector2(0, -150), new Vector2(300, 80), "CLASSIC");
+            classicBtn.onClick.AddListener(() => Game.Modes.GameFlowManager.Instance.LoadClassicMode());
+            
+            EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Title.unity");
+            Debug.Log("  ✓ Title scene saved");
+        }
+        
+        private static void BuildBackstoryScene()
+        {
+            Debug.Log("[BuildAdventureMVP] Building Backstory scene...");
+            
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            
+            var canvas = CreateCanvas("BackstoryCanvas");
+            
+            // Background
+            var bg = CreateImage(canvas.transform, "Background", Vector2.zero, new Vector2(1920, 1080));
+            bg.GetComponent<Image>().color = new Color(0.05f, 0.05f, 0.15f);
+            
+            // Text display
+            var textDisplay = CreateText(canvas.transform, "TextDisplay", new Vector2(0, 100), "", 32);
+            textDisplay.alignment = TextAlignmentOptions.Center;
+            var textRect = textDisplay.GetComponent<RectTransform>();
+            textRect.sizeDelta = new Vector2(1400, 600);
+            
+            // Continue button
+            var continueBtn = CreateButton(canvas.transform, "ContinueButton", new Vector2(0, -300), new Vector2(250, 70), "CONTINUE");
+            
+            // Skip button
+            var skipBtn = CreateButton(canvas.transform, "SkipButton", new Vector2(400, -300), new Vector2(200, 70), "SKIP");
+            
+            // Controller
+            var controller = new GameObject("BackstoryController");
+            var backstoryController = controller.AddComponent<UI.BackstoryController>();
+            
+            // Wire references via SerializedObject
+            SerializedObject so = new SerializedObject(backstoryController);
+            so.FindProperty("_textDisplay").objectReferenceValue = textDisplay;
+            so.FindProperty("_continueButton").objectReferenceValue = continueBtn;
+            so.FindProperty("_skipButton").objectReferenceValue = skipBtn;
+            so.ApplyModifiedProperties();
+            
+            // Create BackstoryData asset if needed
+            string dataPath = "Assets/Resources/BackstoryData.asset";
+            if (!File.Exists(dataPath))
+            {
+                var data = ScriptableObject.CreateInstance<UI.BackstoryData>();
+                if (!Directory.Exists("Assets/Resources"))
+                {
+                    Directory.CreateDirectory("Assets/Resources");
+                }
+                AssetDatabase.CreateAsset(data, dataPath);
+                AssetDatabase.SaveAssets();
+            }
+            
+            EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Backstory.unity");
+            Debug.Log("  ✓ Backstory scene saved");
+        }
+        
+        private static void BuildWalkScene()
+        {
+            Debug.Log("[BuildAdventureMVP] Building Adventure_Walk scene...");
+            
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            
+            // Camera setup
+            var mainCam = Camera.main;
+            if (mainCam != null)
+            {
+                mainCam.orthographic = true;
+                mainCam.orthographicSize = 5f;
+                mainCam.backgroundColor = Color.black;
+            }
+            
+            // Create parallax layers
+            CreateParallaxLayer("bg_far_sky", -3f, 0.1f);
+            CreateParallaxLayer("bg_mid_city", -2f, 0.3f);
+            CreateParallaxLayer("bg_near_ground", -1f, 0.6f);
+            CreateParallaxLayer("bg_foreground", 0f, 0.9f);
+            
+            // Walk controller
+            var controllerObj = new GameObject("WalkController");
+            var controller = controllerObj.AddComponent<Game.Modes.WalkController>();
+            
+            // Load hero prefab
+            var heroPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Hero/Hacker_Hero_Rig.prefab");
+            
+            SerializedObject so = new SerializedObject(controller);
+            so.FindProperty("_heroPrefab").objectReferenceValue = heroPrefab;
+            so.FindProperty("_walkSpeed").floatValue = 2f;
+            so.FindProperty("_groundY").floatValue = -2f;
+            so.FindProperty("_checkpointDistance").floatValue = 10f;
+            so.ApplyModifiedProperties();
+            
+            EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Adventure_Walk.unity");
+            Debug.Log("  ✓ Adventure_Walk scene saved");
+        }
+        
+        private static void CreateParallaxLayer(string spriteName, float z, float scrollSpeed)
+        {
+            var go = new GameObject($"Parallax_{spriteName}");
+            go.transform.position = new Vector3(0, 0, z);
+            
+            var sr = go.AddComponent<SpriteRenderer>();
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/Backgrounds/Themes/{spriteName}.png");
+            if (sprite != null)
+            {
+                sr.sprite = sprite;
+            }
+            
+            var parallax = go.AddComponent<Game.Modes.ParallaxLayer>();
+            SerializedObject so = new SerializedObject(parallax);
+            so.FindProperty("_scrollSpeed").floatValue = scrollSpeed;
+            so.ApplyModifiedProperties();
+        }
+        
+        private static void BuildTransitionScene()
+        {
+            Debug.Log("[BuildAdventureMVP] Building Transition scene...");
+            
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            
+            var canvas = CreateCanvas("TransitionCanvas");
+            var canvasGroup = canvas.AddComponent<CanvasGroup>();
+            canvasGroup.alpha = 0f;
+            
+            // Background
+            var bg = CreateImage(canvas.transform, "Background", Vector2.zero, new Vector2(1920, 1080));
+            bg.GetComponent<Image>().color = Color.black;
+            
+            // Encounter name
+            var encounterName = CreateText(canvas.transform, "EncounterName", new Vector2(0, 100), "SECURITY GATE", 72);
+            encounterName.color = Color.red;
+            
+            // Subtitle
+            var subtitle = CreateText(canvas.transform, "Subtitle", new Vector2(0, 0), "BREACH THE LOCK", 36);
+            subtitle.color = Color.cyan;
+            
+            // Controller
+            var controller = new GameObject("TransitionController");
+            var transitionController = controller.AddComponent<UI.TransitionController>();
+            
+            SerializedObject so = new SerializedObject(transitionController);
+            so.FindProperty("_encounterNameText").objectReferenceValue = encounterName;
+            so.FindProperty("_encounterSubtitleText").objectReferenceValue = subtitle;
+            so.FindProperty("_canvasGroup").objectReferenceValue = canvasGroup;
+            so.FindProperty("_displayDuration").floatValue = 2f;
+            so.ApplyModifiedProperties();
+            
+            EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Transition.unity");
+            Debug.Log("  ✓ Transition scene saved");
+        }
+        
+        private static void BuildPuzzleScene()
+        {
+            Debug.Log("[BuildAdventureMVP] Building Adventure_Puzzle scene...");
+            
+            // This will reuse the working Classic board setup
+            // For MVP, copy Gameplay scene structure and adapt
+            var gameplayScene = EditorSceneManager.OpenScene("Assets/Scenes/Gameplay.unity", OpenSceneMode.Single);
+            
+            // Clone and adapt it
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            
+            // Copy key objects from Gameplay
+            // TODO: This needs proper implementation to copy board, pattern manager, etc.
+            // For now, create minimal structure
+            
+            var mainCam = new GameObject("Main Camera");
+            var cam = mainCam.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 5f;
+            cam.backgroundColor = Color.black;
+            mainCam.tag = "MainCamera";
+            
+            EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Adventure_Puzzle.unity");
+            Debug.Log("  ✓ Adventure_Puzzle scene saved (TODO: Copy full board setup from Gameplay)");
+        }
+        
+        private static void BuildResultsScene()
+        {
+            Debug.Log("[BuildAdventureMVP] Building Results scene...");
+            
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            
+            var canvas = CreateCanvas("ResultsCanvas");
+            
+            // Background
+            var bg = CreateImage(canvas.transform, "Background", Vector2.zero, new Vector2(1920, 1080));
+            bg.GetComponent<Image>().color = new Color(0.05f, 0.05f, 0.15f);
+            
+            // Title
+            var title = CreateText(canvas.transform, "Title", new Vector2(0, 300), "VICTORY", 72);
+            title.color = Color.cyan;
+            
+            // Score
+            var score = CreateText(canvas.transform, "Score", new Vector2(0, 150), "SCORE: 0", 48);
+            
+            // HP
+            var hp = CreateText(canvas.transform, "HP", new Vector2(0, 50), "HP: 100 / 100", 36);
+            
+            // Retry button
+            var retryBtn = CreateButton(canvas.transform, "RetryButton", new Vector2(-150, -200), new Vector2(250, 80), "RETRY");
+            
+            // Title button
+            var titleBtn = CreateButton(canvas.transform, "TitleButton", new Vector2(150, -200), new Vector2(250, 80), "TITLE");
+            
+            // Controller
+            var controller = new GameObject("ResultsController");
+            var resultsController = controller.AddComponent<UI.ResultsController>();
+            
+            SerializedObject so = new SerializedObject(resultsController);
+            so.FindProperty("_titleText").objectReferenceValue = title;
+            so.FindProperty("_scoreText").objectReferenceValue = score;
+            so.FindProperty("_hpText").objectReferenceValue = hp;
+            so.FindProperty("_retryButton").objectReferenceValue = retryBtn;
+            so.FindProperty("_titleButton").objectReferenceValue = titleBtn;
+            so.ApplyModifiedProperties();
+            
+            EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Results.unity");
+            Debug.Log("  ✓ Results scene saved");
+        }
+        
+        private static void UpdateBuildSettings()
+        {
+            Debug.Log("[BuildAdventureMVP] Updating Build Settings...");
+            
+            List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>();
+            
+            // Adventure scenes in order
+            string[] adventureScenes = new string[]
+            {
+                $"{SCENES_PATH}/Title.unity",
+                $"{SCENES_PATH}/Backstory.unity",
+                $"{SCENES_PATH}/Adventure_Walk.unity",
+                $"{SCENES_PATH}/Transition.unity",
+                $"{SCENES_PATH}/Adventure_Puzzle.unity",
+                $"{SCENES_PATH}/Results.unity",
+                $"{SCENES_PATH}/Gameplay.unity" // Keep Classic at end
+            };
+            
+            foreach (string scenePath in adventureScenes)
+            {
+                if (File.Exists(scenePath))
+                {
+                    scenes.Add(new EditorBuildSettingsScene(scenePath, true));
+                }
+            }
+            
+            EditorBuildSettings.scenes = scenes.ToArray();
+            Debug.Log($"  ✓ Added {scenes.Count} scenes to Build Settings");
+        }
+        
+        // Helper methods
+        
+        private static GameObject CreateCanvas(string name)
+        {
+            var go = new GameObject(name);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            go.AddComponent<CanvasScaler>();
+            go.AddComponent<GraphicRaycaster>();
+            
+            var scaler = go.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            
+            return go;
+        }
+        
+        private static GameObject CreateImage(Transform parent, string name, Vector2 pos, Vector2 size)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            var img = go.AddComponent<Image>();
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+            return go;
+        }
+        
+        private static TextMeshProUGUI CreateText(Transform parent, string name, Vector2 pos, string text, float fontSize = 24)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            var tmp = go.AddComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = new Vector2(800, 100);
+            
+            return tmp;
+        }
+        
+        private static Button CreateButton(Transform parent, string name, Vector2 pos, Vector2 size, string label)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            
+            var img = go.AddComponent<Image>();
+            img.color = new Color(0.2f, 0.2f, 0.2f);
+            
+            var btn = go.AddComponent<Button>();
+            
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = size;
+            
+            // Button text
+            var textGo = new GameObject("Text");
+            textGo.transform.SetParent(go.transform);
+            var tmp = textGo.AddComponent<TextMeshProUGUI>();
+            tmp.text = label;
+            tmp.fontSize = 32;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            
+            var textRect = textGo.GetComponent<RectTransform>();
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.sizeDelta = Vector2.zero;
+            textRect.anchoredPosition = Vector2.zero;
+            
+            return btn;
+        }
+    }
+}
