@@ -191,8 +191,10 @@ namespace NeonRecall.Editor
             Debug.Log("[BuildAdventureMVP] Building Transition scene...");
             
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            SetupCamera();
             
             var canvas = CreateCanvas("TransitionCanvas");
+            CreateEventSystem();
             var canvasGroup = canvas.AddComponent<CanvasGroup>();
             canvasGroup.alpha = 0f;
             
@@ -225,28 +227,40 @@ namespace NeonRecall.Editor
         
         private static void BuildPuzzleScene()
         {
-            Debug.Log("[BuildAdventureMVP] Building Adventure_Puzzle scene...");
+            Debug.Log("[BuildAdventureMVP] Building Adventure_Puzzle scene by copying Gameplay...");
             
-            // This will reuse the working Classic board setup
-            // For MVP, copy Gameplay scene structure and adapt
-            var gameplayScene = EditorSceneManager.OpenScene("Assets/Scenes/Gameplay.unity", OpenSceneMode.Single);
+            // Copy Gameplay.unity to Adventure_Puzzle.unity
+            string gameplayPath = $"{SCENES_PATH}/Gameplay.unity";
+            string puzzlePath = $"{SCENES_PATH}/Adventure_Puzzle.unity";
             
-            // Clone and adapt it
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            AssetDatabase.CopyAsset(gameplayPath, puzzlePath);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
             
-            // Copy key objects from Gameplay
-            // TODO: This needs proper implementation to copy board, pattern manager, etc.
-            // For now, create minimal structure
+            // Open the copied scene and add Adventure-specific components
+            var scene = EditorSceneManager.OpenScene(puzzlePath, OpenSceneMode.Single);
             
-            var mainCam = new GameObject("Main Camera");
-            var cam = mainCam.AddComponent<Camera>();
-            cam.orthographic = true;
-            cam.orthographicSize = 5f;
-            cam.backgroundColor = Color.black;
-            mainCam.tag = "MainCamera";
+            // Add Adventure HUD Canvas
+            var canvas = CreateCanvas("AdventureHUD");
+            CreateEventSystem();
             
-            EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Adventure_Puzzle.unity");
-            Debug.Log("  ✓ Adventure_Puzzle scene saved (TODO: Copy full board setup from Gameplay)");
+            // HP Bar (top-left)
+            var hpBar = CreateText(canvas.transform, "PlayerHP", new Vector2(-700, 450), "HP: 100/100", 28);
+            hpBar.alignment = TextAlignmentOptions.TopLeft;
+            
+            // Energy Bar (top-right)
+            var energyBar = CreateText(canvas.transform, "PlayerEnergy", new Vector2(700, 450), "ENERGY: 100", 28);
+            energyBar.alignment = TextAlignmentOptions.TopRight;
+            
+            // Ability buttons container (bottom-center)
+            var abilitiesContainer = new GameObject("AbilitiesContainer");
+            abilitiesContainer.transform.SetParent(canvas.transform);
+            var abilitiesRect = abilitiesContainer.AddComponent<RectTransform>();
+            abilitiesRect.anchoredPosition = new Vector2(0, -400);
+            abilitiesRect.sizeDelta = new Vector2(800, 100);
+            
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("  ✓ Adventure_Puzzle scene created from Gameplay with Adventure HUD");
         }
         
         private static void BuildResultsScene()
@@ -254,8 +268,10 @@ namespace NeonRecall.Editor
             Debug.Log("[BuildAdventureMVP] Building Results scene...");
             
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            SetupCamera();
             
             var canvas = CreateCanvas("ResultsCanvas");
+            CreateEventSystem();
             
             // Background
             var bg = CreateImage(canvas.transform, "Background", Vector2.zero, new Vector2(1920, 1080));
@@ -352,10 +368,10 @@ namespace NeonRecall.Editor
             var es = new GameObject("EventSystem");
             es.AddComponent<UnityEngine.EventSystems.EventSystem>();
             
-            // Use InputSystemUIInputModule if new Input System is active
-            var inputModule = es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            // Use legacy StandaloneInputModule
+            es.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
             
-            Debug.Log("  EventSystem created with InputSystemUIInputModule");
+            Debug.Log("  EventSystem created with StandaloneInputModule");
         }
         
         private static void SetupCamera()

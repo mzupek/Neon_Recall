@@ -6,11 +6,26 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Title.unity
+    guid: 78187f8edb63a45e8925923d70629e89
+  - enabled: 1
+    path: Assets/Scenes/Backstory.unity
+    guid: c95750ddcca10448cbffd6d6595a4a09
+  - enabled: 1
+    path: Assets/Scenes/Adventure_Walk.unity
+    guid: 8a35d6d1055e446159a19bddbd9c1b9e
+  - enabled: 1
+    path: Assets/Scenes/Transition.unity
+    guid: 29731b8a2703c4e9e9263b686db9927a
+  - enabled: 1
+    path: Assets/Scenes/Adventure_Puzzle.unity
+    guid: c84dcce121d6046e1a9edeacea62f11d
+  - enabled: 1
+    path: Assets/Scenes/Results.unity
+    guid: b1b0997817cb346d1ad1fdc282dee2ab
+  - enabled: 1
     path: Assets/Scenes/Gameplay.unity
     guid: 5f1b5eb3ef3634af583bb599a43d1991
-  - enabled: 1
-    path: Assets/Scenes/Adventure_Proto.unity
-    guid: 46872b5bff3f548f286e088a494eba64
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
   m_UseUCBPForAssetBundles: 0
