@@ -41,6 +41,9 @@ namespace NeonRecall.Game.Modes
     /// </summary>
     public class EncounterController : MonoBehaviour
     {
+        // Event fired when encounter completes (success or failure)
+        public event System.Action<bool> OnEncounterComplete;
+        
         [Header("Encounter Sequence")]
         [SerializeField] private List<EncounterData> _encounters = new List<EncounterData>();
         
