@@ -91,7 +91,7 @@ namespace NeonRecall.Editor
             
             // Text display
             var textDisplay = CreateText(canvas.transform, "TextDisplay", new Vector2(0, 100), "", 32);
-            textDisplay.alignment = TextAlignmentOptions.Center;
+            textDisplay.alignment = TextAnchor.MiddleCenter;
             var textRect = textDisplay.GetComponent<RectTransform>();
             textRect.sizeDelta = new Vector2(1400, 600);
             
