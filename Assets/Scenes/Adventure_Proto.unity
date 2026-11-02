@@ -866,7 +866,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.Game.Modes.AdventureStarterRestructured
   _adventureMode: {fileID: 250336050}
-  _boardSpawner: {fileID: 0}
+  _boardSpawner: {fileID: 1533252377}
   _gridSize: 3
 --- !u!1 &264936942
 GameObject:
