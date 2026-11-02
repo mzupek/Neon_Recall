@@ -417,8 +417,13 @@ namespace NeonRecall.Editor
             so.FindProperty("_displayDuration").floatValue = 2f;
             so.ApplyModifiedProperties();
             
+            // Mark dirty and save properly
+            EditorUtility.SetDirty(transitionController);
+            EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Transition.unity");
-            Debug.Log("  ✓ Transition scene saved");
+            AssetDatabase.SaveAssets();
+            
+            Debug.Log("  ✓ Transition scene saved with refs assigned");
         }
         
         private static void BuildPuzzleScene()
