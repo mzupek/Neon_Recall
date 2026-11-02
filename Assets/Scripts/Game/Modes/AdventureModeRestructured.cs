@@ -102,22 +102,36 @@ namespace NeonRecall.Game.Modes
         {
             if (_heroInstance == null || _mainCamera == null) return;
             
-            // Get hero sprite bounds
-            SpriteRenderer sr = _heroInstance.GetComponentInChildren<SpriteRenderer>();
-            if (sr == null || sr.sprite == null) return;
+            // Get ALL renderer bounds (rig has multiple sprites)
+            Renderer[] renderers = _heroInstance.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return;
+            
+            // Calculate combined bounds
+            Bounds combinedBounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                combinedBounds.Encapsulate(renderers[i].bounds);
+            }
             
             // Target: hero should be 35-40% of screen height
             float targetScreenHeight = 0.375f; // 37.5% average
             float screenHeight = _mainCamera.orthographicSize * 2f;
             float targetWorldHeight = screenHeight * targetScreenHeight;
             
-            // Calculate scale
-            float currentHeight = sr.sprite.bounds.size.y;
+            // Calculate scale from COMBINED height
+            float currentHeight = combinedBounds.size.y;
             float scale = targetWorldHeight / currentHeight;
             
             _heroInstance.transform.localScale = Vector3.one * scale;
             
-            Debug.Log($"[AdventureMode] Scaled hero to {scale:F2}x (screen height: {screenHeight:F2}, target: {targetWorldHeight:F2})");
+            // Adjust position so feet are on ground line
+            float heroBottom = combinedBounds.min.y;
+            float offsetY = _groundY - (heroBottom * scale);
+            Vector3 pos = _heroInstance.transform.position;
+            pos.y = offsetY;
+            _heroInstance.transform.position = pos;
+            
+            Debug.Log($"[AdventureMode] Scaled hero to {scale:F2}x (combined height: {currentHeight:F2}, screen: {screenHeight:F2}, target: {targetWorldHeight:F2})");
         }
         
         public void StartWalking()
@@ -280,6 +294,12 @@ namespace NeonRecall.Game.Modes
                 _puzzleViewGroup.alpha = 0f;
                 _puzzleViewGroup.blocksRaycasts = false;
             }
+            
+            // CRITICAL: Hide tile board (world-space SpriteRenderers, CanvasGroup doesn't affect them)
+            if (_boardSpawner != null)
+            {
+                _boardSpawner.gameObject.SetActive(false);
+            }
         }
         
         private void ShowPuzzleView()
@@ -294,6 +314,12 @@ namespace NeonRecall.Game.Modes
             {
                 _walkViewGroup.alpha = 0f;
                 _walkViewGroup.blocksRaycasts = false;
+            }
+            
+            // CRITICAL: Show tile board for puzzle mode
+            if (_boardSpawner != null)
+            {
+                _boardSpawner.gameObject.SetActive(true);
             }
         }
         

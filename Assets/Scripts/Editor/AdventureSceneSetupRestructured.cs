@@ -135,41 +135,56 @@ namespace NeonRecall.Editor
                 }
                 
                 string layerName = Path.GetFileNameWithoutExtension(path);
-                GameObject layerObj = GameObject.Find(layerName);
                 
-                if (layerObj == null)
+                // Create 3 tiled copies for seamless coverage
+                for (int i = -1; i <= 1; i++)
                 {
-                    layerObj = new GameObject(layerName);
+                    string tileName = $"{layerName}_Tile{i}";
+                    GameObject layerObj = GameObject.Find(tileName);
+                    
+                    if (layerObj == null)
+                    {
+                        layerObj = new GameObject(tileName);
+                    }
+                    
+                    layerObj.transform.SetParent(bgContainer.transform);
+                    
+                    // Position based on layer type and tile index
+                    float yPos = layerName.Contains("ground") ? GROUND_Y : 0f;
+                    if (layerName.Contains("foreground"))
+                    {
+                        yPos = 3f; // Position cables near top
+                    }
+                    
+                    float xPos = i * width;
+                    layerObj.transform.position = new Vector3(xPos, yPos, zDepth);
+                    
+                    // Add sprite renderer
+                    SpriteRenderer sr = layerObj.GetComponent<SpriteRenderer>();
+                    if (sr == null)
+                    {
+                        sr = layerObj.AddComponent<SpriteRenderer>();
+                    }
+                    sr.sprite = sprite;
+                    sr.sortingOrder = -(int)(zDepth * 10);
+                    
+                    // Only add parallax to center tile
+                    if (i == 0)
+                    {
+                        var parallax = layerObj.GetComponent<Game.Modes.ParallaxLayer>();
+                        if (parallax == null)
+                        {
+                            parallax = layerObj.AddComponent<Game.Modes.ParallaxLayer>();
+                        }
+                        
+                        SerializedObject parallaxSO = new SerializedObject(parallax);
+                        parallaxSO.FindProperty("_scrollSpeed").floatValue = scrollSpeed;
+                        parallaxSO.FindProperty("_layerWidth").floatValue = width;
+                        parallaxSO.ApplyModifiedProperties();
+                    }
                 }
                 
-                layerObj.transform.SetParent(bgContainer.transform);
-                
-                // Position based on layer type
-                float yPos = layerName.Contains("ground") ? GROUND_Y : 0f;
-                layerObj.transform.position = new Vector3(0f, yPos, zDepth);
-                
-                // Add sprite renderer
-                SpriteRenderer sr = layerObj.GetComponent<SpriteRenderer>();
-                if (sr == null)
-                {
-                    sr = layerObj.AddComponent<SpriteRenderer>();
-                }
-                sr.sprite = sprite;
-                sr.sortingOrder = -(int)(zDepth * 10); // Far layers behind
-                
-                // Add parallax component
-                var parallax = layerObj.GetComponent<Game.Modes.ParallaxLayer>();
-                if (parallax == null)
-                {
-                    parallax = layerObj.AddComponent<Game.Modes.ParallaxLayer>();
-                }
-                
-                SerializedObject parallaxSO = new SerializedObject(parallax);
-                parallaxSO.FindProperty("_scrollSpeed").floatValue = scrollSpeed;
-                parallaxSO.FindProperty("_layerWidth").floatValue = width;
-                parallaxSO.ApplyModifiedProperties();
-                
-                Debug.Log($"[AdventureSetup] Created parallax layer: {layerName} (speed: {scrollSpeed}, width: {width})");
+                Debug.Log($"[AdventureSetup] Created tiled parallax layer: {layerName} (speed: {scrollSpeed}, width: {width})");
             }
         }
         

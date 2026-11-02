@@ -36,6 +36,42 @@ namespace NeonRecall.Game.Modes
                     _layerWidth = sr.sprite.bounds.size.x;
                 }
             }
+            
+            // Scale sprite to camera height for full coverage
+            ScaleToCamera();
+        }
+        
+        private void ScaleToCamera()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            
+            SpriteRenderer sr = GetComponent<SpriteRenderer>();
+            if (sr == null || sr.sprite == null) return;
+            
+            // Calculate camera view size in world units
+            float camHeight = cam.orthographicSize * 2f;
+            float camWidth = camHeight * cam.aspect;
+            
+            // Get sprite size in world units (accounting for current scale)
+            float spriteWorldHeight = sr.sprite.bounds.size.y;
+            float spriteWorldWidth = sr.sprite.bounds.size.x;
+            
+            // Scale to match camera height (or appropriate portion for this layer)
+            float scaleY = camHeight / spriteWorldHeight;
+            
+            // For foreground/cables, scale down
+            if (gameObject.name.Contains("foreground"))
+            {
+                scaleY *= 0.3f; // Thin foreground layer
+            }
+            
+            transform.localScale = new Vector3(scaleY, scaleY, 1f);
+            
+            // Update layer width after scaling
+            _layerWidth = spriteWorldWidth * scaleY;
+            
+            Debug.Log($"[ParallaxLayer] {gameObject.name} scaled to {scaleY:F2}x (cam: {camHeight:F1}x{camWidth:F1}, layer width: {_layerWidth:F1})");
         }
         
         private void LateUpdate()
