@@ -394,41 +394,51 @@ namespace NeonRecall.Game.Modes
         {
             if (_boardSpawner == null || _mainCamera == null) return;
             
-            // Get all tile renderers to compute board bounds
-            var tiles = _boardSpawner.GetComponentsInChildren<SpriteRenderer>();
-            if (tiles.Length == 0) return;
+            // Get all tile renderers
+            var tiles = _boardSpawner.GetComponentsInChildren<SpriteRenderer>(true); // Include inactive
+            if (tiles.Length == 0)
+            {
+                Debug.LogError("[AdventureMode] No tile renderers found!");
+                return;
+            }
             
-            // Calculate combined bounds of all tiles at CURRENT scale
+            Debug.Log($"[AdventureMode] Found {tiles.Length} tile renderers");
+            
+            // Calculate combined bounds
             Bounds boardBounds = tiles[0].bounds;
             for (int i = 1; i < tiles.Length; i++)
             {
                 boardBounds.Encapsulate(tiles[i].bounds);
             }
             
-            // Target: board fits ~80% of screen height
+            // Target: 80% of screen height
             float screenHeight = _mainCamera.orthographicSize * 2f;
+            float screenWidth = screenHeight * _mainCamera.aspect;
             float targetBoardHeight = screenHeight * 0.8f;
             
-            // Scale board to fit
+            // Scale board
             float currentBoardHeight = boardBounds.size.y;
             float scale = targetBoardHeight / currentBoardHeight;
             _boardSpawner.transform.localScale = Vector3.one * scale;
             
-            // CRITICAL: Wait one frame for renderers to update, or manually update bounds
-            // Calculate new center position directly from old center and scale ratio
-            Vector3 oldCenter = boardBounds.center;
-            Vector3 boardLocalCenter = _boardSpawner.transform.InverseTransformPoint(oldCenter);
-            Vector3 newWorldCenter = _boardSpawner.transform.TransformPoint(boardLocalCenter);
-            
-            // Center board on camera (world space)
+            // Position at camera center
             Vector3 cameraCenter = _mainCamera.transform.position;
             cameraCenter.z = 0f; // Board at Z=0
+            _boardSpawner.transform.position = cameraCenter;
             
-            // Move board so its center matches camera center
-            Vector3 offset = cameraCenter - newWorldCenter;
-            _boardSpawner.transform.position += offset;
+            // Set tile sorting order ABOVE backgrounds
+            foreach (var tile in tiles)
+            {
+                tile.sortingOrder = 100; // High value to render on top
+                tile.enabled = true;
+            }
             
-            Debug.Log($"[AdventureMode] Positioned board: scale={scale:F2}, camera at ({_mainCamera.transform.position.x:F1},{_mainCamera.transform.position.y:F1}), board at ({_boardSpawner.transform.position.x:F1},{_boardSpawner.transform.position.y:F1})");
+            // Log detailed info
+            Debug.Log($"[AdventureMode] Board positioned:");
+            Debug.Log($"  Camera: pos=({cameraCenter.x:F1},{cameraCenter.y:F1}), orthoSize={_mainCamera.orthographicSize:F1}, screen={screenWidth:F1}x{screenHeight:F1}");
+            Debug.Log($"  Board: pos=({_boardSpawner.transform.position.x:F1},{_boardSpawner.transform.position.y:F1}), scale={scale:F2}");
+            Debug.Log($"  Bounds: center=({boardBounds.center.x:F1},{boardBounds.center.y:F1}), size=({boardBounds.size.x:F1}x{boardBounds.size.y:F1})");
+            Debug.Log($"  Tiles: count={tiles.Length}, sortingOrder={tiles[0].sortingOrder}, enabled={tiles[0].enabled}");
         }
         
         public void OnEncounterComplete(bool success)
