@@ -69,6 +69,11 @@ namespace NeonRecall.Game.Modes
                 _encounterController = FindObjectOfType<EncounterController>();
             }
             
+            if (_hud == null)
+            {
+                _hud = FindFirstObjectByType<UI.AdventureHUD>();
+            }
+            
             // Subscribe to encounter completion
             if (_encounterController != null)
             {
