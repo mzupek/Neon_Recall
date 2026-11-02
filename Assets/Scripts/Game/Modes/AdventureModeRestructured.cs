@@ -392,7 +392,13 @@ namespace NeonRecall.Game.Modes
         
         private void PositionAndScaleBoardForPuzzle()
         {
-            if (_boardSpawner == null || _mainCamera == null) return;
+            Debug.Log($"[AdventureMode] PositionAndScaleBoardForPuzzle called. BoardSpawner={(_boardSpawner != null)}, Camera={(_mainCamera != null)}");
+            
+            if (_boardSpawner == null || _mainCamera == null)
+            {
+                Debug.LogError($"[AdventureMode] Cannot position board! BoardSpawner={(_boardSpawner != null)}, Camera={(_mainCamera != null)}");
+                return;
+            }
             
             // Get all tile renderers
             var tiles = _boardSpawner.GetComponentsInChildren<SpriteRenderer>(true); // Include inactive
