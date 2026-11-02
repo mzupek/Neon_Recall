@@ -235,7 +235,40 @@ namespace NeonRecall.Game.Modes
             Debug.Log($"[GameFlowManager] Used {amount} energy. Remaining: {PlayerEnergy}");
         }
         
-        public EncounterData GetCurrentEncounter()
+        public ChapterStep GetCurrentEncounter()
+        {
+            if (_currentChapter != null && _currentStepIndex >= 0 && _currentStepIndex < _currentChapter.steps.Count)
+            {
+                var step = _currentChapter.steps[_currentStepIndex];
+                if (step.type == Data.StepType.Encounter)
+                {
+                    return step;
+                }
+            }
+            
+            // Fallback to old encounter system for compatibility
+            if (CurrentEncounterIndex >= 0 && CurrentEncounterIndex < Encounters.Length)
+            {
+                var encounter = Encounters[CurrentEncounterIndex];
+                // Convert to ChapterStep
+                return new Data.ChapterStep
+                {
+                    type = Data.StepType.Encounter,
+                    encounterConfig = new Data.EncounterConfig
+                    {
+                        enemyId = encounter.name,
+                        sequenceLength = encounter.patternLength,
+                        enemyHP = encounter.enemyHP,
+                        difficulty = 1
+                    }
+                };
+            }
+            
+            return null;
+        }
+        
+        // Keep old method for compatibility during transition
+        public EncounterData GetCurrentEncounterLegacy()
         {
             if (CurrentEncounterIndex >= 0 && CurrentEncounterIndex < Encounters.Length)
             {
