@@ -246,11 +246,11 @@ namespace NeonRecall.Editor
             
             // HP Bar (top-left)
             var hpBar = CreateText(canvas.transform, "PlayerHP", new Vector2(-700, 450), "HP: 100/100", 28);
-            hpBar.alignment = TextAlignmentOptions.TopLeft;
+            hpBar.alignment = TextAnchor.UpperLeft;
             
             // Energy Bar (top-right)
             var energyBar = CreateText(canvas.transform, "PlayerEnergy", new Vector2(700, 450), "ENERGY: 100", 28);
-            energyBar.alignment = TextAlignmentOptions.TopRight;
+            energyBar.alignment = TextAnchor.UpperRight;
             
             // Ability buttons container (bottom-center)
             var abilitiesContainer = new GameObject("AbilitiesContainer");
