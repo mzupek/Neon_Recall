@@ -17,10 +17,33 @@ namespace NeonRecall.UI
         
         private void Start()
         {
+            // Auto-find text refs if not assigned
+            if (_encounterNameText == null)
+            {
+                var nameGo = GameObject.Find("EncounterName");
+                if (nameGo != null)
+                {
+                    _encounterNameText = nameGo.GetComponent<TextMeshProUGUI>();
+                }
+            }
+            
+            if (_encounterSubtitleText == null)
+            {
+                var subtitleGo = GameObject.Find("Subtitle");
+                if (subtitleGo != null)
+                {
+                    _encounterSubtitleText = subtitleGo.GetComponent<TextMeshProUGUI>();
+                }
+            }
+            
             // Validate canvas group for fading
             if (_canvasGroup == null)
             {
-                Debug.LogWarning("[TransitionController] _canvasGroup not assigned, will not fade.");
+                _canvasGroup = GetComponentInParent<CanvasGroup>();
+                if (_canvasGroup == null)
+                {
+                    Debug.LogWarning("[TransitionController] _canvasGroup not found, will not fade.");
+                }
             }
             
             var flowManager = Game.Modes.GameFlowManager.Instance;
