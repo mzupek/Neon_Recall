@@ -56,10 +56,14 @@ namespace NeonRecall.Game.Modes
         
         private int _currentEncounterIndex = 0;
         private int _playerCurrentHP;
+        private int _playerCurrentEnergy;
         private int _currentEnemyHP;
         private EncounterData _currentEncounter;
         private AbilityData _selectedAbility;
         private bool _isInCombat = false;
+        private InteractionPoint _currentInteractionPoint;
+        private List<int> _playerInputSequence = new List<int>();
+        private int _correctInputCount = 0;
         
         private void Awake()
         {
@@ -79,6 +83,7 @@ namespace NeonRecall.Game.Modes
             }
             
             _playerCurrentHP = _playerMaxHP;
+            _playerCurrentEnergy = _playerEnergy;
         }
         
         private void OnEnable()
@@ -205,12 +210,22 @@ namespace NeonRecall.Game.Modes
         
         private void OnPatternCompleted(int roundNumber)
         {
-            Debug.Log($"[EncounterController] Pattern completed for encounter: {_currentEncounter.encounterName}");
+            Debug.Log($"[EncounterController] Pattern completed for encounter: {(_currentEncounter != null ? _currentEncounter.encounterName : _currentInteractionPoint?.EncounterName ?? "Unknown")}");
             
             if (_isInCombat)
             {
-                // Apply damage to enemy
+                // Apply damage to enemy (full damage on perfect completion)
                 int damage = _selectedAbility != null ? _selectedAbility.damage : 10;
+                
+                // Drain energy
+                int energyCost = _selectedAbility != null ? Mathf.CeilToInt(_selectedAbility.patternLength * 2f) : 5;
+                _playerCurrentEnergy = Mathf.Max(0, _playerCurrentEnergy - energyCost);
+                
+                if (_adventureHUD != null)
+                {
+                    _adventureHUD.UpdateEnergy(_playerCurrentEnergy, _playerEnergy);
+                }
+                
                 _currentEnemyHP -= damage;
                 
                 if (_adventureHUD != null)
@@ -218,7 +233,7 @@ namespace NeonRecall.Game.Modes
                     _adventureHUD.UpdateEnemyHP(_currentEnemyHP);
                 }
                 
-                Debug.Log($"[EncounterController] Dealt {damage} damage. Enemy HP: {_currentEnemyHP}");
+                Debug.Log($"[EncounterController] Dealt {damage} damage. Enemy HP: {_currentEnemyHP}, Energy: {_playerCurrentEnergy}/{_playerEnergy}");
                 
                 if (_currentEnemyHP <= 0)
                 {
@@ -240,20 +255,49 @@ namespace NeonRecall.Game.Modes
         
         private void OnPatternFailed()
         {
-            Debug.Log($"[EncounterController] Pattern failed for encounter: {_currentEncounter.encounterName}");
+            Debug.Log($"[EncounterController] Pattern failed for encounter: {(_currentEncounter != null ? _currentEncounter.encounterName : _currentInteractionPoint?.EncounterName ?? "Unknown")}");
             
             if (_isInCombat)
             {
-                // Player takes damage
-                int damage = 10; // Fixed damage for failed pattern
-                _playerCurrentHP -= damage;
+                // PARTIAL CREDIT: Calculate damage based on correct inputs before failure
+                int damage = 0;
+                if (_selectedAbility != null && _correctInputCount > 0)
+                {
+                    float completionRatio = (float)_correctInputCount / _selectedAbility.patternLength;
+                    damage = Mathf.RoundToInt(_selectedAbility.damage * completionRatio);
+                    Debug.Log($"[EncounterController] Partial credit: {_correctInputCount}/{_selectedAbility.patternLength} correct = {damage} damage (full: {_selectedAbility.damage})");
+                }
+                
+                // Still drain energy even on failure
+                int energyCost = _selectedAbility != null ? Mathf.CeilToInt(_selectedAbility.patternLength * 2f) : 5;
+                _playerCurrentEnergy = Mathf.Max(0, _playerCurrentEnergy - energyCost);
+                
+                if (_adventureHUD != null)
+                {
+                    _adventureHUD.UpdateEnergy(_playerCurrentEnergy, _playerEnergy);
+                }
+                
+                // Apply partial damage if any
+                if (damage > 0)
+                {
+                    _currentEnemyHP -= damage;
+                    
+                    if (_adventureHUD != null)
+                    {
+                        _adventureHUD.UpdateEnemyHP(_currentEnemyHP);
+                    }
+                }
+                
+                // Player takes counter damage for failed attack
+                int counterDamage = 10;
+                _playerCurrentHP -= counterDamage;
                 
                 if (_adventureHUD != null)
                 {
                     _adventureHUD.UpdatePlayerHP(_playerCurrentHP, _playerMaxHP);
                 }
                 
-                Debug.Log($"[EncounterController] Player took {damage} damage. HP: {_playerCurrentHP}/{_playerMaxHP}");
+                Debug.Log($"[EncounterController] Player took {counterDamage} counter damage. HP: {_playerCurrentHP}/{_playerMaxHP}, Energy: {_playerCurrentEnergy}/{_playerEnergy}");
                 
                 if (_playerCurrentHP <= 0)
                 {
@@ -262,8 +306,15 @@ namespace NeonRecall.Game.Modes
                     return;
                 }
                 
-                // Reset pattern and try again
-                StartCoroutine(RetryPattern());
+                if (_currentEnemyHP <= 0)
+                {
+                    // Enemy defeated by partial damage
+                    StartCoroutine(CompleteEncounter());
+                    return;
+                }
+                
+                // Continue combat
+                StartCoroutine(ContinueCombat());
             }
             else
             {
@@ -400,5 +451,86 @@ namespace NeonRecall.Game.Modes
             
             Debug.Log($"[EncounterController] Set up {_encounters.Count} default encounters");
         }
+        
+        /// <summary>
+        /// Start encounter from an InteractionPoint.
+        /// </summary>
+        public void StartEncounter(InteractionPoint interactionPoint)
+        {
+            _currentInteractionPoint = interactionPoint;
+            
+            // Stop walking
+            var adventureMode = FindObjectOfType<AdventureModeRestructured>();
+            if (adventureMode != null)
+            {
+                adventureMode.StopWalking();
+            }
+            
+            Debug.Log($"[EncounterController] Starting encounter: {interactionPoint.EncounterName}");
+            
+            // Initialize based on type
+            switch (interactionPoint.EncounterType)
+            {
+                case EncounterType.Gate:
+                case EncounterType.Platform:
+                    StartGateOrPlatformFromPoint(interactionPoint);
+                    break;
+                    
+                case EncounterType.DroneEnemy:
+                case EncounterType.BossEnemy:
+                    StartCombatFromPoint(interactionPoint);
+                    break;
+            }
+        }
+        
+        private void StartGateOrPlatformFromPoint(InteractionPoint point)
+        {
+            _isInCombat = false;
+            
+            // Show encounter UI
+            if (_adventureHUD != null)
+            {
+                _adventureHUD.ShowEncounterStart(point.EncounterName);
+            }
+            
+            StartCoroutine(StartEncounterPattern(point.PatternLength));
+        }
+        
+        private void StartCombatFromPoint(InteractionPoint point)
+        {
+            _isInCombat = true;
+            _currentEnemyHP = point.EnemyHP;
+            
+            // Show combat UI
+            if (_adventureHUD != null)
+            {
+                _adventureHUD.ShowCombatStart(point.EncounterName, _currentEnemyHP, point.Abilities);
+            }
+            
+            // Initialize energy
+            if (_adventureHUD != null)
+            {
+                _adventureHUD.UpdateEnergy(_playerCurrentEnergy, _playerEnergy);
+            }
+        }
+        
+        /// <summary>
+        /// Track correct inputs for partial credit calculation.
+        /// Should be called by PatternManager when a tile is correctly tapped.
+        /// </summary>
+        public void OnCorrectInput(int inputIndex)
+        {
+            _correctInputCount = inputIndex + 1;
+        }
+        
+        /// <summary>
+        /// Reset input tracking when starting a new pattern.
+        /// </summary>
+        public void ResetInputTracking()
+        {
+            _correctInputCount = 0;
+            _playerInputSequence.Clear();
+        }
     }
 }
+

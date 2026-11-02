@@ -8,6 +8,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Gameplay.unity
     guid: 5f1b5eb3ef3634af583bb599a43d1991
+  - enabled: 1
+    path: Assets/Scenes/Adventure_Proto.unity
+    guid: 46872b5bff3f548f286e088a494eba64
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
   m_UseUCBPForAssetBundles: 0
