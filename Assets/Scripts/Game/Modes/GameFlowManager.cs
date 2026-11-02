@@ -21,7 +21,7 @@ namespace NeonRecall.Game.Modes
                 var go = new GameObject("GameFlowManager");
                 _instance = go.AddComponent<GameFlowManager>();
                 DontDestroyOnLoad(go);
-                _instance.Initialize();
+                // Initialize will be called by Awake
                 Debug.Log("[GameFlowManager] Bootstrapped at runtime");
             }
         }
@@ -35,6 +35,26 @@ namespace NeonRecall.Game.Modes
                     Bootstrap();
                 }
                 return _instance;
+            }
+        }
+        
+        private void Awake()
+        {
+            if (_instance == null)
+            {
+                _instance = this;
+                DontDestroyOnLoad(gameObject);
+            }
+            else if (_instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            
+            // Initialize once per instance
+            if (!_isInitialized)
+            {
+                Initialize();
             }
         }
         
