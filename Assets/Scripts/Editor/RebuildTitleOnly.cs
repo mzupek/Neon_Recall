@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using NeonRecall.Editor;
 
 [InitializeOnLoad]
 public static class RebuildTitleOnly
