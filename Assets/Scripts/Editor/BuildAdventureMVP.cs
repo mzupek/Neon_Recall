@@ -405,11 +405,31 @@ namespace NeonRecall.Editor
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = Color.white;
             
+            // Assign TMP font
+            AssignTMPFont(tmp);
+            
             var rect = go.GetComponent<RectTransform>();
             rect.anchoredPosition = pos;
             rect.sizeDelta = new Vector2(800, 100);
             
             return tmp;
+        }
+        
+        private static void AssignTMPFont(TextMeshProUGUI tmp)
+        {
+            // Try TMP default font first
+            if (TMP_Settings.defaultFontAsset != null)
+            {
+                tmp.font = TMP_Settings.defaultFontAsset;
+                return;
+            }
+            
+            // Try loading LiberationSans SDF from TMP Resources
+            var font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+            if (font != null)
+            {
+                tmp.font = font;
+            }
         }
         
         private static Button CreateButton(Transform parent, string name, Vector2 pos, Vector2 size, string label)
@@ -434,6 +454,9 @@ namespace NeonRecall.Editor
             tmp.fontSize = 32;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color = Color.white;
+            
+            // Assign TMP font
+            AssignTMPFont(tmp);
             
             var textRect = textGo.GetComponent<RectTransform>();
             textRect.anchorMin = Vector2.zero;
