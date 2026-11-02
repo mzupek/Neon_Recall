@@ -326,8 +326,9 @@ namespace NeonRecall.Game.Modes
         
         private void LoadScene(string sceneName)
         {
-            Debug.Log($"[GameFlowManager] Loading scene: {sceneName}");
+            LogTimestamp($"[GameFlowManager] LoadScene called: {sceneName}");
             SceneManager.LoadScene(sceneName);
+            LogTimestamp($"[GameFlowManager] SceneManager.LoadScene returned for: {sceneName}");
         }
     }
 }
