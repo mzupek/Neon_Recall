@@ -6,21 +6,32 @@ namespace NeonRecall.Game.Modes
     /// <summary>
     /// Persistent singleton managing Adventure mode flow across scenes.
     /// Tracks player state (HP, energy, score) and encounter progression.
-    /// Created on demand so any scene can be played directly in editor.
+    /// Self-bootstraps so Play works from any scene.
     /// </summary>
     public class GameFlowManager : MonoBehaviour
     {
         private static GameFlowManager _instance;
+        
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Bootstrap()
+        {
+            if (_instance == null)
+            {
+                var go = new GameObject("GameFlowManager");
+                _instance = go.AddComponent<GameFlowManager>();
+                DontDestroyOnLoad(go);
+                _instance.Initialize();
+                Debug.Log("[GameFlowManager] Bootstrapped at runtime");
+            }
+        }
+        
         public static GameFlowManager Instance
         {
             get
             {
                 if (_instance == null)
                 {
-                    var go = new GameObject("GameFlowManager");
-                    _instance = go.AddComponent<GameFlowManager>();
-                    DontDestroyOnLoad(go);
-                    _instance.Initialize();
+                    Bootstrap();
                 }
                 return _instance;
             }

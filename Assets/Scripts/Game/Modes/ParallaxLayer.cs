@@ -3,103 +3,105 @@ using UnityEngine;
 namespace NeonRecall.Game.Modes
 {
     /// <summary>
-    /// Single parallax scrolling layer with seamless horizontal tiling.
-    /// Follows camera movement at a speed factor.
+    /// Seamlessly tiled parallax layer that fills the camera view at any aspect ratio.
+    /// Automatically scales to camera height and tiles horizontally.
     /// </summary>
     public class ParallaxLayer : MonoBehaviour
     {
-        [SerializeField] private float _scrollSpeed = 0.5f; // 0 = static, 1 = camera speed
-        [SerializeField] private float _layerWidth = 10f; // Width before loop
+        [SerializeField] private float _scrollSpeed = 0.1f;
+        [SerializeField] private int _sortingOrder = 0;
         
-        private Transform _cameraTransform;
-        private Vector3 _lastCameraPosition;
-        private float _startX;
-        
-        public float ScrollSpeed
-        {
-            get => _scrollSpeed;
-            set => _scrollSpeed = value;
-        }
+        private Camera _mainCamera;
+        private SpriteRenderer[] _tileRenderers;
+        private float _spriteWidth;
+        private Vector3 _startPosition;
         
         private void Start()
         {
-            _cameraTransform = Camera.main.transform;
-            _lastCameraPosition = _cameraTransform.position;
-            _startX = transform.position.x;
+            _mainCamera = Camera.main;
             
-            // Calculate layer width from sprite if not set
-            if (_layerWidth <= 0f)
+            if (_mainCamera == null)
             {
-                SpriteRenderer sr = GetComponent<SpriteRenderer>();
-                if (sr != null && sr.sprite != null)
+                Debug.LogError($"[ParallaxLayer] {gameObject.name}: No main camera found!");
+                enabled = false;
+                return;
+            }
+            
+            _startPosition = transform.position;
+            SetupTiles();
+        }
+        
+        private void SetupTiles()
+        {
+            _tileRenderers = GetComponentsInChildren<SpriteRenderer>();
+            
+            if (_tileRenderers.Length == 0)
+            {
+                Debug.LogError($"[ParallaxLayer] {gameObject.name}: No SpriteRenderers found in children!");
+                return;
+            }
+            
+            // Get sprite dimensions
+            SpriteRenderer firstRenderer = _tileRenderers[0];
+            if (firstRenderer.sprite == null)
+            {
+                Debug.LogError($"[ParallaxLayer] {gameObject.name}: First tile has no sprite assigned!");
+                return;
+            }
+            
+            _spriteWidth = firstRenderer.sprite.bounds.size.x;
+            
+            // Set sorting order for all tiles
+            foreach (var sr in _tileRenderers)
+            {
+                sr.sortingOrder = _sortingOrder;
+            }
+            
+            // Scale to fit camera height
+            float cameraHeight = _mainCamera.orthographicSize * 2f;
+            float spriteHeight = firstRenderer.sprite.bounds.size.y;
+            float scale = cameraHeight / spriteHeight;
+            transform.localScale = new Vector3(scale, scale, 1f);
+            
+            _spriteWidth *= scale;
+            
+            Debug.Log($"[ParallaxLayer] {gameObject.name}: Scaled to {scale:F2}x, sprite width = {_spriteWidth:F2}");
+        }
+        
+        private void Update()
+        {
+            if (_mainCamera == null || _tileRenderers == null || _tileRenderers.Length == 0)
+                return;
+            
+            // Parallax scrolling relative to camera movement
+            float cameraX = _mainCamera.transform.position.x;
+            float parallaxOffset = cameraX * _scrollSpeed;
+            
+            Vector3 newPos = _startPosition;
+            newPos.x -= parallaxOffset;
+            transform.position = newPos;
+            
+            // Wrap tiles seamlessly
+            float cameraMinX = cameraX - _mainCamera.orthographicSize * _mainCamera.aspect - _spriteWidth;
+            float cameraMaxX = cameraX + _mainCamera.orthographicSize * _mainCamera.aspect + _spriteWidth;
+            
+            foreach (var tileRenderer in _tileRenderers)
+            {
+                Vector3 tileWorldPos = tileRenderer.transform.position;
+                
+                // Wrap left
+                if (tileWorldPos.x < cameraMinX)
                 {
-                    _layerWidth = sr.sprite.bounds.size.x;
+                    tileWorldPos.x += _spriteWidth * _tileRenderers.Length;
+                    tileRenderer.transform.position = tileWorldPos;
+                }
+                // Wrap right
+                else if (tileWorldPos.x > cameraMaxX)
+                {
+                    tileWorldPos.x -= _spriteWidth * _tileRenderers.Length;
+                    tileRenderer.transform.position = tileWorldPos;
                 }
             }
-            
-            // Scale sprite to camera height for full coverage
-            ScaleToCamera();
-        }
-        
-        private void ScaleToCamera()
-        {
-            Camera cam = Camera.main;
-            if (cam == null) return;
-            
-            SpriteRenderer sr = GetComponent<SpriteRenderer>();
-            if (sr == null || sr.sprite == null) return;
-            
-            // Calculate camera view size in world units
-            float camHeight = cam.orthographicSize * 2f;
-            float camWidth = camHeight * cam.aspect;
-            
-            // Get sprite size in world units (accounting for current scale)
-            float spriteWorldHeight = sr.sprite.bounds.size.y;
-            float spriteWorldWidth = sr.sprite.bounds.size.x;
-            
-            // Scale to match camera height (or appropriate portion for this layer)
-            float scaleY = camHeight / spriteWorldHeight;
-            
-            // For foreground/cables, scale down
-            if (gameObject.name.Contains("foreground"))
-            {
-                scaleY *= 0.3f; // Thin foreground layer
-            }
-            
-            transform.localScale = new Vector3(scaleY, scaleY, 1f);
-            
-            // Update layer width after scaling
-            _layerWidth = spriteWorldWidth * scaleY;
-            
-            Debug.Log($"[ParallaxLayer] {gameObject.name} scaled to {scaleY:F2}x (cam: {camHeight:F1}x{camWidth:F1}, layer width: {_layerWidth:F1})");
-        }
-        
-        private void LateUpdate()
-        {
-            if (_cameraTransform == null) return;
-            
-            // Calculate camera movement
-            Vector3 deltaMovement = _cameraTransform.position - _lastCameraPosition;
-            
-            // Move layer at parallax speed
-            transform.position += new Vector3(deltaMovement.x * _scrollSpeed, 0, 0);
-            
-            // Seamless looping
-            float cameraX = _cameraTransform.position.x;
-            float offsetFromStart = transform.position.x - _startX;
-            
-            if (offsetFromStart > _layerWidth * 0.5f)
-            {
-                transform.position = new Vector3(transform.position.x - _layerWidth, transform.position.y, transform.position.z);
-                _startX -= _layerWidth;
-            }
-            else if (offsetFromStart < -_layerWidth * 0.5f)
-            {
-                transform.position = new Vector3(transform.position.x + _layerWidth, transform.position.y, transform.position.z);
-                _startX += _layerWidth;
-            }
-            
-            _lastCameraPosition = _cameraTransform.position;
         }
     }
 }

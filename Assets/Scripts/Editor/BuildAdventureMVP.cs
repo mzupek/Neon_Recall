@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using TMPro;
 
 namespace NeonRecall.Editor
@@ -11,6 +12,7 @@ namespace NeonRecall.Editor
     /// <summary>
     /// Automated builder for multi-scene Adventure MVP.
     /// Creates all scenes from scratch with ZERO manual Inspector work.
+    /// Uses robust asset loading via AssetDatabase search.
     /// Menu: Neon Recall > Build Adventure MVP
     /// </summary>
     public static class BuildAdventureMVP
@@ -148,11 +150,12 @@ namespace NeonRecall.Editor
                 mainCam.backgroundColor = Color.black;
             }
             
-            // Create parallax layers
-            CreateParallaxLayer("bg_far_sky", -3f, 0.1f);
-            CreateParallaxLayer("bg_mid_city", -2f, 0.3f);
-            CreateParallaxLayer("bg_near_ground", -1f, 0.6f);
-            CreateParallaxLayer("bg_foreground", 0f, 0.9f);
+            // Create parallax layers with explicit sorting order
+            // Far to near: sky(0) < city(10) < ground(20) < rider(30) < foreground(40)
+            CreateParallaxLayer("bg_far_sky", -3f, 0.1f, 0);
+            CreateParallaxLayer("bg_mid_city", -2f, 0.3f, 10);
+            CreateParallaxLayer("bg_near_ground", -1f, 0.6f, 20);
+            CreateParallaxLayer("bg_foreground", 1f, 0.9f, 40); // z=1 to be in front of rider
             
             // Create rider prefab on the fly
             var riderPrefab = CreateHoverRiderPrefab();
@@ -183,9 +186,14 @@ namespace NeonRecall.Editor
             spriteObj.transform.localPosition = Vector3.zero;
             
             var sr = spriteObj.AddComponent<SpriteRenderer>();
-            var riderSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Sprites/hero_ride.png");
+            var riderSprite = FindAssetByName<Sprite>("hero_ride");
+            if (riderSprite == null)
+            {
+                Debug.LogError("  ! hero_ride sprite not found!");
+                return null;
+            }
             sr.sprite = riderSprite;
-            sr.sortingOrder = 10;
+            sr.sortingOrder = 30; // Above ground (20), below foreground (40)
             
             // Add HoverRide script
             var hoverRide = spriteObj.AddComponent<Game.Modes.HoverRide>();
@@ -266,22 +274,71 @@ namespace NeonRecall.Editor
             return tex;
         }
         
-        private static void CreateParallaxLayer(string spriteName, float z, float scrollSpeed)
+        private static void CreateParallaxLayer(string spriteName, float z, float scrollSpeed, int sortingOrder)
         {
             var go = new GameObject($"Parallax_{spriteName}");
             go.transform.position = new Vector3(0, 0, z);
             
-            var sr = go.AddComponent<SpriteRenderer>();
-            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/Backgrounds/Themes/{spriteName}.png");
-            if (sprite != null)
+            // Find sprite asset robustly
+            Sprite sprite = FindAssetByName<Sprite>(spriteName);
+            if (sprite == null)
             {
-                sr.sprite = sprite;
+                Debug.LogWarning($"  ! Sprite not found: {spriteName}");
+                return;
             }
             
+            // Create multiple tiles to cover wide aspect ratios
+            int tileCount = 3;
+            float spriteWidth = sprite.bounds.size.x;
+            
+            for (int i = 0; i < tileCount; i++)
+            {
+                var tileObj = new GameObject($"Tile_{i}");
+                tileObj.transform.SetParent(go.transform);
+                tileObj.transform.localPosition = new Vector3(i * spriteWidth, 0, 0);
+                
+                var sr = tileObj.AddComponent<SpriteRenderer>();
+                sr.sprite = sprite;
+                sr.sortingOrder = sortingOrder;
+            }
+            
+            // Add ParallaxLayer component with settings
             var parallax = go.AddComponent<Game.Modes.ParallaxLayer>();
             SerializedObject so = new SerializedObject(parallax);
             so.FindProperty("_scrollSpeed").floatValue = scrollSpeed;
+            so.FindProperty("_sortingOrder").intValue = sortingOrder;
             so.ApplyModifiedProperties();
+            
+            Debug.Log($"  ✓ Parallax layer: {spriteName} (z={z}, scroll={scrollSpeed}, order={sortingOrder}, tiles={tileCount})");
+        }
+        
+        /// <summary>
+        /// Find asset by name using AssetDatabase search.
+        /// More robust than hardcoded paths.
+        /// </summary>
+        private static T FindAssetByName<T>(string assetName) where T : UnityEngine.Object
+        {
+            string typeName = typeof(T).Name;
+            string filter = $"{assetName} t:{typeName}";
+            string[] guids = AssetDatabase.FindAssets(filter);
+            
+            if (guids.Length == 0)
+            {
+                // Try without type filter
+                guids = AssetDatabase.FindAssets(assetName);
+            }
+            
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+                if (asset != null && asset.name == assetName)
+                {
+                    return asset;
+                }
+            }
+            
+            return null;
         }
         
         private static void BuildTransitionScene()

@@ -17,12 +17,31 @@ namespace NeonRecall.UI
         
         private void Start()
         {
-            var encounter = Game.Modes.GameFlowManager.Instance.GetCurrentEncounter();
+            // Validate canvas group for fading
+            if (_canvasGroup == null)
+            {
+                Debug.LogWarning("[TransitionController] _canvasGroup not assigned, will not fade.");
+            }
+            
+            var flowManager = Game.Modes.GameFlowManager.Instance;
+            if (flowManager == null)
+            {
+                Debug.LogError("[TransitionController] GameFlowManager instance is null! Cannot get encounter data.");
+                // Still try to transition after a delay
+                StartCoroutine(ShowAndTransition());
+                return;
+            }
+            
+            var encounter = flowManager.GetCurrentEncounter();
             if (encounter != null)
             {
                 if (_encounterNameText != null)
                 {
                     _encounterNameText.text = encounter.name.ToUpper();
+                }
+                else
+                {
+                    Debug.LogWarning("[TransitionController] _encounterNameText not assigned.");
                 }
                 
                 if (_encounterSubtitleText != null)
@@ -37,6 +56,14 @@ namespace NeonRecall.UI
                     };
                     _encounterSubtitleText.text = subtitle;
                 }
+                else
+                {
+                    Debug.LogWarning("[TransitionController] _encounterSubtitleText not assigned.");
+                }
+            }
+            else
+            {
+                Debug.LogWarning("[TransitionController] No current encounter found.");
             }
             
             StartCoroutine(ShowAndTransition());

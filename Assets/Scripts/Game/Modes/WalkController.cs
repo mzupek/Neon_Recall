@@ -24,29 +24,48 @@ namespace NeonRecall.Game.Modes
         {
             _mainCamera = Camera.main;
             
-            // Spawn rider
-            if (_riderPrefab != null)
+            if (_mainCamera == null)
             {
-                Vector3 startPos = new Vector3(-5f, _groundY, 0f);
-                
-                // Resume from current encounter index
-                var flow = GameFlowManager.Instance;
-                startPos.x = -5f + (flow.CurrentEncounterIndex * _checkpointDistance);
-                
-                _riderInstance = Instantiate(_riderPrefab, startPos, Quaternion.identity);
-                _hoverRide = _riderInstance.GetComponent<HoverRide>();
-                
-                // Scale rider to ~1/3 screen height
-                ScaleRider();
+                Debug.LogError("[WalkController] No main camera found! Cannot proceed.");
+                enabled = false;
+                return;
             }
             
-            // Position camera
-            if (_mainCamera != null && _riderInstance != null)
+            // Validate and spawn rider
+            if (_riderPrefab == null)
             {
-                Vector3 camPos = _mainCamera.transform.position;
-                camPos.x = _riderInstance.transform.position.x;
-                _mainCamera.transform.position = camPos;
+                Debug.LogError("[WalkController] _riderPrefab is not assigned! Cannot spawn rider. Please run 'Neon Recall > Build Adventure MVP'.");
+                enabled = false;
+                return;
             }
+            
+            Vector3 startPos = new Vector3(-5f, _groundY, 0f);
+            
+            // Resume from current encounter index
+            var flow = GameFlowManager.Instance;
+            if (flow != null)
+            {
+                startPos.x = -5f + (flow.CurrentEncounterIndex * _checkpointDistance);
+            }
+            
+            _riderInstance = Instantiate(_riderPrefab, startPos, Quaternion.identity);
+            
+            if (_riderInstance == null)
+            {
+                Debug.LogError("[WalkController] Failed to instantiate rider prefab!");
+                enabled = false;
+                return;
+            }
+            
+            _hoverRide = _riderInstance.GetComponent<HoverRide>();
+            
+            // Scale rider to ~1/3 screen height
+            ScaleRider();
+            
+            // Position camera
+            Vector3 camPos = _mainCamera.transform.position;
+            camPos.x = _riderInstance.transform.position.x;
+            _mainCamera.transform.position = camPos;
             
             // Calculate target checkpoint
             _targetX = _riderInstance.transform.position.x + _checkpointDistance;

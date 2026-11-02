@@ -22,19 +22,44 @@ namespace NeonRecall.UI
         
         private void Start()
         {
+            // Validate UI references
+            if (_textDisplay == null)
+            {
+                Debug.LogError("[BackstoryController] _textDisplay not assigned! Cannot show text.");
+                enabled = false;
+                return;
+            }
+            
+            // Try to load backstory data
             if (_backstoryData == null)
             {
                 _backstoryData = Resources.Load<BackstoryData>("BackstoryData");
             }
             
+            if (_backstoryData == null)
+            {
+                Debug.LogError("[BackstoryController] BackstoryData not found in Resources! Skipping backstory.");
+                Game.Modes.GameFlowManager.Instance.ResumeAdventure();
+                return;
+            }
+            
+            // Wire up buttons
             if (_continueButton != null)
             {
                 _continueButton.onClick.AddListener(OnContinue);
+            }
+            else
+            {
+                Debug.LogWarning("[BackstoryController] _continueButton not assigned.");
             }
             
             if (_skipButton != null)
             {
                 _skipButton.onClick.AddListener(OnSkip);
+            }
+            else
+            {
+                Debug.LogWarning("[BackstoryController] _skipButton not assigned.");
             }
             
             ShowPanel(0);
