@@ -71,6 +71,10 @@ namespace NeonRecall.Editor
             var classicBtn = CreateButton(canvas.transform, "ClassicButton", new Vector2(0, -150), new Vector2(300, 80), "CLASSIC");
             classicBtn.onClick.AddListener(() => Game.Modes.GameFlowManager.Instance.LoadClassicMode());
             
+            // Add AutoPlaythroughTest for automated testing
+            var testGo = new GameObject("PlaythroughTest");
+            testGo.AddComponent<AutoPlaythroughTest>();
+            
             EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Title.unity");
             Debug.Log("  ✓ Title scene saved");
         }
