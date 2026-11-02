@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 using System.Collections;
 using System.IO;
 using NeonRecall.Game.Modes;
-using NeonRecall.Game;
+using NeonRecall.Game.Pattern;
 
 public class CaptureAdventureFlow : MonoBehaviour
 {
