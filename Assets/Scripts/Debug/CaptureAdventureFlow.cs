@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections;
 using System.IO;
+using NeonRecall.Game.Modes;
+using NeonRecall.Game;
 
 public class CaptureAdventureFlow : MonoBehaviour
 {
