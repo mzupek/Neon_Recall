@@ -1,30 +1,59 @@
+#if UNITY_EDITOR
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using System.Collections;
 using System.IO;
 using NeonRecall.Game.Modes;
+using UnityEditor;
 
 /// <summary>
 /// Automatically plays through Adventure mode flow and captures screenshots.
-/// Place on any GameObject in Title scene. Will persist across scenes.
+/// OPT-IN ONLY via menu: Neon Recall > Debug > Auto Playthrough (default OFF)
 /// </summary>
 public class AutoPlaythroughTest : MonoBehaviour
 {
+    private const string PREF_KEY = "AutoPlaythrough_Enabled";
+    
     private static AutoPlaythroughTest _instance;
     private static bool _hasRun = false;
     private string _outputPath;
     private int _stepCounter = 0;
     
+    [MenuItem("Neon Recall/Debug/Auto Playthrough")]
+    private static void ToggleAutoPlaythrough()
+    {
+        bool current = EditorPrefs.GetBool(PREF_KEY, false);
+        bool newValue = !current;
+        EditorPrefs.SetBool(PREF_KEY, newValue);
+        Debug.Log($"[AutoPlaythrough] {(newValue ? "ENABLED" : "DISABLED")}");
+    }
+    
+    [MenuItem("Neon Recall/Debug/Auto Playthrough", true)]
+    private static bool ToggleAutoPlaythroughValidate()
+    {
+        bool enabled = EditorPrefs.GetBool(PREF_KEY, false);
+        Menu.SetChecked("Neon Recall/Debug/Auto Playthrough", enabled);
+        return true;
+    }
+    
     void Awake()
     {
+        // Only run if explicitly enabled via menu
+        bool enabled = EditorPrefs.GetBool(PREF_KEY, false);
+        if (!enabled)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        
         if (_instance == null && !_hasRun)
         {
             _instance = this;
             DontDestroyOnLoad(gameObject);
             _outputPath = Path.Combine(Application.dataPath, "../AdventureScreenshots");
             Directory.CreateDirectory(_outputPath);
-            Debug.Log($"[AutoPlaythrough] Starting... Screenshots → {_outputPath}");
+            Debug.Log($"[AutoPlaythrough] ENABLED - Starting... Screenshots → {_outputPath}");
         }
         else if (_instance != this)
         {
@@ -34,6 +63,12 @@ public class AutoPlaythroughTest : MonoBehaviour
 
     void Start()
     {
+        bool enabled = EditorPrefs.GetBool(PREF_KEY, false);
+        if (!enabled)
+        {
+            return;
+        }
+        
         if (_instance == this && !_hasRun && SceneManager.GetActiveScene().name == "Title")
         {
             _hasRun = true;
@@ -149,10 +184,7 @@ public class AutoPlaythroughTest : MonoBehaviour
         
         Debug.Log("[AutoPlaythrough] *** PLAYTHROUGH COMPLETE ***");
         Debug.Log($"[AutoPlaythrough] All screenshots saved to: {_outputPath}");
-        
-        #if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-        #endif
+        EditorApplication.isPlaying = false;
     }
 
     void CaptureScreenshot(string name)
@@ -167,3 +199,4 @@ public class AutoPlaythroughTest : MonoBehaviour
         Debug.Log($"[AutoPlaythrough] 📸 Screenshot {_stepCounter}: {filename}");
     }
 }
+#endif
