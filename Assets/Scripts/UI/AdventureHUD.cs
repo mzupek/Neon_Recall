@@ -89,11 +89,23 @@ namespace NeonRecall.UI
                 {
                     _encounterStatusText.text = "Complete the pattern!";
                 }
+                
+                // Auto-dismiss after 1.5s
+                StartCoroutine(AutoDismissPrompt());
             }
             
             if (_combatPanel != null)
             {
                 _combatPanel.SetActive(false);
+            }
+        }
+        
+        private System.Collections.IEnumerator AutoDismissPrompt()
+        {
+            yield return new WaitForSeconds(1.5f);
+            if (_encounterPanel != null)
+            {
+                _encounterPanel.SetActive(false);
             }
         }
         
