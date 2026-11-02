@@ -11,6 +11,10 @@ namespace NeonRecall.UI
     /// </summary>
     public class BackstoryController : MonoBehaviour
     {
+        private void LogTimestamp(string message)
+        {
+            Debug.Log($"[{System.DateTime.Now:HH:mm:ss.fff}] {message}");
+        }
         [SerializeField] private TextMeshProUGUI _textDisplay;
         [SerializeField] private Button _continueButton;
         [SerializeField] private Button _skipButton;
@@ -22,6 +26,8 @@ namespace NeonRecall.UI
         
         private void Start()
         {
+            LogTimestamp("[BackstoryController] Start() called");
+            
             // Validate UI references
             if (_textDisplay == null)
             {
@@ -29,6 +35,8 @@ namespace NeonRecall.UI
                 enabled = false;
                 return;
             }
+            
+            LogTimestamp("[BackstoryController] UI validated, loading data...");
             
             // Try to load backstory data
             if (_backstoryData == null)
@@ -38,10 +46,12 @@ namespace NeonRecall.UI
             
             if (_backstoryData == null)
             {
-                Debug.LogError("[BackstoryController] BackstoryData not found in Resources! Skipping backstory.");
+                LogTimestamp("[BackstoryController] BackstoryData not found, skipping to walk scene");
                 Game.Modes.GameFlowManager.Instance.ResumeAdventure();
                 return;
             }
+            
+            LogTimestamp("[BackstoryController] BackstoryData loaded successfully");
             
             // Wire up buttons
             if (_continueButton != null)

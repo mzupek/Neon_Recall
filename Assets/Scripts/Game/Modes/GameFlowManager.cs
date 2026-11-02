@@ -141,13 +141,20 @@ namespace NeonRecall.Game.Modes
         
         public void StartNewGame()
         {
+            LogTimestamp("[GameFlowManager] StartNewGame called");
             PlayerHP = PlayerMaxHP;
             PlayerEnergy = 100;
             Score = 0;
             CurrentEncounterIndex = 0;
             
-            Debug.Log("[GameFlowManager] New game started");
+            LogTimestamp("[GameFlowManager] State reset complete");
+            LogTimestamp($"[GameFlowManager] Loading scene: {SCENE_BACKSTORY}");
             LoadScene(SCENE_BACKSTORY);
+        }
+        
+        private void LogTimestamp(string message)
+        {
+            Debug.Log($"[{System.DateTime.Now:HH:mm:ss.fff}] {message}");
         }
         
         public void LoadClassicMode()
@@ -159,7 +166,7 @@ namespace NeonRecall.Game.Modes
         public void ResumeAdventure()
         {
             // Called from backstory - go to first walk
-            Debug.Log("[GameFlowManager] Resuming adventure at walk scene");
+            LogTimestamp("[GameFlowManager] ResumeAdventure called (from backstory)");
             LoadScene(SCENE_WALK);
         }
         
