@@ -154,22 +154,116 @@ namespace NeonRecall.Editor
             CreateParallaxLayer("bg_near_ground", -1f, 0.6f);
             CreateParallaxLayer("bg_foreground", 0f, 0.9f);
             
+            // Create rider prefab on the fly
+            var riderPrefab = CreateHoverRiderPrefab();
+            
             // Walk controller
             var controllerObj = new GameObject("WalkController");
             var controller = controllerObj.AddComponent<Game.Modes.WalkController>();
             
-            // Load hero prefab
-            var heroPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Hero/Hacker_Hero_Rig.prefab");
-            
             SerializedObject so = new SerializedObject(controller);
-            so.FindProperty("_heroPrefab").objectReferenceValue = heroPrefab;
-            so.FindProperty("_walkSpeed").floatValue = 2f;
+            so.FindProperty("_riderPrefab").objectReferenceValue = riderPrefab;
+            so.FindProperty("_rideSpeed").floatValue = 2f;
             so.FindProperty("_groundY").floatValue = -2f;
             so.FindProperty("_checkpointDistance").floatValue = 10f;
             so.ApplyModifiedProperties();
             
             EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Adventure_Walk.unity");
             Debug.Log("  ✓ Adventure_Walk scene saved");
+        }
+        
+        private static GameObject CreateHoverRiderPrefab()
+        {
+            // Create rider parent
+            var riderObj = new GameObject("HoverRider");
+            
+            // Main sprite renderer for rider
+            var spriteObj = new GameObject("RiderSprite");
+            spriteObj.transform.SetParent(riderObj.transform);
+            spriteObj.transform.localPosition = Vector3.zero;
+            
+            var sr = spriteObj.AddComponent<SpriteRenderer>();
+            var riderSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Sprites/hero_ride.png");
+            sr.sprite = riderSprite;
+            sr.sortingOrder = 10;
+            
+            // Add HoverRide script
+            var hoverRide = spriteObj.AddComponent<Game.Modes.HoverRide>();
+            
+            // Create cyan glow underneath
+            var glowObj = new GameObject("Glow");
+            glowObj.transform.SetParent(riderObj.transform);
+            glowObj.transform.localPosition = new Vector3(0, -0.5f, 0);
+            glowObj.transform.localScale = new Vector3(1.5f, 0.5f, 1f);
+            
+            var glowSr = glowObj.AddComponent<SpriteRenderer>();
+            // Create a simple circular sprite texture
+            var glowTexture = CreateGlowTexture();
+            var glowSprite = Sprite.Create(glowTexture, new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f), 100f);
+            glowSr.sprite = glowSprite;
+            glowSr.color = new Color(0, 1, 1, 0.4f); // Cyan with alpha
+            glowSr.sortingOrder = 5;
+            
+            // Set blend mode to additive (using material)
+            var additiveMat = new Material(Shader.Find("Sprites/Default"));
+            additiveMat.SetInt("_BlendOp", (int)UnityEngine.Rendering.BlendOp.Add);
+            additiveMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            additiveMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
+            glowSr.material = additiveMat;
+            
+            // Add trail renderer
+            var trail = spriteObj.AddComponent<TrailRenderer>();
+            trail.time = 0.3f;
+            trail.startWidth = 0.3f;
+            trail.endWidth = 0.05f;
+            trail.material = additiveMat;
+            trail.startColor = new Color(0, 1, 1, 0.6f);
+            trail.endColor = new Color(0, 0.5f, 1, 0);
+            trail.enabled = false;
+            
+            // Wire up references in HoverRide
+            SerializedObject hoverSo = new SerializedObject(hoverRide);
+            hoverSo.FindProperty("_glowObject").objectReferenceValue = glowObj;
+            hoverSo.FindProperty("_trail").objectReferenceValue = trail;
+            hoverSo.ApplyModifiedProperties();
+            
+            // Save as prefab
+            string prefabPath = "Assets/Prefabs/Hero/HoverRider.prefab";
+            if (!Directory.Exists("Assets/Prefabs/Hero"))
+            {
+                Directory.CreateDirectory("Assets/Prefabs/Hero");
+            }
+            
+            var prefab = PrefabUtility.SaveAsPrefabAsset(riderObj, prefabPath);
+            Object.DestroyImmediate(riderObj);
+            
+            Debug.Log($"  ✓ Created HoverRider prefab at {prefabPath}");
+            return prefab;
+        }
+        
+        private static Texture2D CreateGlowTexture()
+        {
+            int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Color[] pixels = new Color[size * size];
+            
+            Vector2 center = new Vector2(size / 2f, size / 2f);
+            float radius = size / 2f;
+            
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dist = Vector2.Distance(new Vector2(x, y), center);
+                    float alpha = 1f - Mathf.Clamp01(dist / radius);
+                    alpha = Mathf.Pow(alpha, 2f); // Smooth falloff
+                    pixels[y * size + x] = new Color(1, 1, 1, alpha);
+                }
+            }
+            
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return tex;
         }
         
         private static void CreateParallaxLayer(string spriteName, float z, float scrollSpeed)
