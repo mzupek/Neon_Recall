@@ -464,6 +464,35 @@ namespace NeonRecall.Game.Modes
         /// <summary>
         /// Start encounter from an InteractionPoint.
         /// </summary>
+        /// <summary>
+        /// Start pattern ONLY - called by AdventureModeRestructured after view transition.
+        /// Does NOT handle view transitions or stopping/starting walking.
+        /// </summary>
+        public void StartPattern(InteractionPoint interactionPoint)
+        {
+            _currentInteractionPoint = interactionPoint;
+            
+            Debug.Log($"[EncounterController] StartPattern: {interactionPoint.EncounterName}");
+            
+            // Simple pattern - start immediately
+            if (interactionPoint.EncounterType == EncounterType.Gate || interactionPoint.EncounterType == EncounterType.Platform)
+            {
+                _isInCombat = false;
+                StartCoroutine(StartEncounterPattern(interactionPoint.PatternLength));
+            }
+            else
+            {
+                // Combat - show ability selection
+                _isInCombat = true;
+                _currentEnemyHP = interactionPoint.EnemyHP;
+                
+                if (_adventureHUD != null && interactionPoint.Abilities != null && interactionPoint.Abilities.Length > 0)
+                {
+                    _adventureHUD.ShowCombatStart(interactionPoint.EncounterName, _currentEnemyHP, interactionPoint.Abilities);
+                }
+            }
+        }
+        
         public void StartEncounter(InteractionPoint interactionPoint)
         {
             _currentInteractionPoint = interactionPoint;
