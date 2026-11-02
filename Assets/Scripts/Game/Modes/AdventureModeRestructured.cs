@@ -295,11 +295,14 @@ namespace NeonRecall.Game.Modes
                 _puzzleViewGroup.blocksRaycasts = false;
             }
             
-            // CRITICAL: Hide tile board (world-space SpriteRenderers, CanvasGroup doesn't affect them)
+            // Hide tile board
             if (_boardSpawner != null)
             {
                 _boardSpawner.gameObject.SetActive(false);
             }
+            
+            // Dim parallax backgrounds (restore)
+            SetParallaxAlpha(1f);
         }
         
         private void ShowPuzzleView()
@@ -316,11 +319,72 @@ namespace NeonRecall.Game.Modes
                 _walkViewGroup.blocksRaycasts = false;
             }
             
-            // CRITICAL: Show tile board for puzzle mode
+            // Show and position board for puzzle
             if (_boardSpawner != null)
             {
                 _boardSpawner.gameObject.SetActive(true);
+                PositionAndScaleBoardForPuzzle();
             }
+            
+            // Dim parallax backgrounds during puzzle
+            SetParallaxAlpha(0.2f);
+        }
+        
+        private void SetParallaxAlpha(float alpha)
+        {
+            var parallaxLayers = FindObjectsOfType<ParallaxLayer>();
+            foreach (var layer in parallaxLayers)
+            {
+                var sr = layer.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                {
+                    Color col = sr.color;
+                    col.a = alpha;
+                    sr.color = col;
+                }
+            }
+        }
+        
+        private void PositionAndScaleBoardForPuzzle()
+        {
+            if (_boardSpawner == null || _mainCamera == null) return;
+            
+            // Get all tile renderers to compute board bounds
+            var tiles = _boardSpawner.GetComponentsInChildren<SpriteRenderer>();
+            if (tiles.Length == 0) return;
+            
+            // Calculate combined bounds of all tiles
+            Bounds boardBounds = tiles[0].bounds;
+            for (int i = 1; i < tiles.Length; i++)
+            {
+                boardBounds.Encapsulate(tiles[i].bounds);
+            }
+            
+            // Target: board fits ~80% of screen height
+            float screenHeight = _mainCamera.orthographicSize * 2f;
+            float targetBoardHeight = screenHeight * 0.8f;
+            
+            // Scale board to fit
+            float currentBoardHeight = boardBounds.size.y;
+            float scale = targetBoardHeight / currentBoardHeight;
+            _boardSpawner.transform.localScale = Vector3.one * scale;
+            
+            // Recalculate bounds after scaling
+            boardBounds = tiles[0].bounds;
+            for (int i = 1; i < tiles.Length; i++)
+            {
+                boardBounds.Encapsulate(tiles[i].bounds);
+            }
+            
+            // Center board on camera
+            Vector3 cameraCenter = _mainCamera.transform.position;
+            cameraCenter.z = _boardSpawner.transform.position.z; // Keep board's Z
+            
+            // Offset board so its center aligns with camera center
+            Vector3 offset = cameraCenter - boardBounds.center;
+            _boardSpawner.transform.position += offset;
+            
+            Debug.Log($"[AdventureMode] Positioned board: scale={scale:F2}, camera at x={_mainCamera.transform.position.x:F1}, board center at x={_boardSpawner.transform.position.x:F1}");
         }
         
         public void OnEncounterComplete(bool success)
