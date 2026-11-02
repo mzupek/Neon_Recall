@@ -353,7 +353,7 @@ namespace NeonRecall.Game.Modes
             var tiles = _boardSpawner.GetComponentsInChildren<SpriteRenderer>();
             if (tiles.Length == 0) return;
             
-            // Calculate combined bounds of all tiles
+            // Calculate combined bounds of all tiles at CURRENT scale
             Bounds boardBounds = tiles[0].bounds;
             for (int i = 1; i < tiles.Length; i++)
             {
@@ -369,22 +369,21 @@ namespace NeonRecall.Game.Modes
             float scale = targetBoardHeight / currentBoardHeight;
             _boardSpawner.transform.localScale = Vector3.one * scale;
             
-            // Recalculate bounds after scaling
-            boardBounds = tiles[0].bounds;
-            for (int i = 1; i < tiles.Length; i++)
-            {
-                boardBounds.Encapsulate(tiles[i].bounds);
-            }
+            // CRITICAL: Wait one frame for renderers to update, or manually update bounds
+            // Calculate new center position directly from old center and scale ratio
+            Vector3 oldCenter = boardBounds.center;
+            Vector3 boardLocalCenter = _boardSpawner.transform.InverseTransformPoint(oldCenter);
+            Vector3 newWorldCenter = _boardSpawner.transform.TransformPoint(boardLocalCenter);
             
-            // Center board on camera
+            // Center board on camera (world space)
             Vector3 cameraCenter = _mainCamera.transform.position;
-            cameraCenter.z = _boardSpawner.transform.position.z; // Keep board's Z
+            cameraCenter.z = 0f; // Board at Z=0
             
-            // Offset board so its center aligns with camera center
-            Vector3 offset = cameraCenter - boardBounds.center;
+            // Move board so its center matches camera center
+            Vector3 offset = cameraCenter - newWorldCenter;
             _boardSpawner.transform.position += offset;
             
-            Debug.Log($"[AdventureMode] Positioned board: scale={scale:F2}, camera at x={_mainCamera.transform.position.x:F1}, board center at x={_boardSpawner.transform.position.x:F1}");
+            Debug.Log($"[AdventureMode] Positioned board: scale={scale:F2}, camera at ({_mainCamera.transform.position.x:F1},{_mainCamera.transform.position.y:F1}), board at ({_boardSpawner.transform.position.x:F1},{_boardSpawner.transform.position.y:F1})");
         }
         
         public void OnEncounterComplete(bool success)
