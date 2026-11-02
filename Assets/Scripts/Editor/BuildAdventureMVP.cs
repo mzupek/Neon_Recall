@@ -395,41 +395,22 @@ namespace NeonRecall.Editor
             return go;
         }
         
-        private static TextMeshProUGUI CreateText(Transform parent, string name, Vector2 pos, string text, float fontSize = 24)
+        private static Text CreateText(Transform parent, string name, Vector2 pos, string text, int fontSize = 24)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent);
-            var tmp = go.AddComponent<TextMeshProUGUI>();
-            tmp.text = text;
-            tmp.fontSize = fontSize;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = Color.white;
-            
-            // Assign TMP font
-            AssignTMPFont(tmp);
+            var textComp = go.AddComponent<Text>();
+            textComp.text = text;
+            textComp.fontSize = fontSize;
+            textComp.alignment = TextAnchor.MiddleCenter;
+            textComp.color = Color.white;
+            textComp.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             
             var rect = go.GetComponent<RectTransform>();
             rect.anchoredPosition = pos;
             rect.sizeDelta = new Vector2(800, 100);
             
-            return tmp;
-        }
-        
-        private static void AssignTMPFont(TextMeshProUGUI tmp)
-        {
-            // Try TMP default font first
-            if (TMP_Settings.defaultFontAsset != null)
-            {
-                tmp.font = TMP_Settings.defaultFontAsset;
-                return;
-            }
-            
-            // Try loading LiberationSans SDF from TMP Resources
-            var font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
-            if (font != null)
-            {
-                tmp.font = font;
-            }
+            return textComp;
         }
         
         private static Button CreateButton(Transform parent, string name, Vector2 pos, Vector2 size, string label)
@@ -449,14 +430,12 @@ namespace NeonRecall.Editor
             // Button text
             var textGo = new GameObject("Text");
             textGo.transform.SetParent(go.transform);
-            var tmp = textGo.AddComponent<TextMeshProUGUI>();
-            tmp.text = label;
-            tmp.fontSize = 32;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = Color.white;
-            
-            // Assign TMP font
-            AssignTMPFont(tmp);
+            var textComp = textGo.AddComponent<Text>();
+            textComp.text = label;
+            textComp.fontSize = 32;
+            textComp.alignment = TextAnchor.MiddleCenter;
+            textComp.color = Color.white;
+            textComp.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             
             var textRect = textGo.GetComponent<RectTransform>();
             textRect.anchorMin = Vector2.zero;
