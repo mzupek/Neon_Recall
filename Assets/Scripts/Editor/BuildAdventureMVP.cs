@@ -48,9 +48,11 @@ namespace NeonRecall.Editor
             Debug.Log("[BuildAdventureMVP] Building Title scene...");
             
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            SetupCamera();
             
             // Canvas
             var canvas = CreateCanvas("TitleCanvas");
+            CreateEventSystem();
             
             // Background image
             var bg = CreateImage(canvas.transform, "Background", new Vector2(0, 0), new Vector2(1920, 1080));
@@ -78,8 +80,10 @@ namespace NeonRecall.Editor
             Debug.Log("[BuildAdventureMVP] Building Backstory scene...");
             
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            SetupCamera();
             
             var canvas = CreateCanvas("BackstoryCanvas");
+            CreateEventSystem();
             
             // Background
             var bg = CreateImage(canvas.transform, "Background", Vector2.zero, new Vector2(1920, 1080));
@@ -332,8 +336,36 @@ namespace NeonRecall.Editor
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
             
             return go;
+        }
+        
+        private static void CreateEventSystem()
+        {
+            // Check if EventSystem already exists
+            if (GameObject.FindObjectOfType<UnityEngine.EventSystems.EventSystem>() != null)
+            {
+                return;
+            }
+            
+            var es = new GameObject("EventSystem");
+            es.AddComponent<UnityEngine.EventSystems.EventSystem>();
+            
+            // Use InputSystemUIInputModule if new Input System is active
+            var inputModule = es.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            
+            Debug.Log("  EventSystem created with InputSystemUIInputModule");
+        }
+        
+        private static void SetupCamera()
+        {
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.05f, 0.05f, 0.15f); // Dark blue-black
+            }
         }
         
         private static GameObject CreateImage(Transform parent, string name, Vector2 pos, Vector2 size)
