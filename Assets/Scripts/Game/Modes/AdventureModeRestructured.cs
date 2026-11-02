@@ -35,6 +35,7 @@ namespace NeonRecall.Game.Modes
         
         [Header("Encounter Controller")]
         [SerializeField] private EncounterController _encounterController;
+        [SerializeField] private UI.AdventureHUD _hud;
         
         private GameObject _heroInstance;
         private Animator _heroAnimator;
