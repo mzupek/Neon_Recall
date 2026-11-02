@@ -35,8 +35,7 @@ namespace NeonRecall.Game.Modes
             // Spawn tile board (hidden until puzzle mode)
             if (_boardSpawner != null)
             {
-                _boardSpawner.OnBoardSpawned += OnBoardReady;
-                _boardSpawner.SpawnBoard(_gridSize);
+                StartCoroutine(SpawnBoardAndStart());
             }
             else
             {
@@ -44,12 +43,12 @@ namespace NeonRecall.Game.Modes
             }
         }
         
-        private void OnBoardReady()
+        private System.Collections.IEnumerator SpawnBoardAndStart()
         {
-            if (_boardSpawner != null)
-            {
-                _boardSpawner.OnBoardSpawned -= OnBoardReady;
-            }
+            _boardSpawner.SpawnBoard(_gridSize);
+            
+            // Wait for board to actually spawn
+            yield return new WaitForSeconds(0.5f);
             
             Debug.Log("[AdventureStarter] Board ready, starting adventure...");
             

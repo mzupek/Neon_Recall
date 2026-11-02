@@ -853,6 +853,7 @@ MonoBehaviour:
   _walkViewGroup: {fileID: 1810478025}
   _puzzleViewGroup: {fileID: 961980173}
   _encounterController: {fileID: 250336049}
+  _hud: {fileID: 0}
 --- !u!114 &250336051
 MonoBehaviour:
   m_ObjectHideFlags: 0
