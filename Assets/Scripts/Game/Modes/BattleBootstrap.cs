@@ -26,32 +26,65 @@ namespace NeonRecall.Game.Modes
             if (scene.name != PuzzleScene) return;
             if (Object.FindFirstObjectByType<BattleController>() != null) return;
             
-            // Hide Classic start menu and HUD in Adventure mode
-            HideClassicUI();
+            // Strip ALL Classic UI in Adventure mode
+            StripClassicUI();
             
-            new GameObject("BattleController").AddComponent<BattleController>();
+            // Create BattleController
+            var battleControllerObj = new GameObject("BattleController");
+            var battleController = battleControllerObj.AddComponent<BattleController>();
             Debug.Log("[BattleBootstrap] BattleController added to Adventure_Puzzle");
+            
+            // Re-check after a short delay to catch late-built UI
+            battleController.StartCoroutine(RecheckAndStripUI());
         }
         
         /// <summary>
-        /// Hides Classic start menu and HUD in Adventure_Puzzle so battle screen is clean.
+        /// Strips ALL Classic UI canvases except BattleCanvas, world-space sprites, and essential systems.
+        /// Keeps: board tiles, camera, EventSystem, audio, BattleCanvas.
         /// </summary>
-        private static void HideClassicUI()
+        private static void StripClassicUI()
         {
-            // Hide Classic start menu (EndlessArcadePanel with PLAY/CONTINUE)
-            var arcadeMenu = Object.FindFirstObjectByType<NeonRecall.UI.EndlessArcadeMenuController>();
-            if (arcadeMenu != null)
+            // Disable ALL ScreenSpaceOverlay canvases except BattleCanvas
+            var allCanvases = Object.FindObjectsOfType<Canvas>(true);
+            foreach (var canvas in allCanvases)
             {
-                arcadeMenu.gameObject.SetActive(false);
-                Debug.Log("[BattleBootstrap] Hidden Classic start menu");
+                if (canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+                {
+                    // Only keep BattleCanvas
+                    if (canvas.gameObject.name != "BattleCanvas")
+                    {
+                        canvas.gameObject.SetActive(false);
+                        Debug.Log($"[BattleBootstrap] Disabled Canvas: {canvas.gameObject.name}");
+                    }
+                }
             }
             
-            // Hide Classic HUD (energy, streak, score, level)
-            var hud = Object.FindFirstObjectByType<NeonRecall.UI.HUDController>();
-            if (hud != null)
+            // Disable specific Classic UI controllers
+            DisableComponent<NeonRecall.UI.EndlessArcadeMenuController>();
+            DisableComponent<NeonRecall.UI.HUDController>();
+            DisableComponent<NeonRecall.UI.StartButtonController>();
+            DisableComponent<NeonRecall.UI.PauseController>();
+            
+            Debug.Log("[BattleBootstrap] Classic UI stripped");
+        }
+        
+        /// <summary>
+        /// Re-checks and strips UI after a short delay to catch late-built menus.
+        /// </summary>
+        private static System.Collections.IEnumerator RecheckAndStripUI()
+        {
+            yield return new WaitForSeconds(0.5f);
+            StripClassicUI();
+            yield return new WaitForSeconds(0.5f);
+            StripClassicUI();
+        }
+        
+        private static void DisableComponent<T>() where T : MonoBehaviour
+        {
+            var components = Object.FindObjectsOfType<T>(true);
+            foreach (var component in components)
             {
-                hud.gameObject.SetActive(false);
-                Debug.Log("[BattleBootstrap] Hidden Classic HUD");
+                component.gameObject.SetActive(false);
             }
         }
     }

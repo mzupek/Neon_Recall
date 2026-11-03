@@ -4,13 +4,17 @@ using NeonRecall.Game.Pattern;
 using NeonRecall.Game.Input;
 using NeonRecall.UI;
 using NeonRecall.Data;
+using NeonRecall.Core;
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+using TMPro;
+#endif
 
 namespace NeonRecall.Game.Modes
 {
     /// <summary>
-    /// Controls Adventure_Puzzle battle screen with hero/enemy portraits.
-    /// Hooks puzzle events to trigger pose swaps and HP changes.
-    /// Runtime-resilient: auto-finds or creates all UI elements.
+    /// Controls Adventure_Puzzle battle screen with full Battle HUD.
+    /// Hooks puzzle events to show round progress, HP changes, combos, and callouts.
+    /// Auto-starts the puzzle with no button press needed.
     /// </summary>
     public class BattleController : MonoBehaviour
     {
@@ -24,20 +28,42 @@ namespace NeonRecall.Game.Modes
         [Header("References (auto-found)")]
         [SerializeField] private PatternManager _patternManager;
         [SerializeField] private InputManager _inputManager;
-        [SerializeField] private BattlePortrait _heroPortrait;
-        [SerializeField] private BattlePortrait _enemyPortrait;
         [SerializeField] private Canvas _canvas;
-        [SerializeField] private Image _boardTintOverlay;
+        
+        // Battle HUD elements
+        private RectTransform _safeAreaContainer;
+        private BattlePortrait _heroPortrait;
+        private BattlePortrait _enemyPortrait;
+        private Slider _heroHPBar;
+        private Slider _enemyHPBar;
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+        private TMP_Text _enemyNameText;
+        private TMP_Text _roundCounterText;
+        private TMP_Text _comboText;
+        private TMP_Text _calloutText;
+#else
+        private Text _enemyNameText;
+        private Text _roundCounterText;
+        private Text _comboText;
+        private Text _calloutText;
+#endif
+        private Button _pauseButton;
+        private CanvasGroup _comboGroup;
+        private CanvasGroup _calloutGroup;
         
         private CharacterData _heroCharacterData;
         private int _enemyHP;
+        private int _enemyMaxHP;
         private int _currentRound = 0;
+        private int _maxRounds = 10;
         private int _damagePerHit = 10;
+        private int _currentCombo = 0;
         
         private void Awake()
         {
             SetupReferences();
-            SetupUI();
+            SetupBattleCanvas();
+            SetupBattleHUD();
         }
         
         private void OnEnable()
@@ -91,126 +117,351 @@ namespace NeonRecall.Game.Modes
             {
                 _inputManager = FindObjectOfType<InputManager>();
             }
-            
-            // Always use a dedicated overlay canvas; scene HUD canvases may be world-space or hidden
-            if (_canvas == null)
-            {
-                var existing = GameObject.Find("BattleCanvas");
-                if (existing != null) _canvas = existing.GetComponent<Canvas>();
-            }
         }
         
         /// <summary>
-        /// Auto-find or create battle portrait UI.
+        /// Ensure BattleCanvas exists with proper settings.
         /// </summary>
-        private void SetupUI()
+        private void SetupBattleCanvas()
         {
-            // Ensure Canvas exists
+            var existing = GameObject.Find("BattleCanvas");
+            if (existing != null)
+            {
+                _canvas = existing.GetComponent<Canvas>();
+            }
+            
             if (_canvas == null)
             {
                 GameObject canvasObj = new GameObject("BattleCanvas");
                 _canvas = canvasObj.AddComponent<Canvas>();
                 _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                _canvas.sortingOrder = 100; // Above board
+                _canvas.sortingOrder = 100;
+                
                 var scaler = canvasObj.AddComponent<CanvasScaler>();
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.matchWidthOrHeight = 0.5f;
-                canvasObj.AddComponent<GraphicRaycaster>();
                 
-                Debug.Log("[BattleController] Created Canvas");
+                canvasObj.AddComponent<GraphicRaycaster>();
+                Debug.Log("[BattleController] Created BattleCanvas");
             }
             
             // Ensure EventSystem exists
-            UnityEngine.EventSystems.EventSystem eventSystem = FindObjectOfType<UnityEngine.EventSystems.EventSystem>();
+            var eventSystem = FindObjectOfType<UnityEngine.EventSystems.EventSystem>();
             if (eventSystem == null)
             {
                 GameObject esObj = new GameObject("EventSystem");
                 esObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
                 esObj.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
-                Debug.Log("[BattleController] Created EventSystem");
             }
+        }
+        
+        /// <summary>
+        /// Build complete Battle HUD with safe area support.
+        /// </summary>
+        private void SetupBattleHUD()
+        {
+            // Create safe area container
+            CreateSafeAreaContainer();
             
-            // Find or create board tint overlay
-            if (_boardTintOverlay == null)
-            {
-                Transform tintTransform = _canvas.transform.Find("BoardTint");
-                if (tintTransform != null)
-                {
-                    _boardTintOverlay = tintTransform.GetComponent<Image>();
-                }
-            }
+            // Top center: enemy name and round counter
+            CreateTopCenterInfo();
             
-            if (_boardTintOverlay == null)
-            {
-                GameObject tintObj = new GameObject("BoardTint");
-                tintObj.transform.SetParent(_canvas.transform, false);
-                
-                RectTransform rt = tintObj.AddComponent<RectTransform>();
-                rt.anchorMin = Vector2.zero;
-                rt.anchorMax = Vector2.one;
-                rt.offsetMin = Vector2.zero;
-                rt.offsetMax = Vector2.zero;
-                
-                _boardTintOverlay = tintObj.AddComponent<Image>();
-                _boardTintOverlay.color = new Color(0, 1, 1, 0.1f); // Subtle cyan tint
-                _boardTintOverlay.raycastTarget = false;
-                
-                // Place behind portraits
-                tintObj.transform.SetSiblingIndex(0);
-            }
+            // Left: hero portrait + HP bar
+            CreateHeroPortrait();
             
-            // Find or create hero portrait (left side)
-            if (_heroPortrait == null)
-            {
-                Transform heroTransform = _canvas.transform.Find("HeroPortrait");
-                if (heroTransform != null)
-                {
-                    _heroPortrait = heroTransform.GetComponent<BattlePortrait>();
-                }
-            }
+            // Right: enemy portrait + HP bar
+            CreateEnemyPortrait();
             
-            if (_heroPortrait == null)
-            {
-                GameObject heroObj = new GameObject("HeroPortrait");
-                heroObj.transform.SetParent(_canvas.transform, false);
-                
-                RectTransform rt = heroObj.AddComponent<RectTransform>();
-                rt.anchorMin = new Vector2(0, 0.5f);
-                rt.anchorMax = new Vector2(0, 0.5f);
-                rt.anchoredPosition = new Vector2(220, 0); // Left side with safe area margin (220px for notch/rounded corners)
-                rt.sizeDelta = new Vector2(220, 400);
-                
-                _heroPortrait = heroObj.AddComponent<BattlePortrait>();
-                Debug.Log("[BattleController] Created HeroPortrait");
-            }
+            // Combo meter (hidden initially)
+            CreateComboMeter();
             
-            // Find or create enemy portrait (right side)
-            if (_enemyPortrait == null)
-            {
-                Transform enemyTransform = _canvas.transform.Find("EnemyPortrait");
-                if (enemyTransform != null)
-                {
-                    _enemyPortrait = enemyTransform.GetComponent<BattlePortrait>();
-                }
-            }
+            // Callout text (hidden initially)
+            CreateCalloutText();
             
-            if (_enemyPortrait == null)
-            {
-                GameObject enemyObj = new GameObject("EnemyPortrait");
-                enemyObj.transform.SetParent(_canvas.transform, false);
-                
-                RectTransform rt = enemyObj.AddComponent<RectTransform>();
-                rt.anchorMin = new Vector2(1, 0.5f);
-                rt.anchorMax = new Vector2(1, 0.5f);
-                rt.anchoredPosition = new Vector2(-220, 0); // Right side with safe area margin (220px for notch/rounded corners)
-                rt.sizeDelta = new Vector2(220, 400);
-                
-                _enemyPortrait = enemyObj.AddComponent<BattlePortrait>();
-                Debug.Log("[BattleController] Created EnemyPortrait");
-            }
+            // Top-right: pause button
+            CreatePauseButton();
             
-            Debug.Log("[BattleController] UI setup complete");
+            Debug.Log("[BattleController] Battle HUD created");
+        }
+        
+        private void CreateSafeAreaContainer()
+        {
+            var obj = new GameObject("SafeAreaContainer");
+            obj.transform.SetParent(_canvas.transform, false);
+            
+            _safeAreaContainer = obj.AddComponent<RectTransform>();
+            _safeAreaContainer.anchorMin = Vector2.zero;
+            _safeAreaContainer.anchorMax = Vector2.one;
+            _safeAreaContainer.offsetMin = Vector2.zero;
+            _safeAreaContainer.offsetMax = Vector2.zero;
+            
+            // Apply safe area
+            ApplySafeArea(_safeAreaContainer);
+        }
+        
+        private void ApplySafeArea(RectTransform rectTransform)
+        {
+            var safeArea = Screen.safeArea;
+            var anchorMin = safeArea.position;
+            var anchorMax = safeArea.position + safeArea.size;
+            
+            anchorMin.x /= Screen.width;
+            anchorMin.y /= Screen.height;
+            anchorMax.x /= Screen.width;
+            anchorMax.y /= Screen.height;
+            
+            rectTransform.anchorMin = anchorMin;
+            rectTransform.anchorMax = anchorMax;
+            rectTransform.offsetMin = Vector2.zero;
+            rectTransform.offsetMax = Vector2.zero;
+        }
+        
+        private void CreateTopCenterInfo()
+        {
+            var container = new GameObject("TopCenterInfo");
+            container.transform.SetParent(_safeAreaContainer, false);
+            
+            var rt = container.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0, -20);
+            rt.sizeDelta = new Vector2(600, 80);
+            
+            // Enemy name
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+            var nameObj = new GameObject("EnemyName");
+            nameObj.transform.SetParent(container.transform, false);
+            var nameRt = nameObj.AddComponent<RectTransform>();
+            nameRt.anchorMin = new Vector2(0.5f, 1f);
+            nameRt.anchorMax = new Vector2(0.5f, 1f);
+            nameRt.pivot = new Vector2(0.5f, 1f);
+            nameRt.anchoredPosition = new Vector2(0, 0);
+            nameRt.sizeDelta = new Vector2(400, 40);
+            
+            _enemyNameText = nameObj.AddComponent<TMP_Text>();
+            _enemyNameText.text = "ENEMY";
+            _enemyNameText.fontSize = 32;
+            _enemyNameText.fontStyle = FontStyles.Bold;
+            _enemyNameText.alignment = TextAlignmentOptions.Center;
+            _enemyNameText.color = new Color(1f, 0f, 1f); // Magenta
+            
+            // Round counter
+            var roundObj = new GameObject("RoundCounter");
+            roundObj.transform.SetParent(container.transform, false);
+            var roundRt = roundObj.AddComponent<RectTransform>();
+            roundRt.anchorMin = new Vector2(0.5f, 0f);
+            roundRt.anchorMax = new Vector2(0.5f, 0f);
+            roundRt.pivot = new Vector2(0.5f, 0f);
+            roundRt.anchoredPosition = new Vector2(0, 0);
+            roundRt.sizeDelta = new Vector2(300, 35);
+            
+            _roundCounterText = roundObj.AddComponent<TMP_Text>();
+            _roundCounterText.text = "ROUND 0/10";
+            _roundCounterText.fontSize = 28;
+            _roundCounterText.alignment = TextAlignmentOptions.Center;
+            _roundCounterText.color = new Color(0f, 1f, 1f); // Cyan
+#endif
+        }
+        
+        private void CreateHeroPortrait()
+        {
+            var container = new GameObject("HeroContainer");
+            container.transform.SetParent(_safeAreaContainer, false);
+            
+            var rt = container.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 0.5f);
+            rt.anchorMax = new Vector2(0f, 0.5f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = new Vector2(40, 0);
+            rt.sizeDelta = new Vector2(220, 400);
+            
+            // Portrait
+            var portraitObj = new GameObject("HeroPortrait");
+            portraitObj.transform.SetParent(container.transform, false);
+            var portraitRt = portraitObj.AddComponent<RectTransform>();
+            portraitRt.anchorMin = new Vector2(0.5f, 1f);
+            portraitRt.anchorMax = new Vector2(0.5f, 1f);
+            portraitRt.pivot = new Vector2(0.5f, 1f);
+            portraitRt.anchoredPosition = new Vector2(0, -10);
+            portraitRt.sizeDelta = new Vector2(200, 300);
+            
+            _heroPortrait = portraitObj.AddComponent<BattlePortrait>();
+            
+            // HP bar
+            CreateHPBar(container, "HeroHP", out _heroHPBar, new Vector2(0, -320), new Color(0f, 1f, 0f));
+        }
+        
+        private void CreateEnemyPortrait()
+        {
+            var container = new GameObject("EnemyContainer");
+            container.transform.SetParent(_safeAreaContainer, false);
+            
+            var rt = container.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 0.5f);
+            rt.anchorMax = new Vector2(1f, 0.5f);
+            rt.pivot = new Vector2(1f, 0.5f);
+            rt.anchoredPosition = new Vector2(-40, 0);
+            rt.sizeDelta = new Vector2(220, 400);
+            
+            // Portrait
+            var portraitObj = new GameObject("EnemyPortrait");
+            portraitObj.transform.SetParent(container.transform, false);
+            var portraitRt = portraitObj.AddComponent<RectTransform>();
+            portraitRt.anchorMin = new Vector2(0.5f, 1f);
+            portraitRt.anchorMax = new Vector2(0.5f, 1f);
+            portraitRt.pivot = new Vector2(0.5f, 1f);
+            portraitRt.anchoredPosition = new Vector2(0, -10);
+            portraitRt.sizeDelta = new Vector2(200, 300);
+            
+            _enemyPortrait = portraitObj.AddComponent<BattlePortrait>();
+            
+            // HP bar
+            CreateHPBar(container, "EnemyHP", out _enemyHPBar, new Vector2(0, -320), new Color(1f, 0f, 0f));
+        }
+        
+        private void CreateHPBar(GameObject parent, string name, out Slider slider, Vector2 position, Color fillColor)
+        {
+            var barObj = new GameObject(name);
+            barObj.transform.SetParent(parent.transform, false);
+            
+            var rt = barObj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = position;
+            rt.sizeDelta = new Vector2(200, 20);
+            
+            slider = barObj.AddComponent<Slider>();
+            slider.minValue = 0;
+            slider.maxValue = 1;
+            slider.value = 1;
+            
+            // Background
+            var bgObj = new GameObject("Background");
+            bgObj.transform.SetParent(barObj.transform, false);
+            var bgRt = bgObj.AddComponent<RectTransform>();
+            bgRt.anchorMin = Vector2.zero;
+            bgRt.anchorMax = Vector2.one;
+            bgRt.offsetMin = Vector2.zero;
+            bgRt.offsetMax = Vector2.zero;
+            var bgImg = bgObj.AddComponent<Image>();
+            bgImg.color = new Color(0.2f, 0.2f, 0.2f);
+            
+            // Fill area
+            var fillAreaObj = new GameObject("Fill Area");
+            fillAreaObj.transform.SetParent(barObj.transform, false);
+            var fillAreaRt = fillAreaObj.AddComponent<RectTransform>();
+            fillAreaRt.anchorMin = Vector2.zero;
+            fillAreaRt.anchorMax = Vector2.one;
+            fillAreaRt.offsetMin = Vector2.zero;
+            fillAreaRt.offsetMax = Vector2.zero;
+            
+            // Fill
+            var fillObj = new GameObject("Fill");
+            fillObj.transform.SetParent(fillAreaObj.transform, false);
+            var fillRt = fillObj.AddComponent<RectTransform>();
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = Vector2.one;
+            fillRt.offsetMin = Vector2.zero;
+            fillRt.offsetMax = Vector2.zero;
+            var fillImg = fillObj.AddComponent<Image>();
+            fillImg.color = fillColor;
+            
+            slider.fillRect = fillRt;
+        }
+        
+        private void CreateComboMeter()
+        {
+            var obj = new GameObject("ComboMeter");
+            obj.transform.SetParent(_safeAreaContainer, false);
+            
+            var rt = obj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0, 200);
+            rt.sizeDelta = new Vector2(200, 50);
+            
+            _comboGroup = obj.AddComponent<CanvasGroup>();
+            _comboGroup.alpha = 0;
+            
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+            _comboText = obj.AddComponent<TMP_Text>();
+            _comboText.text = "x2";
+            _comboText.fontSize = 48;
+            _comboText.fontStyle = FontStyles.Bold;
+            _comboText.alignment = TextAlignmentOptions.Center;
+            _comboText.color = new Color(1f, 1f, 0f); // Yellow
+#endif
+        }
+        
+        private void CreateCalloutText()
+        {
+            var obj = new GameObject("Callout");
+            obj.transform.SetParent(_canvas.transform, false);
+            
+            var rt = obj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(800, 150);
+            
+            _calloutGroup = obj.AddComponent<CanvasGroup>();
+            _calloutGroup.alpha = 0;
+            
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+            _calloutText = obj.AddComponent<TMP_Text>();
+            _calloutText.text = "WATCH";
+            _calloutText.fontSize = 96;
+            _calloutText.fontStyle = FontStyles.Bold;
+            _calloutText.alignment = TextAlignmentOptions.Center;
+            _calloutText.color = new Color(0f, 1f, 1f); // Cyan
+            
+            // Outline for better visibility
+            var outline = obj.AddComponent<UnityEngine.UI.Outline>();
+            outline.effectColor = Color.black;
+            outline.effectDistance = new Vector2(4, -4);
+#endif
+        }
+        
+        private void CreatePauseButton()
+        {
+            var obj = new GameObject("PauseButton");
+            obj.transform.SetParent(_safeAreaContainer, false);
+            
+            var rt = obj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-20, -20);
+            rt.sizeDelta = new Vector2(60, 60);
+            
+            var img = obj.AddComponent<Image>();
+            img.color = new Color(0f, 1f, 1f, 0.5f);
+            
+            _pauseButton = obj.AddComponent<Button>();
+            _pauseButton.targetGraphic = img;
+            _pauseButton.onClick.AddListener(OnPauseClicked);
+            
+            // Label
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+            var labelObj = new GameObject("Label");
+            labelObj.transform.SetParent(obj.transform, false);
+            var labelRt = labelObj.AddComponent<RectTransform>();
+            labelRt.anchorMin = Vector2.zero;
+            labelRt.anchorMax = Vector2.one;
+            labelRt.offsetMin = Vector2.zero;
+            labelRt.offsetMax = Vector2.zero;
+            var label = labelObj.AddComponent<TMP_Text>();
+            label.text = "||";
+            label.fontSize = 32;
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = Color.white;
+#endif
         }
         
         /// <summary>
@@ -226,7 +477,6 @@ namespace NeonRecall.Game.Modes
                 if (encounter != null && encounter.encounterConfig != null)
                 {
                     _encounterConfig = encounter.encounterConfig;
-                    Debug.Log($"[BattleController] Loaded encounter from flow: {_encounterConfig.displayName}");
                 }
             }
             
@@ -234,7 +484,6 @@ namespace NeonRecall.Game.Modes
             if (_encounterConfig == null)
             {
                 _encounterConfig = Resources.Load<EncounterConfig>("Encounters/gate_drone");
-                Debug.LogWarning("[BattleController] No encounter from flow, using default gate_drone");
             }
             
             // Ensure encounter has character data
@@ -242,13 +491,12 @@ namespace NeonRecall.Game.Modes
             {
                 _encounterConfig.EnsureCharacterData();
                 _enemyHP = _encounterConfig.enemyHP;
+                _enemyMaxHP = _enemyHP;
                 
-                // Apply board tint
-                if (_boardTintOverlay != null)
+                // Update enemy name
+                if (_enemyNameText != null)
                 {
-                    Color tint = _encounterConfig.boardTintColor;
-                    tint.a = 0.1f; // Subtle overlay
-                    _boardTintOverlay.color = tint;
+                    _enemyNameText.text = _encounterConfig.displayName.ToUpper();
                 }
             }
             
@@ -256,12 +504,10 @@ namespace NeonRecall.Game.Modes
             _heroCharacterData = Resources.Load<CharacterData>("Characters/hero");
             if (_heroCharacterData == null)
             {
-                // Create runtime hero data
                 _heroCharacterData = ScriptableObject.CreateInstance<CharacterData>();
                 _heroCharacterData.characterId = "hero";
                 _heroCharacterData.displayName = "Hero";
                 _heroCharacterData.tintColor = Color.cyan;
-                Debug.LogWarning("[BattleController] Hero character data not found, created runtime instance");
             }
             
             _heroCharacterData.LoadPoses();
@@ -274,219 +520,250 @@ namespace NeonRecall.Game.Modes
             
             if (_enemyPortrait != null && _encounterConfig != null && _encounterConfig.enemyCharacter != null)
             {
-                _enemyPortrait.Initialize(_encounterConfig.enemyCharacter, _encounterConfig.enemyHP, isHero: false);
+                _enemyPortrait.Initialize(_encounterConfig.enemyCharacter, _enemyMaxHP, isHero: false);
             }
             
-            Debug.Log($"[BattleController] Battle loaded: {(_encounterConfig != null ? _encounterConfig.displayName : "Unknown")}");
+            // Update HP bars
+            UpdateHPBars();
         }
         
         /// <summary>
-        /// Start the battle sequence.
+        /// Start the battle by auto-starting the puzzle.
         /// </summary>
         private void StartBattle()
         {
-            _currentRound = 0;
-            _heroHP = _heroMaxHP;
+            _currentRound = 1;
+            UpdateRoundCounter();
             
-            // Both start in ready pose
-            if (_heroPortrait != null)
+            // Auto-start the puzzle (no button press needed)
+            if (_patternManager != null)
             {
-                _heroPortrait.SetPose("ready", animated: false);
+                // Start the pattern manager directly
+                StartCoroutine(AutoStartPuzzle());
             }
             
-            if (_enemyPortrait != null)
-            {
-                _enemyPortrait.SetPose("ready", animated: false);
-            }
-            
-            Debug.Log("[BattleController] Battle started!");
+            Debug.Log("[BattleController] Battle started");
         }
         
-        /// <summary>
-        /// Called when a new round starts (pattern playback begins).
-        /// </summary>
+        private System.Collections.IEnumerator AutoStartPuzzle()
+        {
+            // Wait one frame for everything to initialize
+            yield return null;
+            
+            // Start the puzzle
+            if (_patternManager != null)
+            {
+                _patternManager.StartNewRound();
+                Debug.Log("[BattleController] Puzzle auto-started");
+            }
+        }
+        
         private void OnPatternStateChanged(PatternManager.RoundState state)
         {
-            if (state == PatternManager.RoundState.PlayingPattern && _patternManager != null)
-                OnRoundStart(_patternManager.CurrentRound);
-        }
-
-        private void OnRoundStart(int roundNumber)
-        {
-            _currentRound = roundNumber;
-            
-            // Both go to ready pose
-            if (_heroPortrait != null)
+            switch (state)
             {
-                _heroPortrait.SetPose("ready", animated: true);
+                case PatternManager.RoundState.PlayingPattern:
+                    ShowCallout("WATCH");
+                    break;
+                case PatternManager.RoundState.WaitingForInput:
+                    ShowCallout("YOUR TURN");
+                    break;
             }
-            
-            if (_enemyPortrait != null)
-            {
-                _enemyPortrait.SetPose("ready", animated: true);
-            }
-            
-            Debug.Log($"[BattleController] Round {roundNumber} start - both ready");
         }
         
-        /// <summary>
-        /// Called when player taps a tile (correct or wrong will be determined later).
-        /// </summary>
-        private void OnTileTapped(int tileIndex)
-        {
-            // Visual feedback happens immediately on tap
-            // Actual correctness is determined in OnRoundComplete/OnPatternFailed
-        }
-        
-        /// <summary>
-        /// Called when player completes the pattern successfully.
-        /// </summary>
         private void OnRoundComplete(int roundNumber)
         {
-            Debug.Log($"[BattleController] Round {roundNumber} complete - correct sequence!");
+            _currentRound = roundNumber + 1;
+            _currentCombo++;
             
-            // Hero success, enemy hurt
-            if (_heroPortrait != null)
-            {
-                _heroPortrait.SetPose("success", animated: true);
-            }
+            // Deal damage to enemy
+            _enemyHP -= _damagePerHit;
+            if (_enemyHP < 0) _enemyHP = 0;
             
+            // Update UI
+            UpdateHPBars();
+            UpdateRoundCounter();
+            UpdateCombo();
+            
+            // Enemy pose
             if (_enemyPortrait != null)
             {
-                _enemyPortrait.SetPose("hurt", animated: true);
-                
-                // Damage enemy
-                _enemyHP -= _damagePerHit;
-                _enemyPortrait.UpdateHP(_enemyHP);
+                _enemyPortrait.SetPose(_enemyHP > 0 ? "hurt" : "defeat");
             }
             
             // Check for victory
             if (_enemyHP <= 0)
             {
-                Invoke(nameof(OnVictory), 1f);
-            }
-            else
-            {
-                // Return to ready after delay
-                Invoke(nameof(ResetToReady), 0.8f);
+                OnBattleWon();
             }
         }
         
-        /// <summary>
-        /// Called when player makes a mistake in the pattern.
-        /// </summary>
         private void OnPatternFailed()
         {
-            Debug.Log($"[BattleController] Round {_currentRound} failed - wrong sequence!");
+            ShowCallout("MISS");
+            _currentCombo = 0;
+            UpdateCombo();
             
-            // Hero hurt, enemy success (attack)
+            // Take damage
+            _heroHP -= _damagePerHit;
+            if (_heroHP < 0) _heroHP = 0;
+            
+            UpdateHPBars();
+            
+            // Hero pose
             if (_heroPortrait != null)
             {
-                _heroPortrait.SetPose("hurt", animated: true);
-                
-                // Damage hero
-                _heroHP -= _damagePerHit;
-                _heroPortrait.UpdateHP(_heroHP);
-            }
-            
-            if (_enemyPortrait != null)
-            {
-                _enemyPortrait.SetPose("success", animated: true); // "success" = attack for enemy
+                _heroPortrait.SetPose(_heroHP > 0 ? "hurt" : "defeat");
             }
             
             // Check for defeat
             if (_heroHP <= 0)
             {
-                Invoke(nameof(OnDefeat), 1f);
+                OnBattleLost();
+            }
+        }
+        
+        private void OnTileTapped(int tileIndex)
+        {
+            // Visual feedback on tile tap
+        }
+        
+        private void UpdateHPBars()
+        {
+            if (_heroHPBar != null)
+            {
+                _heroHPBar.value = (float)_heroHP / _heroMaxHP;
+            }
+            
+            if (_enemyHPBar != null)
+            {
+                _enemyHPBar.value = (float)_enemyHP / _enemyMaxHP;
+            }
+        }
+        
+        private void UpdateRoundCounter()
+        {
+            if (_roundCounterText != null)
+            {
+                _roundCounterText.text = $"ROUND {_currentRound}/{_maxRounds}";
+            }
+        }
+        
+        private void UpdateCombo()
+        {
+            if (_comboGroup == null || _comboText == null) return;
+            
+            if (_currentCombo >= 2)
+            {
+                _comboText.text = $"x{Mathf.Min(_currentCombo, 3)}";
+                StopCoroutine(nameof(FadeCombo));
+                StartCoroutine(FadeCombo(true));
             }
             else
             {
-                // Return to ready after delay
-                Invoke(nameof(ResetToReady), 0.8f);
+                StopCoroutine(nameof(FadeCombo));
+                StartCoroutine(FadeCombo(false));
             }
         }
         
-        /// <summary>
-        /// Return both to ready state.
-        /// </summary>
-        private void ResetToReady()
+        private System.Collections.IEnumerator FadeCombo(bool fadeIn)
         {
-            if (_heroPortrait != null)
+            float start = _comboGroup.alpha;
+            float target = fadeIn ? 1f : 0f;
+            float duration = 0.3f;
+            float elapsed = 0f;
+            
+            while (elapsed < duration)
             {
-                _heroPortrait.SetPose("ready", animated: false);
+                elapsed += Time.deltaTime;
+                _comboGroup.alpha = Mathf.Lerp(start, target, elapsed / duration);
+                yield return null;
             }
             
-            if (_enemyPortrait != null)
-            {
-                _enemyPortrait.SetPose("ready", animated: false);
-            }
+            _comboGroup.alpha = target;
         }
         
-        /// <summary>
-        /// Victory: hero wins, enemy defeated.
-        /// </summary>
-        private void OnVictory()
+        private void ShowCallout(string text)
         {
-            Debug.Log("[BattleController] VICTORY!");
+            if (_calloutText == null || _calloutGroup == null) return;
             
-            if (_heroPortrait != null)
-            {
-                _heroPortrait.SetPose("win", animated: true);
-            }
-            
-            if (_enemyPortrait != null)
-            {
-                _enemyPortrait.SetPose("defeat", animated: true);
-            }
-            
-            // Return to flow after delay
-            Invoke(nameof(ReturnToFlow), 2f);
+            _calloutText.text = text;
+            StopCoroutine(nameof(FadeCallout));
+            StartCoroutine(FadeCallout());
         }
         
-        /// <summary>
-        /// Defeat: hero lost.
-        /// </summary>
-        private void OnDefeat()
+        private System.Collections.IEnumerator FadeCallout()
         {
-            Debug.Log("[BattleController] DEFEAT!");
+            // Fade in
+            _calloutGroup.alpha = 0f;
+            float elapsed = 0f;
+            float fadeInDuration = 0.3f;
             
-            if (_heroPortrait != null)
+            while (elapsed < fadeInDuration)
             {
-                _heroPortrait.SetPose("defeat", animated: true);
+                elapsed += Time.deltaTime;
+                _calloutGroup.alpha = elapsed / fadeInDuration;
+                yield return null;
             }
             
-            if (_enemyPortrait != null)
+            _calloutGroup.alpha = 1f;
+            
+            // Hold
+            yield return new WaitForSeconds(1f);
+            
+            // Fade out
+            elapsed = 0f;
+            float fadeOutDuration = 0.5f;
+            
+            while (elapsed < fadeOutDuration)
             {
-                _enemyPortrait.SetPose("win", animated: true);
+                elapsed += Time.deltaTime;
+                _calloutGroup.alpha = 1f - (elapsed / fadeOutDuration);
+                yield return null;
             }
             
-            // Return to flow after delay
-            Invoke(nameof(ReturnToFlow), 2f);
+            _calloutGroup.alpha = 0f;
         }
         
-        /// <summary>
-        /// Return to GameFlowManager after battle ends.
-        /// </summary>
-        private void ReturnToFlow()
+        private void OnPauseClicked()
         {
-            var flowManager = GameFlowManager.Instance;
-            if (flowManager != null)
+            // Simple pause toggle
+            if (Time.timeScale > 0)
             {
-                if (_heroHP > 0)
-                {
-                    // Victory - continue adventure
-                    flowManager.OnEncounterComplete(true);
-                }
-                else
-                {
-                    // Defeat - game over
-                    flowManager.OnEncounterComplete(false);
-                }
+                Time.timeScale = 0;
+                Debug.Log("[BattleController] Game paused");
             }
             else
             {
-                Debug.LogWarning("[BattleController] No GameFlowManager found to return to");
+                Time.timeScale = 1;
+                Debug.Log("[BattleController] Game resumed");
             }
+        }
+        
+        private void OnBattleWon()
+        {
+            ShowCallout("VICTORY!");
+            Debug.Log("[BattleController] Battle won!");
+            
+            // Transition to results or next encounter
+            StartCoroutine(TransitionAfterBattle(true));
+        }
+        
+        private void OnBattleLost()
+        {
+            ShowCallout("DEFEATED");
+            Debug.Log("[BattleController] Battle lost!");
+            
+            // Transition to game over or retry
+            StartCoroutine(TransitionAfterBattle(false));
+        }
+        
+        private System.Collections.IEnumerator TransitionAfterBattle(bool won)
+        {
+            yield return new WaitForSeconds(3f);
+            
+            // TODO: Transition to results screen
+            Debug.Log($"[BattleController] Transitioning... (won: {won})");
         }
     }
 }
