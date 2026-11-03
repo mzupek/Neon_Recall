@@ -23,6 +23,9 @@ namespace NeonRecall.Data
         
         [Tooltip("Number of rounds for combat encounters (gates are 1 round)")]
         public int rounds = 1;
+
+        public int difficulty = 1;
+        public bool partialCreditEnabled = false;
         
         [Header("Visual Theme")]
         [Tooltip("Board tint color for this encounter")]

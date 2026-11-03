@@ -11,9 +11,8 @@ namespace NeonRecall.UI
 {
     /// <summary>
     /// Controls the Arcade menu panel. Difficulty is baked into the campaign now, so
-    /// the panel shows PLAY (new game from level 1) plus a conditional CONTINUE button
-    /// that resumes at the furthest world reached - or past the campaign cap once the
-    /// campaign is beaten. Worlds are not selectable: every run advances through them.
+    /// the panel shows PLAY (new game from level 1). Worlds are not selectable: every
+    /// run advances through them.
     /// </summary>
     public class EndlessArcadeMenuController : MonoBehaviour
     {
@@ -45,17 +44,21 @@ namespace NeonRecall.UI
         [SerializeField] private GameModeController _gameModeController;
 
         private DifficultyProfile _selectedDifficulty;
-        private Button _continueButton;
 
         // Neon-sign button art (Resources so no scene surgery is needed). The word is
         // baked into the art, so labels are hidden when the sprite loads.
         private const string PlaySpritePath = "UI/Button_Play";
-        private const string ContinueSpritePath = "UI/Button_Continue";
         private Sprite _playSprite;
-        private Sprite _continueSprite;
 
         private void Awake()
         {
+            // Ensure canvas has proper scaler for mobile safe areas
+            Canvas canvas = GetComponentInParent<Canvas>();
+            if (canvas != null)
+            {
+                SafeAreaCanvasSetup.EnsureOnCanvas(canvas);
+            }
+            
             // Auto-find system references if not assigned
             if (_gameModeController == null)
                 _gameModeController = FindObjectOfType<GameModeController>();
@@ -76,7 +79,6 @@ namespace NeonRecall.UI
 
             // The start button becomes the single PLAY button (always ready)
             _playSprite = Resources.Load<Sprite>(PlaySpritePath);
-            _continueSprite = Resources.Load<Sprite>(ContinueSpritePath);
             if (_startButton != null)
             {
                 _startButton.onClick.AddListener(OnStartClicked);
@@ -90,9 +92,6 @@ namespace NeonRecall.UI
                     SetButtonLabel(_startButton, "PLAY");
                 }
             }
-
-            // CONTINUE entry: only shown once there is world progress to resume
-            BuildContinueButton();
 
             // Single mode: back button has nowhere to go, keep it hidden
             HideBackButtons();
@@ -117,11 +116,9 @@ namespace NeonRecall.UI
 
         private void OnEnable()
         {
-            // Self-heal after global menu restore logic, and refresh the CONTINUE gate
-            // (the run that just ended may have set a new furthest world)
+            // Self-heal after global menu restore logic
             HideDifficultyButtons();
             HideBackButtons();
-            RefreshContinueButtonVisibility();
         }
 
         private void Start()
@@ -153,14 +150,6 @@ namespace NeonRecall.UI
             float playCenterY = -canvasHeight * 0.16f;
             LayoutStyledButton((RectTransform)_startButton.transform, playSize,
                 canvasRect, new Vector2(0f, playCenterY));
-
-            if (_continueButton != null && _continueSprite != null)
-            {
-                Vector2 continueSize = GetStyledButtonSize(_continueSprite, width);
-                float continueCenterY = playCenterY - (playSize.y * 0.5f) - gap - (continueSize.y * 0.5f);
-                LayoutStyledButton((RectTransform)_continueButton.transform, continueSize,
-                    canvasRect, new Vector2(0f, continueCenterY));
-            }
         }
 
         /// <summary>
@@ -260,91 +249,6 @@ namespace NeonRecall.UI
             }
         }
 
-        /// <summary>
-        /// Builds the CONTINUE button as a sibling of PLAY (runtime-built: no scene
-        /// surgery). Hidden until there is world progress to resume.
-        /// </summary>
-        private void BuildContinueButton()
-        {
-            if (_startButton == null || _continueButton != null)
-            {
-                return;
-            }
-
-            RectTransform startRect = (RectTransform)_startButton.transform;
-
-            var go = new GameObject("ContinueButton", typeof(RectTransform));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(startRect.parent, false);
-            rect.anchorMin = startRect.anchorMin;
-            rect.anchorMax = startRect.anchorMax;
-            rect.pivot = startRect.pivot;
-            rect.sizeDelta = startRect.sizeDelta;
-            // Directly below PLAY with a small gap
-            rect.anchoredPosition = startRect.anchoredPosition
-                                    + new Vector2(0f, -(startRect.sizeDelta.y + 18f));
-
-            var image = go.AddComponent<Image>();
-            if (_continueSprite != null)
-            {
-                // Neon-sign art (word baked in) - PositionStyledButtons sizes it
-                image.sprite = _continueSprite;
-                image.type = Image.Type.Simple;
-                image.color = Color.white;
-            }
-            else
-            {
-                Image startImage = _startButton.GetComponent<Image>();
-                if (startImage != null)
-                {
-                    image.sprite = startImage.sprite;
-                    image.type = startImage.type;
-                }
-                image.color = new Color(0.1f, 0.7f, 0.5f, 0.95f); // Distinct from PLAY
-            }
-
-            _continueButton = go.AddComponent<Button>();
-            _continueButton.targetGraphic = image;
-            _continueButton.onClick.AddListener(OnContinueClicked);
-
-            if (_continueSprite == null)
-            {
-#if TMP_PRESENT || UNITY_TEXTMESHPRO
-                var labelGo = new GameObject("Label", typeof(RectTransform));
-                var labelRect = (RectTransform)labelGo.transform;
-                labelRect.SetParent(rect, false);
-                labelRect.anchorMin = Vector2.zero;
-                labelRect.anchorMax = Vector2.one;
-                labelRect.offsetMin = Vector2.zero;
-                labelRect.offsetMax = Vector2.zero;
-                var label = labelGo.AddComponent<TextMeshProUGUI>();
-                label.text = "CONTINUE";
-                label.fontSize = 34f;
-                label.fontStyle = FontStyles.Bold;
-                label.alignment = TextAlignmentOptions.Center;
-                label.color = Color.white;
-                label.raycastTarget = false;
-#endif
-            }
-
-            RefreshContinueButtonVisibility();
-        }
-
-        /// <summary>
-        /// CONTINUE is only offered when it would start somewhere other than level 1:
-        /// at the furthest world reached, or past the cap once the campaign is beaten.
-        /// </summary>
-        private void RefreshContinueButtonVisibility()
-        {
-            if (_continueButton == null)
-            {
-                return;
-            }
-
-            bool unlocked = _gameModeController != null
-                            && _gameModeController.GetContinueStartLevel() > 1;
-            _continueButton.gameObject.SetActive(unlocked);
-        }
 
         /// <summary>
         /// Sets a button's child text label (TMP preferred, legacy Text fallback).
@@ -393,9 +297,6 @@ namespace NeonRecall.UI
             // Unsubscribe from button clicks
             if (_startButton != null)
                 _startButton.onClick.RemoveAllListeners();
-
-            if (_continueButton != null)
-                _continueButton.onClick.RemoveAllListeners();
         }
 
         /// <summary>
@@ -427,27 +328,6 @@ namespace NeonRecall.UI
 
             Debug.Log("[EndlessArcadeMenuController] PLAY - starting the arcade campaign.");
             _gameModeController.StartArcadeRun();
-        }
-
-        /// <summary>
-        /// CONTINUE: resumes at the furthest world reached (or past the campaign cap
-        /// once the campaign has been beaten).
-        /// </summary>
-        public void OnContinueClicked()
-        {
-            if (_gameModeController == null)
-            {
-                Debug.LogError("[EndlessArcadeMenuController] Cannot start - GameModeController not found!");
-                return;
-            }
-
-            if (_endlessArcadePanel != null)
-            {
-                _endlessArcadePanel.SetActive(false);
-            }
-
-            Debug.Log("[EndlessArcadeMenuController] CONTINUE - resuming at the furthest world reached.");
-            _gameModeController.StartArcadeContinueRun();
         }
 
         /// <summary>

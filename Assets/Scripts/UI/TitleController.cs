@@ -14,6 +14,13 @@ namespace NeonRecall.UI
         
         void Awake()
         {
+            // Ensure canvas has proper scaler for mobile safe areas
+            Canvas canvas = GetComponentInParent<Canvas>();
+            if (canvas != null)
+            {
+                SafeAreaCanvasSetup.EnsureOnCanvas(canvas);
+            }
+            
             // Auto-find buttons if not assigned
             if (_adventureButton == null)
             {

@@ -45,7 +45,7 @@ namespace NeonRecall.Game.Modes
             // Subscribe to puzzle events
             if (_patternManager != null)
             {
-                _patternManager.OnRoundStart += OnRoundStart;
+                _patternManager.OnStateChanged += OnPatternStateChanged;
                 _patternManager.OnRoundComplete += OnRoundComplete;
                 _patternManager.OnPatternFailed += OnPatternFailed;
             }
@@ -60,7 +60,7 @@ namespace NeonRecall.Game.Modes
         {
             if (_patternManager != null)
             {
-                _patternManager.OnRoundStart -= OnRoundStart;
+                _patternManager.OnStateChanged -= OnPatternStateChanged;
                 _patternManager.OnRoundComplete -= OnRoundComplete;
                 _patternManager.OnPatternFailed -= OnPatternFailed;
             }
@@ -92,9 +92,11 @@ namespace NeonRecall.Game.Modes
                 _inputManager = FindObjectOfType<InputManager>();
             }
             
+            // Always use a dedicated overlay canvas; scene HUD canvases may be world-space or hidden
             if (_canvas == null)
             {
-                _canvas = FindObjectOfType<Canvas>();
+                var existing = GameObject.Find("BattleCanvas");
+                if (existing != null) _canvas = existing.GetComponent<Canvas>();
             }
         }
         
@@ -106,11 +108,14 @@ namespace NeonRecall.Game.Modes
             // Ensure Canvas exists
             if (_canvas == null)
             {
-                GameObject canvasObj = new GameObject("Canvas");
+                GameObject canvasObj = new GameObject("BattleCanvas");
                 _canvas = canvasObj.AddComponent<Canvas>();
                 _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 _canvas.sortingOrder = 100; // Above board
-                canvasObj.AddComponent<CanvasScaler>();
+                var scaler = canvasObj.AddComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+                scaler.matchWidthOrHeight = 0.5f;
                 canvasObj.AddComponent<GraphicRaycaster>();
                 
                 Debug.Log("[BattleController] Created Canvas");
@@ -173,7 +178,7 @@ namespace NeonRecall.Game.Modes
                 RectTransform rt = heroObj.AddComponent<RectTransform>();
                 rt.anchorMin = new Vector2(0, 0.5f);
                 rt.anchorMax = new Vector2(0, 0.5f);
-                rt.anchoredPosition = new Vector2(150, 0); // Left side with safe area margin
+                rt.anchoredPosition = new Vector2(220, 0); // Left side with safe area margin (220px for notch/rounded corners)
                 rt.sizeDelta = new Vector2(220, 400);
                 
                 _heroPortrait = heroObj.AddComponent<BattlePortrait>();
@@ -198,7 +203,7 @@ namespace NeonRecall.Game.Modes
                 RectTransform rt = enemyObj.AddComponent<RectTransform>();
                 rt.anchorMin = new Vector2(1, 0.5f);
                 rt.anchorMax = new Vector2(1, 0.5f);
-                rt.anchoredPosition = new Vector2(-150, 0); // Right side with safe area margin
+                rt.anchoredPosition = new Vector2(-220, 0); // Right side with safe area margin (220px for notch/rounded corners)
                 rt.sizeDelta = new Vector2(220, 400);
                 
                 _enemyPortrait = enemyObj.AddComponent<BattlePortrait>();
@@ -300,6 +305,12 @@ namespace NeonRecall.Game.Modes
         /// <summary>
         /// Called when a new round starts (pattern playback begins).
         /// </summary>
+        private void OnPatternStateChanged(PatternManager.RoundState state)
+        {
+            if (state == PatternManager.RoundState.PlayingPattern && _patternManager != null)
+                OnRoundStart(_patternManager.CurrentRound);
+        }
+
         private void OnRoundStart(int roundNumber)
         {
             _currentRound = roundNumber;

@@ -60,6 +60,7 @@ namespace NeonRecall.Editor
             var bg = CreateImage(canvas.transform, "Background", new Vector2(0, 0), new Vector2(1920, 1080));
             var bgImage = bg.GetComponent<Image>();
             bgImage.color = new Color(0.05f, 0.05f, 0.15f); // Dark blue-black
+            bgImage.raycastTarget = false; // never block button clicks
             
             // Title text
             var title = CreateText(canvas.transform, "TitleText", new Vector2(0, 200), "NEON RECALL", 80);
@@ -67,15 +68,13 @@ namespace NeonRecall.Editor
             
             // Start button
             var startBtn = CreateButton(canvas.transform, "StartButton", new Vector2(0, -50), new Vector2(300, 80), "ADVENTURE");
-            startBtn.onClick.AddListener(() => Game.Modes.GameFlowManager.Instance.StartNewGame());
+            // Wired at runtime by TitleController (editor lambdas are not saved)
             
             // Classic button
             var classicBtn = CreateButton(canvas.transform, "ClassicButton", new Vector2(0, -150), new Vector2(300, 80), "CLASSIC");
-            classicBtn.onClick.AddListener(() => Game.Modes.GameFlowManager.Instance.LoadClassicMode());
+
             
-            // Add AutoPlaythroughTest for automated testing
-            var testGo = new GameObject("PlaythroughTest");
-            testGo.AddComponent<AutoPlaythroughTest>();
+            new GameObject("TitleController").AddComponent<NeonRecall.UI.TitleController>();
             
             EditorSceneManager.SaveScene(scene, $"{SCENES_PATH}/Title.unity");
             Debug.Log("  ✓ Title scene saved");

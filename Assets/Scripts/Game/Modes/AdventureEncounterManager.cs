@@ -44,12 +44,10 @@ namespace NeonRecall.Game.Modes
             else
             {
                 Debug.LogWarning("[AdventureEncounterManager] No encounter config, using defaults");
-                _currentConfig = new EncounterConfig
-                {
-                    sequenceLength = 4,
-                    enemyHP = 30,
-                    difficulty = 1
-                };
+                _currentConfig = UnityEngine.ScriptableObject.CreateInstance<EncounterConfig>();
+                _currentConfig.sequenceLength = 4;
+                _currentConfig.enemyHP = 30;
+                _currentConfig.difficulty = 1;
                 ConfigurePuzzle();
             }
         }

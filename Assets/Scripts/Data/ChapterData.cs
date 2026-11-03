@@ -63,14 +63,4 @@ namespace NeonRecall.Data
         Right
     }
     
-    [Serializable]
-    public class EncounterConfig
-    {
-        public string enemyId;
-        public int difficulty = 1;
-        public int sequenceLength = 4;
-        public int rounds = 1;
-        public bool partialCreditEnabled = false;
-        public int enemyHP = 30;
-    }
 }
