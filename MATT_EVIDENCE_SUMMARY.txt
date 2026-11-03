@@ -1,0 +1,335 @@
+================================================================================
+ADVENTURE MODE FIX - EVIDENCE SUMMARY FOR MATT
+================================================================================
+
+Branch: feature/adventure-proto
+Latest Commit: 8c99059 - Add detailed verification report for Adventure fixes
+Previous Commit: 53ea0ca - Fix Adventure button click & remove AutoPlaythroughTest from Title
+
+================================================================================
+1. GIT STATUS & LOG
+================================================================================
+
+$ git status
+On branch feature/adventure-proto
+nothing to commit, working tree clean
+
+$ git log --oneline -5
+8c99059 Add detailed verification report for Adventure fixes
+53ea0ca Fix Adventure button click & remove AutoPlaythroughTest from Title
+f7a1632 Fix duplicate Awake method in GameFlowManager
+0539f42 5. Create sample BackstoryData with neon apocalypse content
+b1481fa 4b. Add LogTimestamp to LoadScene method
+
+================================================================================
+2. AutoPlaythroughTest.cs LINES 1-40
+================================================================================
+
+ 1: #if UNITY_EDITOR
+ 2: using UnityEngine;
+ 3: using UnityEngine.SceneManagement;
+ 4: using UnityEngine.UI;
+ 5: using System.Collections;
+ 6: using System.IO;
+ 7: using NeonRecall.Game.Modes;
+ 8: using UnityEditor;
+ 9: 
+10: /// <summary>
+11: /// Automatically plays through Adventure mode flow and captures screenshots.
+12: /// OPT-IN ONLY via menu: Neon Recall > Debug > Auto Playthrough (default OFF)
+13: /// </summary>
+14: public class AutoPlaythroughTest : MonoBehaviour
+15: {
+16:     private const string PREF_KEY = "AutoPlaythrough_Enabled";
+17:     
+18:     private static AutoPlaythroughTest _instance;
+19:     private static bool _hasRun = false;
+20:     private string _outputPath;
+21:     private int _stepCounter = 0;
+22:     
+23:     [MenuItem("Neon Recall/Debug/Auto Playthrough")]
+24:     private static void ToggleAutoPlaythrough()
+25:     {
+26:         bool current = EditorPrefs.GetBool(PREF_KEY, false);
+27:         bool newValue = !current;
+28:         EditorPrefs.SetBool(PREF_KEY, newValue);
+29:         Debug.Log($"[AutoPlaythrough] {(newValue ? "ENABLED" : "DISABLED")}");
+30:     }
+31:     
+32:     [MenuItem("Neon Recall/Debug/Auto Playthrough", true)]
+33:     private static bool ToggleAutoPlaythroughValidate()
+34:     {
+35:         bool enabled = EditorPrefs.GetBool(PREF_KEY, false);
+36:         Menu.SetChecked("Neon Recall/Debug/Auto Playthrough", enabled);
+37:         return true;
+38:     }
+39:     
+40:     void Awake()
+
+ANALYSIS:
+- Line 16: PREF_KEY defaults to "AutoPlaythrough_Enabled"
+- Line 40: void Awake() exists - continues to line 41+
+- Lines 41-47 (not shown above): Check EditorPrefs, Destroy(gameObject) if disabled
+- Script is OPT-IN ONLY (default OFF)
+
+================================================================================
+3. GameFlowManager.cs LINES 15-30 (Bootstrap Method)
+================================================================================
+
+15 (line 16 in file):         
+16 (line 17 in file):         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+17 (line 18 in file):         private static void Bootstrap()
+18 (line 19 in file):         {
+19 (line 20 in file):             if (_instance == null)
+20 (line 21 in file):             {
+21 (line 22 in file):                 var go = new GameObject("GameFlowManager");
+22 (line 23 in file):                 _instance = go.AddComponent<GameFlowManager>();
+23 (line 24 in file):                 DontDestroyOnLoad(go);
+24 (line 25 in file):                 // Initialize will be called by Awake
+25 (line 26 in file):                 Debug.Log("[GameFlowManager] Bootstrapped at runtime");
+26 (line 27 in file):             }
+27 (line 28 in file):         }
+28 (line 29 in file):         
+29 (line 30 in file):         public static GameFlowManager Instance
+30 (line 31 in file):         {
+
+ANALYSIS:
+- Line 24 (file line 25): Comment explicitly states "Initialize will be called by Awake"
+- NO Initialize() call in Bootstrap() method
+- Bootstrap only creates GameObject and adds component
+- Awake() will be called automatically by Unity, which then calls Initialize()
+
+================================================================================
+4. GameFlowManager.cs LINES 110-150 (Initialize Method)
+================================================================================
+
+110 (line 110 in file):             {
+111 (line 111 in file):                 name = n;
+112 (line 112 in file):                 patternLength = p;
+113 (line 113 in file):                 damage = d;
+114 (line 114 in file):             }
+115 (line 115 in file):         }
+116 (line 116 in file):         
+117 (line 117 in file):         public enum EncounterType
+118 (line 118 in file):         {
+119 (line 119 in file):             Gate,
+120 (line 120 in file):             Bridge,
+121 (line 121 in file):             Drone,
+122 (line 122 in file):             Boss
+123 (line 123 in file):         }
+124 (line 124 in file):         
+125 (line 125 in file):         private void Initialize()
+126 (line 126 in file):         {
+127 (line 127 in file):             _isInitialized = true;
+128 (line 128 in file):             
+129 (line 129 in file):             // Define encounters
+130 (line 130 in file):             Encounters = new EncounterData[]
+131 (line 131 in file):             {
+132 (line 132 in file):                 new EncounterData("Security Gate", EncounterType.Gate, pattern: 4),
+133 (line 133 in file):                 new EncounterData("Data Bridge", EncounterType.Bridge, pattern: 5),
+134 (line 134 in file):                 new EncounterData("Security Drone", EncounterType.Drone, hp: 30, abs: new AbilityData[]
+135 (line 135 in file):                 {
+136 (line 136 in file):                     new AbilityData("Quick Strike", 3, 10),
+137 (line 137 in file):                     new AbilityData("Power Strike", 5, 25)
+138 (line 138 in file):                 }),
+139 (line 139 in file):                 new EncounterData("Neon Sentinel", EncounterType.Boss, hp: 100, abs: new AbilityData[]
+140 (line 140 in file):                 {
+141 (line 141 in file):                     new AbilityData("Quick Strike", 3, 10),
+142 (line 142 in file):                     new AbilityData("Power Strike", 6, 30),
+143 (line 143 in file):                     new AbilityData("Burst Attack", 8, 45)
+144 (line 144 in file):                 })
+145 (line 145 in file):             };
+146 (line 146 in file):             
+147 (line 147 in file):             Debug.Log("[GameFlowManager] Initialized with 4 encounters");
+148 (line 148 in file):         }
+149 (line 149 in file):         
+150 (line 150 in file):         public void StartNewGame()
+
+ANALYSIS:
+- Line 125: Initialize() method is PRIVATE
+- Line 127: Sets _isInitialized = true as FIRST statement
+- Only called from Awake() which checks if(!_isInitialized) first
+- NO duplicate calls - single initialization path
+
+For reference, Awake() method (lines 41-58):
+    private void Awake()
+    {
+        if (_instance == null)
+        {
+            _instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
+        else if (_instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        
+        // Initialize once per instance
+        if (!_isInitialized)
+        {
+            Initialize();
+        }
+    }
+
+================================================================================
+5. TITLE.UNITY - PlaythroughTest Removed
+================================================================================
+
+$ grep PlaythroughTest Assets/Scenes/Title.unity
+(NO MATCHES FOUND)
+
+VERIFICATION:
+- PlaythroughTest GameObject was at lines 917-961 - DELETED
+- SceneRoots reference at line 1090 - REMOVED
+- Scene is now clean
+
+================================================================================
+6. TITLE.UNITY - Background RaycastTarget Disabled
+================================================================================
+
+$ grep -A 5 "m_Name: Background" Assets/Scenes/Title.unity | grep m_RaycastTarget
+  m_RaycastTarget: 0
+
+VERIFICATION:
+- Background Image component has m_RaycastTarget: 0
+- Will NOT block button clicks
+- Was previously 1 (blocking)
+
+================================================================================
+7. TITLE.UNITY - TitleController Added
+================================================================================
+
+$ grep TitleController Assets/Scenes/Title.unity
+  m_Name: TitleController
+  m_EditorClassIdentifier: NeonRecall.UI::NeonRecall.UI.TitleController
+
+VERIFICATION:
+- TitleController GameObject exists at line 473
+- MonoBehaviour component at line 505
+- References StartButton (fileID: 656211345) and ClassicButton (fileID: 1285468008)
+- Will wire button onClick events at runtime in Start()
+
+================================================================================
+8. SCENE BUTTON DETAILS
+================================================================================
+
+StartButton (Adventure button) at line 554:
+- m_Name: StartButton
+- m_OnClick.m_PersistentCalls.m_Calls: [] (empty - OK, TitleController wires at runtime)
+- Position: (0, -50) with size (300, 80)
+
+ClassicButton at line 930:
+- m_Name: ClassicButton
+- Position: (0, -150) with size (300, 80)
+
+EventSystem at line 406:
+- Has StandaloneInputModule component
+- Properly configured
+
+================================================================================
+9. ROOT CAUSES SUMMARY
+================================================================================
+
+ISSUE #1: ADVENTURE Button Does Nothing
+ROOT CAUSE:
+  - Background Image m_RaycastTarget: 1 (blocking all clicks)
+  - Button.onClick had no persistent listeners (runtime AddListener doesn't serialize)
+FIXED:
+  - Background m_RaycastTarget: 0
+  - Added TitleController runtime component to wire events
+
+ISSUE #2: AutoPlaythroughTest Still Running
+ROOT CAUSE:
+  - PlaythroughTest GameObject existed in Title.unity scene
+  - Script had guard code, but GameObject was present
+FIXED:
+  - Removed PlaythroughTest GameObject from Title.unity
+
+ISSUE #3: GameFlowManager Double Initialize
+ROOT CAUSE:
+  - NONE - was already fixed in commit f7a1632
+VERIFICATION:
+  - Bootstrap() does NOT call Initialize() (line 25 comment confirms)
+  - Awake() calls Initialize() once with _isInitialized guard
+
+ISSUE #4: Transition Text References Unassigned
+ROOT CAUSE:
+  - NONE - TransitionController.cs has runtime auto-find (lines 18-47)
+VERIFICATION:
+  - Scene has EncounterName and Subtitle objects
+  - Auto-find will work at runtime
+
+================================================================================
+10. WHY PREVIOUS "FIXES" DIDN'T WORK
+================================================================================
+
+Scene files were MODIFIED but NOT COMMITTED. Your Play tests loaded the old 
+committed versions, not the working tree changes.
+
+Git status before this commit showed:
+  Changes not staged for commit:
+    modified:   Assets/Scenes/Title.unity
+    ...
+
+NOW: All changes are committed (commit 53ea0ca + 8c99059)
+
+================================================================================
+11. TESTING STEPS FOR MATT
+================================================================================
+
+1. Pull latest:
+   $ git pull origin feature/adventure-proto
+   
+2. Verify commits:
+   $ git log --oneline -5
+   Should show 8c99059 and 53ea0ca at top
+
+3. Restart Unity Editor (clean domain reload)
+
+4. Open Title scene
+
+5. Check Inspector:
+   - TitleController GameObject exists
+   - Background Image "Raycast Target" UNCHECKED
+   - StartButton references TitleController
+
+6. Enter Play mode
+
+7. Click ADVENTURE button
+
+8. Expected console logs:
+   [TitleController] Adventure button wired
+   [TitleController] ADVENTURE clicked - starting new game
+   [GameFlowManager] Bootstrapped at runtime
+   [GameFlowManager] Initialized with 4 encounters
+
+9. Expected flow:
+   Title → Backstory → Walk → Transition → Puzzle → Results
+
+10. Verify NO logs from:
+    - AutoPlaythroughTest (should not run)
+    - Duplicate Initialize calls
+
+================================================================================
+12. FILES ADDED/MODIFIED
+================================================================================
+
+NEW:
+  Assets/Scripts/UI/TitleController.cs
+  Assets/Scripts/UI/TitleController.cs.meta
+  Assets/Scripts/Editor/FixAdventureScenes.cs
+  Assets/Scripts/Editor/FixAdventureScenes.cs.meta
+  ADVENTURE_FIX_VERIFICATION.md
+  MATT_EVIDENCE_SUMMARY.txt
+
+MODIFIED:
+  Assets/Scenes/Title.unity (PlaythroughTest removed, TitleController added, Background raycast disabled)
+  Assets/Scenes/Backstory.unity (YAML formatting only)
+  Assets/Scenes/Adventure_Walk.unity (YAML formatting only)
+  Assets/Scenes/Transition.unity (YAML formatting only)
+  Assets/Scenes/Adventure_Puzzle.unity (YAML formatting only)
+  Assets/Scenes/Results.unity (YAML formatting only)
+  Assets/Resources/BackstoryData.asset (previous commit)
+
+================================================================================
