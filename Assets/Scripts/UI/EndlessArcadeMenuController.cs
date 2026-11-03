@@ -52,6 +52,14 @@ namespace NeonRecall.UI
 
         private void Awake()
         {
+            // Hide in Adventure mode - Adventure uses battle screen, not Classic start menu
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Adventure_Puzzle")
+            {
+                gameObject.SetActive(false);
+                Debug.Log("[EndlessArcadeMenuController] Disabled in Adventure_Puzzle scene");
+                return;
+            }
+            
             // Ensure canvas has proper scaler for mobile safe areas
             Canvas canvas = GetComponentInParent<Canvas>();
             if (canvas != null)
@@ -83,6 +91,10 @@ namespace NeonRecall.UI
             {
                 _startButton.onClick.AddListener(OnStartClicked);
                 _startButton.interactable = true;
+                
+                // Center and size button for main action prominence
+                EnsureButtonCentered(_startButton);
+                
                 if (_playSprite != null)
                 {
                     ApplyNeonSprite(_startButton, _playSprite);
@@ -125,9 +137,36 @@ namespace NeonRecall.UI
         {
             // Position after one frame so any scene layout scripts (e.g.
             // DifficultyButtonLayout.Start) have already run and can't clobber us.
-            if (_playSprite != null && _startButton != null)
+            if (_startButton != null)
             {
                 StartCoroutine(PositionStyledButtons());
+            }
+        }
+        
+        /// <summary>
+        /// Ensures PLAY button is large and centered horizontally under the logo.
+        /// Called immediately in Awake for fallback positioning.
+        /// </summary>
+        private void EnsureButtonCentered(Button button)
+        {
+            RectTransform rt = button.GetComponent<RectTransform>();
+            if (rt == null) return;
+            
+            // Center horizontally, place below logo
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            
+            // Large button size (at least 400x100 for prominence)
+            if (rt.sizeDelta.magnitude < 100f) // If button is too small
+            {
+                rt.sizeDelta = new Vector2(400f, 100f);
+            }
+            
+            // Place below center (where logo is)
+            if (Mathf.Abs(rt.anchoredPosition.y) < 50f) // If button is near center
+            {
+                rt.anchoredPosition = new Vector2(0f, -200f);
             }
         }
 
@@ -143,13 +182,26 @@ namespace NeonRecall.UI
             RectTransform canvasRect = canvas != null ? (RectTransform)canvas.transform : null;
             float canvasHeight = canvasRect != null ? canvasRect.rect.height : 1080f;
 
-            float width = canvasHeight * 0.42f;
-            float gap = canvasHeight * 0.03f;
+            // Use larger button size (50% of canvas height for prominence)
+            float width = canvasHeight * 0.5f;
 
-            Vector2 playSize = GetStyledButtonSize(_playSprite, width);
-            float playCenterY = -canvasHeight * 0.16f;
-            LayoutStyledButton((RectTransform)_startButton.transform, playSize,
-                canvasRect, new Vector2(0f, playCenterY));
+            if (_playSprite != null)
+            {
+                Vector2 playSize = GetStyledButtonSize(_playSprite, width);
+                float playCenterY = -canvasHeight * 0.16f;
+                LayoutStyledButton((RectTransform)_startButton.transform, playSize,
+                    canvasRect, new Vector2(0f, playCenterY));
+            }
+            else
+            {
+                // Fallback sizing if sprite didn't load
+                RectTransform rt = (RectTransform)_startButton.transform;
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(width * 0.8f, 120f);
+                rt.anchoredPosition = new Vector2(0f, -canvasHeight * 0.16f);
+            }
         }
 
         /// <summary>

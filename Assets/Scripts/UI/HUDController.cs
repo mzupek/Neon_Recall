@@ -65,6 +65,88 @@ namespace NeonRecall.UI
         private Coroutine _streakPopOutCoroutine;
         private Coroutine _scorePopOutCoroutine;
 
+        private void Awake()
+        {
+            // Hide in Adventure mode - Adventure uses battle portraits, not Classic HUD
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Adventure_Puzzle")
+            {
+                gameObject.SetActive(false);
+                Debug.Log("[HUDController] Disabled in Adventure_Puzzle scene");
+                return;
+            }
+            
+            // Apply safe area margins to HUD elements for mobile landscape
+            ApplySafeAreaMargins();
+            
+            // Ensure CanvasGroup exists
+            if (_hudCanvasGroup == null)
+            {
+                _hudCanvasGroup = GetComponent<CanvasGroup>();
+                if (_hudCanvasGroup == null)
+                {
+                    _hudCanvasGroup = GetComponentInParent<CanvasGroup>();
+                }
+            }
+
+            // Initialize animation curve if not set
+            if (_popOutCurve == null || _popOutCurve.keys.Length == 0)
+            {
+                _popOutCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+            }
+
+            // Hide HUD initially (will show when board spawns/run starts)
+            if (_hudCanvasGroup != null)
+            {
+                _hudCanvasGroup.alpha = 0f;
+            }
+
+            // Auto-initialize if RunController exists (for old flow compatibility)
+            if (!_isInitialized)
+            {
+                _runController = FindObjectOfType<RunController>();
+                if (_runController != null && _runController.ActiveProfile != null)
+                {
+                    Initialize(_runController, _runController.ActiveProfile);
+                }
+            }
+        }
+        
+        /// <summary>
+        /// Adjusts HUD element anchors to respect safe areas (notches, rounded corners).
+        /// Top-left health and top-right energy get 80px margins from edges on 1920x1080 reference.
+        /// </summary>
+        private void ApplySafeAreaMargins()
+        {
+            const float safeMargin = 80f; // pixels at 1920x1080 reference resolution
+            
+            // Find all child RectTransforms
+            var rectTransforms = GetComponentsInChildren<RectTransform>(true);
+            
+            foreach (var rt in rectTransforms)
+            {
+                // Top-left anchored elements (health/depth)
+                if (rt.anchorMin.x <= 0.1f && rt.anchorMax.y >= 0.9f)
+                {
+                    // Anchor to top-left with margin
+                    rt.anchorMin = new Vector2(0f, 1f);
+                    rt.anchorMax = new Vector2(0f, 1f);
+                    rt.pivot = new Vector2(0f, 1f);
+                    if (rt.anchoredPosition.x < safeMargin)
+                        rt.anchoredPosition = new Vector2(safeMargin, -safeMargin);
+                }
+                // Top-right anchored elements (energy/score)
+                else if (rt.anchorMin.x >= 0.9f && rt.anchorMax.y >= 0.9f)
+                {
+                    // Anchor to top-right with margin
+                    rt.anchorMin = new Vector2(1f, 1f);
+                    rt.anchorMax = new Vector2(1f, 1f);
+                    rt.pivot = new Vector2(1f, 1f);
+                    if (rt.anchoredPosition.x > -safeMargin)
+                        rt.anchoredPosition = new Vector2(-safeMargin, -safeMargin);
+                }
+            }
+        }
+
         public void Initialize(RunController runController, DifficultyProfile profile)
         {
             _runController = runController;
@@ -244,52 +326,6 @@ namespace NeonRecall.UI
                 _scoreOriginalScale = _scoreTextTMP.transform.localScale;
             }
 #endif
-        }
-
-        private void Awake()
-        {
-            // Ensure CanvasGroup exists
-            if (_hudCanvasGroup == null)
-            {
-                _hudCanvasGroup = GetComponent<CanvasGroup>();
-                if (_hudCanvasGroup == null)
-                {
-                    // Try to find it on parent or create one
-                    _hudCanvasGroup = GetComponentInParent<CanvasGroup>();
-                }
-            }
-
-            // Initialize animation curve if not set
-            if (_popOutCurve == null || _popOutCurve.keys.Length == 0)
-            {
-                // Create a smooth ease-in-out curve
-                _popOutCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
-            }
-
-            // Hide HUD initially (will show when board spawns/run starts)
-            if (_hudCanvasGroup != null)
-            {
-                _hudCanvasGroup.alpha = 0f;
-            }
-
-            // Auto-initialize if RunController exists (for old flow compatibility)
-            if (!_isInitialized)
-            {
-                _runController = FindObjectOfType<RunController>();
-                if (_runController != null && _runController.ActiveProfile != null)
-                {
-                    Initialize(_runController, _runController.ActiveProfile);
-                }
-                else
-                {
-                    // Initialize without RunController (old flow - just subscribe to events)
-                    EventBus.OnScoreUpdated += OnScoreUpdated;
-                    EventBus.OnComboIncreased += OnStreakChanged; // Use combo as streak fallback
-                    EventBus.OnRunStarted += OnRunStarted; // Show HUD when run starts
-                    
-                    Debug.Log("[HUDController] Auto-initialized without RunController (old flow).");
-                }
-            }
         }
 
         private void OnDestroy()
