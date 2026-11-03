@@ -13,7 +13,18 @@ MonoBehaviour:
   m_Name: BackstoryData
   m_EditorClassIdentifier: Assembly-CSharp::NeonRecall.UI.BackstoryData
   panels:
-  - In the neon-lit sprawl of 2084, the techno realms hum with data...
-  - A rogue AI has corrupted the network, scrambling memory patterns across the grid.
-  - "Only you\u2014a memory hacker\u2014can restore order by matching the patterns."
-  - Breach the gates. Defeat the drones. Face the Neon Sentinel. Save the grid.
+  - 'The neon grid flickered and died.
+
+
+    In an instant, the city''s memories
+    vanished into the dark.'
+  - 'They called you a hacker. A criminal.
+
+
+    But you knew the truth: someone
+    had stolen the grid''s core memory.'
+  - 'Now you ride through the ruins, breaching security gates and fighting corrupted
+    drones.
+
+
+    Your mission: restore what was lost.'
