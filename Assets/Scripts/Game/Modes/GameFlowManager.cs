@@ -126,25 +126,14 @@ namespace NeonRecall.Game.Modes
         {
             _isInitialized = true;
             
-            // Define encounters
+            // Define encounters - now with EncounterConfig support
             Encounters = new EncounterData[]
             {
-                new EncounterData("Security Gate", EncounterType.Gate, pattern: 4),
-                new EncounterData("Data Bridge", EncounterType.Bridge, pattern: 5),
-                new EncounterData("Security Drone", EncounterType.Drone, hp: 30, abs: new AbilityData[]
-                {
-                    new AbilityData("Quick Strike", 3, 10),
-                    new AbilityData("Power Strike", 5, 25)
-                }),
-                new EncounterData("Neon Sentinel", EncounterType.Boss, hp: 100, abs: new AbilityData[]
-                {
-                    new AbilityData("Quick Strike", 3, 10),
-                    new AbilityData("Power Strike", 6, 30),
-                    new AbilityData("Burst Attack", 8, 45)
-                })
+                new EncounterData("Gate Drone", EncounterType.Gate, pattern: 4, hp: 20),
+                new EncounterData("Sentinel", EncounterType.Boss, pattern: 6, hp: 50)
             };
             
-            Debug.Log("[GameFlowManager] Initialized with 4 encounters");
+            Debug.Log($"[GameFlowManager] Initialized with {Encounters.Length} encounters");
         }
         
         public void StartNewGame()
@@ -226,6 +215,15 @@ namespace NeonRecall.Game.Modes
             }
         }
         
+        /// <summary>
+        /// Called by BattleController when encounter ends.
+        /// </summary>
+        public void OnEncounterComplete(bool victory)
+        {
+            Debug.Log($"[GameFlowManager] OnEncounterComplete: {(victory ? "Victory" : "Defeat")}");
+            CompleteEncounter(victory);
+        }
+        
         public void TakeDamage(int damage)
         {
             PlayerHP = Mathf.Max(0, PlayerHP - damage);
@@ -254,21 +252,45 @@ namespace NeonRecall.Game.Modes
                 }
             }
             
-            // Fallback to old encounter system for compatibility
+            // Fallback to encounter system for Adventure mode
             if (CurrentEncounterIndex >= 0 && CurrentEncounterIndex < Encounters.Length)
             {
                 var encounter = Encounters[CurrentEncounterIndex];
+                
+                // Try to load EncounterConfig from Resources
+                string enemyId = encounter.name.ToLower().Replace(" ", "_");
+                Data.EncounterConfig config = Resources.Load<Data.EncounterConfig>($"Encounters/{enemyId}");
+                
+                if (config == null)
+                {
+                    // Create runtime config
+                    config = ScriptableObject.CreateInstance<Data.EncounterConfig>();
+                    config.enemyId = enemyId;
+                    config.displayName = encounter.name;
+                    config.enemyHP = encounter.enemyHP;
+                    config.sequenceLength = encounter.patternLength;
+                    config.rounds = encounter.type == EncounterType.Boss ? 3 : 1;
+                    
+                    // Set tint colors based on enemy type
+                    if (enemyId.Contains("gate") || enemyId.Contains("drone"))
+                    {
+                        config.boardTintColor = new Color(0, 1, 1, 1); // Cyan for gate_drone
+                        config.enemyTintColor = new Color(0.2f, 0.8f, 1f, 1);
+                    }
+                    else if (enemyId.Contains("sentinel"))
+                    {
+                        config.boardTintColor = new Color(1, 0, 1, 1); // Magenta for sentinel
+                        config.enemyTintColor = new Color(1f, 0.2f, 0.8f, 1);
+                    }
+                    
+                    config.EnsureCharacterData();
+                }
+                
                 // Convert to ChapterStep
                 return new Data.ChapterStep
                 {
                     type = Data.StepType.Encounter,
-                    encounterConfig = new Data.EncounterConfig
-                    {
-                        enemyId = encounter.name,
-                        sequenceLength = encounter.patternLength,
-                        enemyHP = encounter.enemyHP,
-                        difficulty = 1
-                    }
+                    encounterConfig = config
                 };
             }
             

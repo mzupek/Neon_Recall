@@ -567,7 +567,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.05, g: 0.05, b: 0.15, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -989,6 +989,7 @@ MonoBehaviour:
   _continueButton: {fileID: 805613852}
   _skipButton: {fileID: 329196744}
   _backstoryData: {fileID: 0}
+  _canvasGroup: {fileID: 0}
 --- !u!4 &1259793938
 Transform:
   m_ObjectHideFlags: 0
