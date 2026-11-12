@@ -34,17 +34,36 @@ namespace NeonRecall.Shell
 
             StripClassicUi();
             SilenceLegacyAudio();
+            DisableLegacyBattleDrivers();
 
+            var host = ShellBattleHost.Ensure();
+            IBattleSession session = TryCreateGateDrone(host) ?? StubBattleSession.Create(host);
+            host.Boot(session);
+            Debug.Log($"[ShellBootstrap] Adventure shell ready with {session.GetType().Name}");
+        }
+
+        private static void DisableLegacyBattleDrivers()
+        {
+            // Keep objects in the scene (do not delete) but ensure they cannot drive state or audio.
             foreach (var legacy in Object.FindObjectsByType<BattleController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 legacy.enabled = false;
                 legacy.gameObject.SetActive(false);
             }
 
-            var host = ShellBattleHost.Ensure();
-            IBattleSession session = TryCreateGateDrone(host) ?? StubBattleSession.Create(host);
-            host.Boot(session);
-            Debug.Log($"[ShellBootstrap] Adventure shell ready with {session.GetType().Name}");
+            foreach (var gh in Object.FindObjectsByType<GateHackBattleSession>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                gh.enabled = false;
+                gh.gameObject.SetActive(false);
+            }
+
+            DisableComponent<GameModeController>();
+            DisableComponent<EndlessArcadeMode>();
+            DisableComponent<GuidedLevelMode>();
+            DisableComponent<NeonRecall.Game.Theme.ThemeManager>();
+            DisableComponent<NeonRecall.Game.Input.InputManager>();
+            DisableComponent<NeonRecall.Game.Pattern.SequencePlayer>();
+            DisableComponent<NeonRecall.Game.Pattern.PatternManager>();
         }
 
         private static IBattleSession TryCreateGateDrone(ShellBattleHost host)

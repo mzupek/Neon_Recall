@@ -231,6 +231,10 @@ namespace NeonRecall.Shell.Framework
             _hud.SetVisible(true, immediate: true);
             _locks.SetVisible(true);
             _pad.SetVisible(true);
+            // Keep HUD (HP / callout / pause) above the storyboard fighters.
+            if (_hud != null) _hud.transform.SetAsLastSibling();
+            if (_locks != null) _locks.transform.SetAsLastSibling();
+            if (_pad != null) _pad.transform.SetAsLastSibling();
 
             _core.StartEncounter();
             while (_running && _core.Phase != MemoryPhase.Won && _core.Phase != MemoryPhase.Lost)
@@ -313,10 +317,23 @@ namespace NeonRecall.Shell.Framework
 
         private IEnumerator WaitForYourTurnResolution()
         {
-            // Indefinite wait — no timeout advances the core.
+            // Indefinite wait — no timeout advances the core. Presenter never Presses.
             while (_running && _core.IsWaitingForInput)
             {
-                if (_forceMissOnce)
+                // Cues must not accept pad input; keep gate closed while a cue plays.
+                bool cue = _presenter != null && _presenter.IsCuePlaying;
+                if (cue)
+                {
+                    _acceptingInput = false;
+                    _pad.SetInputEnabled(false);
+                }
+                else if (!_acceptingInput)
+                {
+                    _acceptingInput = true;
+                    _pad.SetInputEnabled(true);
+                }
+
+                if (!cue && _forceMissOnce)
                 {
                     _forceMissOnce = false;
                     DebugPressWrong();
@@ -333,6 +350,7 @@ namespace NeonRecall.Shell.Framework
         private void HandlePad(int button)
         {
             if (!_running || !_acceptingInput) return;
+            if (_presenter != null && _presenter.IsCuePlaying) return;
             if (_host != null && _host.PauseMenu != null && _host.PauseMenu.IsPaused) return;
             if (_core == null || !_core.IsWaitingForInput) return;
 

@@ -54,6 +54,12 @@ namespace NeonRecall.Editor
         [InitializeOnLoadMethod]
         private static void Bootstrap()
         {
+            // Never leave the capture harness armed across ordinary PlayMode sessions —
+            // a sticky Armed flag auto-presses the pad and hides the YOUR TURN wait bug.
+            if (!SessionState.GetBool(ReenterKey, false))
+            {
+                SessionState.SetBool(ArmedKey, false);
+            }
             EditorApplication.playModeStateChanged -= OnPlayMode;
             EditorApplication.playModeStateChanged += OnPlayMode;
         }
@@ -412,6 +418,8 @@ namespace NeonRecall.Editor
             if (!_running) return;
             _running = false;
             EditorApplication.update -= Tick;
+            SessionState.SetBool(ArmedKey, false);
+            SessionState.SetBool(ReenterKey, false);
             _log.AppendLine($"done={reason}");
             try
             {
@@ -419,6 +427,7 @@ namespace NeonRecall.Editor
             }
             catch { /* ignore */ }
             Debug.Log("[PresentationPassCapture]\n" + _log);
+            EditorApplication.isPaused = false;
             EditorApplication.isPlaying = false;
         }
 
