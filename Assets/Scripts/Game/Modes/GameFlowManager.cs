@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using NeonRecall.Data;
+using NeonRecall.Shell;
 
 namespace NeonRecall.Game.Modes
 {
@@ -145,7 +146,7 @@ namespace NeonRecall.Game.Modes
             ResetRunState();
             // Shell flow: Title → Battle. Backstory/Walk are skipped (Walk stays in project).
             LogTimestamp($"[GameFlowManager] Shell route → {SCENE_PUZZLE}");
-            LoadScene(SCENE_PUZZLE);
+            GameStateService.Instance.GoBattle(fade: true);
         }
 
         /// <summary>Resets HP/score/encounter index without loading a scene.</summary>
@@ -166,7 +167,7 @@ namespace NeonRecall.Game.Modes
         public void LoadClassicMode()
         {
             Debug.Log("[GameFlowManager] Loading Classic mode");
-            LoadScene("Gameplay");
+            GameStateService.Instance.GoClassic(fade: true);
         }
         
         public void ResumeAdventure()
@@ -213,7 +214,7 @@ namespace NeonRecall.Game.Modes
             }
 
             // Shell rule: win or loss always lands on Results (never Walk).
-            LoadScene(SCENE_RESULTS);
+            GameStateService.Instance.GoResults(fade: true);
         }
         
         /// <summary>
@@ -324,9 +325,9 @@ namespace NeonRecall.Game.Modes
         
         public void RetryAdventure()
         {
-            Debug.Log("[GameFlowManager] Retry → Battle");
+            Debug.Log("[GameFlowManager] Retry → Battle (same Gate Drone encounter)");
             ResetRunState();
-            LoadScene(SCENE_PUZZLE);
+            GameStateService.Instance.GoBattle(fade: true);
         }
         
         public void ReturnToTitle()
@@ -334,12 +335,46 @@ namespace NeonRecall.Game.Modes
             Debug.Log("[GameFlowManager] Quit → Title");
             ResetRunState();
             if (Time.timeScale <= 0f) Time.timeScale = 1f;
-            LoadScene(SCENE_TITLE);
+            GameStateService.Instance.Resume();
+            GameStateService.Instance.GoTitle(fade: true);
         }
         
         private void LoadScene(string sceneName)
         {
+            // Legacy callers (ResumeAdventure / StartNextEncounter / etc.) — Walk stays unrouted.
             LogTimestamp($"[GameFlowManager] LoadScene called: {sceneName}");
+            if (sceneName == SCENE_PUZZLE || sceneName == ShellScenes.Battle)
+            {
+                GameStateService.Instance.GoBattle(fade: true);
+                return;
+            }
+
+            if (sceneName == SCENE_RESULTS || sceneName == ShellScenes.Results)
+            {
+                GameStateService.Instance.GoResults(fade: true);
+                return;
+            }
+
+            if (sceneName == SCENE_TITLE || sceneName == ShellScenes.Title)
+            {
+                GameStateService.Instance.GoTitle(fade: true);
+                return;
+            }
+
+            if (sceneName == "Gameplay" || sceneName == ShellScenes.ClassicGameplay)
+            {
+                GameStateService.Instance.GoClassic(fade: true);
+                return;
+            }
+
+            // Never route Walk/Transition from shell helpers; keep LoadScene for odd legacy paths only.
+            if (sceneName == SCENE_WALK || sceneName == ShellScenes.Walk)
+            {
+                Debug.LogWarning("[GameFlowManager] Walk is unrouted — redirecting to Battle");
+                GameStateService.Instance.GoBattle(fade: true);
+                return;
+            }
+
             SceneManager.LoadScene(sceneName);
             LogTimestamp($"[GameFlowManager] SceneManager.LoadScene returned for: {sceneName}");
         }
