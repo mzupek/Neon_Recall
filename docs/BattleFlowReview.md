@@ -143,8 +143,8 @@ Probe via Step-driven PlayMode (see `Artifacts/PresentationPass/audio_probe.txt`
 
 | Hook | How armed | Auto-press / auto-skip? | Default | Disk / SessionState now |
 |------|-----------|-------------------------|---------|-------------------------|
-| **`PresentationPassCapture`** | Menu *Capture Presentation Pass* sets `SessionState NeonRecall.PresentationPass.Armed` | **YES** — `DebugFinishWatchImmediate` / `DebugPressExpected` / Step-driven solve | **OFF** (disarmed on every domain reload) | Armed=**false** (cleared) |
-| **`ShellFlowSmokeRunner`** | Menu *Run Flow Smoke* → `ShellFlowSmoke.Armed` | **YES** — `ReportWin` / retry / loss | **OFF** (disarmed on domain reload) | Armed cleared in static ctor |
+| **`PresentationPassCapture`** | Menu *Capture Presentation Pass* sets `SessionState NeonRecall.PresentationPass.Armed` | **YES** — `DebugFinishWatchImmediate` / `DebugPressExpected` / Step-driven solve | **OFF** (cleared when Edit Mode is idle and on leaving Play; menu arm survives intentional Play entry only) | Armed=**false** (cleared) |
+| **`ShellFlowSmokeRunner`** | Menu *Run Flow Smoke* → `ShellFlowSmoke.Armed` | **YES** — `ReportWin` / retry / loss | **OFF** (same idle / leave-Play disarm) | Armed cleared |
 | **`GateHackAutoPlaythrough`** | `/tmp/gatehack_arm` **and** EditorPrefs `NeonRecall.GateHackAutoPlay_OptIn` | Would press GateHack session only | **OFF**; Editor-only + dual opt-in | **`/tmp/gatehack_arm` does not exist** |
 | **`AutoPlaythroughTest`** | Menu *Debug/Auto Playthrough* EditorPrefs | Adventure flow clicks | **OFF** (prefs default false) | — |
 | **`GateHackPhaseCapture`** | Editor menu only | Editor driver | OFF unless menu | — |
