@@ -70,6 +70,7 @@ namespace NeonRecall.Shell
             _paused = true;
             _timeScaleBeforePause = Time.timeScale <= 0f ? 1f : Time.timeScale;
             Time.timeScale = 0f;
+            GameStateService.Ensure().Pause();
             if (_root != null) _root.SetActive(true);
             if (_settings != null && _settings.IsOpen) _settings.Close();
             Debug.Log("[ShellPauseMenu] Paused");
@@ -81,6 +82,7 @@ namespace NeonRecall.Shell
             _paused = false;
             if (_settings != null) _settings.Close();
             if (_root != null) _root.SetActive(false);
+            GameStateService.Ensure().Resume();
             Time.timeScale = _timeScaleBeforePause <= 0f ? 1f : _timeScaleBeforePause;
             Debug.Log("[ShellPauseMenu] Resumed");
         }

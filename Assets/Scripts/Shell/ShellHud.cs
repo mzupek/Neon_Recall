@@ -267,16 +267,33 @@ namespace NeonRecall.Shell
             }
         }
 
-        public void ShowCallout(string text)
+        /// <summary>
+        /// Show a callout. Persistent callouts (YOUR TURN / WATCH) stay until Hide/replaced.
+        /// Flash callouts (MISS / UNLOCKED) auto-fade.
+        /// </summary>
+        public void ShowCallout(string text, bool persistent = false)
         {
             if (_calloutLabel == null || _calloutGroup == null) return;
             _calloutLabel.text = text;
             if (_calloutRoutine != null) StopCoroutine(_calloutRoutine);
-            _calloutRoutine = StartCoroutine(FadeCallout());
+            if (persistent)
+            {
+                _calloutGroup.alpha = 1f;
+                _calloutRoutine = null;
+            }
+            else
+            {
+                _calloutRoutine = StartCoroutine(FadeCallout());
+            }
         }
 
         public void HideCalloutImmediate()
         {
+            if (_calloutRoutine != null)
+            {
+                StopCoroutine(_calloutRoutine);
+                _calloutRoutine = null;
+            }
             if (_calloutGroup != null) _calloutGroup.alpha = 0f;
         }
 
@@ -299,6 +316,7 @@ namespace NeonRecall.Shell
                 yield return null;
             }
             _calloutGroup.alpha = 0f;
+            _calloutRoutine = null;
         }
 
         private static void Stretch(RectTransform rt)
