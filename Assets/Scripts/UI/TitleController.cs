@@ -1,11 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 using NeonRecall.Game.Modes;
+using NeonRecall.Shell;
 
 namespace NeonRecall.UI
 {
     /// <summary>
-    /// Runtime controller for Title screen - wires button events at runtime
+    /// Legacy Title wiring. Shell TitleMenuController owns Adventure/Classic/Settings/Quit.
+    /// Kept in place; defers when the shell menu is present.
     /// </summary>
     public class TitleController : MonoBehaviour
     {
@@ -35,6 +37,13 @@ namespace NeonRecall.UI
         
         void Start()
         {
+            if (FindFirstObjectByType<TitleMenuController>() != null)
+            {
+                Debug.Log("[TitleController] Deferred to TitleMenuController");
+                enabled = false;
+                return;
+            }
+
             // Wire button events at runtime
             if (_adventureButton != null)
             {
