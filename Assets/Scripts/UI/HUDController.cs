@@ -415,7 +415,7 @@ namespace NeonRecall.UI
                 {
                     StopCoroutine(_depthPopOutCoroutine);
                 }
-                _depthPopOutCoroutine = StartCoroutine(PopOutAnimation(targetTransform, _depthOriginalScale));
+                _depthPopOutCoroutine = SafeStartCoroutine(PopOutAnimation(targetTransform, _depthOriginalScale));
             }
         }
 
@@ -490,7 +490,7 @@ namespace NeonRecall.UI
                         StopCoroutine(_streakPopOutCoroutine);
                     }
                     // Use milestone pulse for tier milestones (more dramatic)
-                    StartCoroutine(PulseMilestone(targetTransform));
+                    SafeStartCoroutine(PulseMilestone(targetTransform));
                     Debug.Log($"[HUDController] Streak milestone reached: {tierThresholds[currentTier]}");
                     
                     // Streak milestone sound effect disabled
@@ -508,7 +508,7 @@ namespace NeonRecall.UI
                 {
                     StopCoroutine(_streakPopOutCoroutine);
                 }
-                _streakPopOutCoroutine = StartCoroutine(PopOutAnimation(targetTransform, _streakOriginalScale));
+                _streakPopOutCoroutine = SafeStartCoroutine(PopOutAnimation(targetTransform, _streakOriginalScale));
             }
 
             _lastStreakTier = currentTier;
@@ -517,6 +517,12 @@ namespace NeonRecall.UI
         /// <summary>
         /// Event handler for score changes (matches Action<int> signature).
         /// </summary>
+        private Coroutine SafeStartCoroutine(System.Collections.IEnumerator routine)
+        {
+            // HUD is hidden in Adventure; skip animations instead of erroring.
+            return isActiveAndEnabled ? StartCoroutine(routine) : null;
+        }
+
         private void OnScoreUpdated(int score)
         {
             UpdateScoreInternal(score, true);
@@ -566,7 +572,7 @@ namespace NeonRecall.UI
                 {
                     StopCoroutine(_scorePopOutCoroutine);
                 }
-                _scorePopOutCoroutine = StartCoroutine(PopOutAnimation(targetTransform, _scoreOriginalScale));
+                _scorePopOutCoroutine = SafeStartCoroutine(PopOutAnimation(targetTransform, _scoreOriginalScale));
             }
         }
 

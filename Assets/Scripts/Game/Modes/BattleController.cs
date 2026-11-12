@@ -240,7 +240,7 @@ namespace NeonRecall.Game.Modes
             nameRt.anchoredPosition = new Vector2(0, 0);
             nameRt.sizeDelta = new Vector2(400, 40);
             
-            _enemyNameText = nameObj.AddComponent<TMP_Text>();
+            _enemyNameText = nameObj.AddComponent<TextMeshProUGUI>();
             _enemyNameText.text = "ENEMY";
             _enemyNameText.fontSize = 32;
             _enemyNameText.fontStyle = FontStyles.Bold;
@@ -257,7 +257,7 @@ namespace NeonRecall.Game.Modes
             roundRt.anchoredPosition = new Vector2(0, 0);
             roundRt.sizeDelta = new Vector2(300, 35);
             
-            _roundCounterText = roundObj.AddComponent<TMP_Text>();
+            _roundCounterText = roundObj.AddComponent<TextMeshProUGUI>();
             _roundCounterText.text = "ROUND 0/10";
             _roundCounterText.fontSize = 28;
             _roundCounterText.alignment = TextAlignmentOptions.Center;
@@ -334,6 +334,7 @@ namespace NeonRecall.Game.Modes
             rt.sizeDelta = new Vector2(200, 20);
             
             slider = barObj.AddComponent<Slider>();
+            barObj.SetActive(false); // BattlePortrait already draws the HP bar
             slider.minValue = 0;
             slider.maxValue = 1;
             slider.value = 1;
@@ -388,7 +389,7 @@ namespace NeonRecall.Game.Modes
             _comboGroup.alpha = 0;
             
 #if TMP_PRESENT || UNITY_TEXTMESHPRO
-            _comboText = obj.AddComponent<TMP_Text>();
+            _comboText = obj.AddComponent<TextMeshProUGUI>();
             _comboText.text = "x2";
             _comboText.fontSize = 48;
             _comboText.fontStyle = FontStyles.Bold;
@@ -413,7 +414,7 @@ namespace NeonRecall.Game.Modes
             _calloutGroup.alpha = 0;
             
 #if TMP_PRESENT || UNITY_TEXTMESHPRO
-            _calloutText = obj.AddComponent<TMP_Text>();
+            _calloutText = obj.AddComponent<TextMeshProUGUI>();
             _calloutText.text = "WATCH";
             _calloutText.fontSize = 96;
             _calloutText.fontStyle = FontStyles.Bold;
@@ -455,7 +456,7 @@ namespace NeonRecall.Game.Modes
             labelRt.anchorMax = Vector2.one;
             labelRt.offsetMin = Vector2.zero;
             labelRt.offsetMax = Vector2.zero;
-            var label = labelObj.AddComponent<TMP_Text>();
+            var label = labelObj.AddComponent<TextMeshProUGUI>();
             label.text = "||";
             label.fontSize = 32;
             label.fontStyle = FontStyles.Bold;
@@ -551,10 +552,18 @@ namespace NeonRecall.Game.Modes
             yield return null;
             
             // Start the puzzle
-            if (_patternManager != null)
+            // Spawn the board and start the first round through the normal run flow.
+            var gmc = FindObjectOfType<GameModeController>(true);
+            if (gmc != null && !gmc.gameObject.activeInHierarchy) gmc.gameObject.SetActive(true);
+            if (gmc != null)
+            {
+                gmc.StartArcadeRun();
+                Debug.Log("[BattleController] Puzzle auto-started via GameModeController");
+            }
+            else if (_patternManager != null)
             {
                 _patternManager.StartNewRound();
-                Debug.Log("[BattleController] Puzzle auto-started");
+                Debug.LogWarning("[BattleController] No GameModeController; started round without board spawn");
             }
         }
         

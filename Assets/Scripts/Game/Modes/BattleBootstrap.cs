@@ -84,7 +84,7 @@ namespace NeonRecall.Game.Modes
             var components = Object.FindObjectsOfType<T>(true);
             foreach (var component in components)
             {
-                component.gameObject.SetActive(false);
+                component.enabled = false; // don't deactivate the GameObject: it may also hold core systems
             }
         }
     }
