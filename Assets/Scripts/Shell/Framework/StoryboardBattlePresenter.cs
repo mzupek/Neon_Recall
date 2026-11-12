@@ -86,6 +86,8 @@ namespace NeonRecall.Shell.Framework
 
         public void OnLockOpened(int opened, int total)
         {
+            // Final lock is owned by OnWin (Finisher KO) — skip Hit so cues don't stack.
+            if (opened >= total) return;
             QueueCue(PlayHitCue());
         }
 
