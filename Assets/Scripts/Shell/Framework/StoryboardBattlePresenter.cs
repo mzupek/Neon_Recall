@@ -148,6 +148,17 @@ namespace NeonRecall.Shell.Framework
             while (_cuePlaying) yield return null;
         }
 
+        /// <summary>Test/automation: request skip of the current boot shot.</summary>
+        public void DebugRequestSkip() => _skipRequested = true;
+
+        public bool DebugFightersVisible()
+        {
+            return _player != null &&
+                   _player.HeroImage != null && _player.HeroImage.gameObject.activeInHierarchy &&
+                   _player.DroneImage != null && _player.DroneImage.gameObject.activeInHierarchy &&
+                   _player.HeroImage.color.a > 0.9f;
+        }
+
         private void QueueCue(IEnumerator routine)
         {
             if (_cueRoutine != null) StopCoroutine(_cueRoutine);
@@ -190,7 +201,7 @@ namespace NeonRecall.Shell.Framework
             float t = 0f;
             while (t < duration)
             {
-                if (WasSkipPressed())
+                if (_skipRequested || WasSkipPressed())
                 {
                     _skipRequested = true;
                     _player.StopAll();
