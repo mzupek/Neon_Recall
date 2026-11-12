@@ -128,19 +128,30 @@ namespace NeonRecall.Shell.Framework
             _cuePlaying = true;
             _skipRequested = false;
 
-            // Cues from storyboard d43c1c66 — skippable; logic starts after hand-off to WATCH.
-            yield return PlaySkippableShot(PresentationShotCues.Establish, 2.2f, showVersusLayout: false);
-            yield return StartCoroutine(StartVsMusic());
-            yield return PlaySkippableShot(PresentationShotCues.VsIntro, 2.6f, showVersusLayout: true);
-
-            // Hand off to battle staging — fighters stay visible.
-            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
-            _player.LayoutBattleFighters();
-            SetIdlePoses();
-            _player.SetFightersVisible(true);
-            _player.ResetCameraWide();
-            EnsureLockMusic();
-            _cuePlaying = false;
+            try
+            {
+                // Cues from storyboard d43c1c66 — skippable; logic starts after hand-off to WATCH.
+                yield return PlaySkippableShot(PresentationShotCues.Establish, 2.2f, showVersusLayout: false);
+                if (!_skipRequested)
+                {
+                    yield return StartCoroutine(StartVsMusicSkippable());
+                }
+                if (!_skipRequested)
+                {
+                    yield return PlaySkippableShot(PresentationShotCues.VsIntro, 2.6f, showVersusLayout: true);
+                }
+            }
+            finally
+            {
+                // Hand off to battle staging — fighters stay visible.
+                _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+                _player.LayoutBattleFighters();
+                SetIdlePoses();
+                _player.SetFightersVisible(true);
+                _player.ResetCameraWide();
+                EnsureLockMusic();
+                _cuePlaying = false;
+            }
         }
 
         public IEnumerator CoAwaitPendingCue()
@@ -419,7 +430,7 @@ namespace NeonRecall.Shell.Framework
             catch { return null; }
         }
 
-        private IEnumerator StartVsMusic()
+        private IEnumerator StartVsMusicSkippable()
         {
             // One music bus: World 2 for VS intro. Stingers stay on SFX via StoryboardPlayer.
             _music.ApplyVolumes();
@@ -429,11 +440,19 @@ namespace NeonRecall.Shell.Framework
             if (world2 != null)
             {
                 Debug.Log($"[StoryboardBattlePresenter] Music bus → World 2 ({world2.name})");
-                yield return _music.CrossfadeTo(world2, 0.35f, true);
+                // Fire-and-forget crossfade so a skip/tap is never blocked on music.
+                StartCoroutine(_music.CrossfadeTo(world2, 0.35f, true));
             }
             else
             {
                 Debug.LogWarning("[StoryboardBattlePresenter] World 2 music clip missing");
+            }
+
+            float t = 0f;
+            while (t < 0.2f && !_skipRequested && !WasSkipPressed())
+            {
+                t += Time.unscaledDeltaTime;
+                yield return null;
             }
         }
 

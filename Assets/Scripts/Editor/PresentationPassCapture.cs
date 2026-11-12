@@ -17,17 +17,26 @@ namespace NeonRecall.Editor
     public static class PresentationPassCapture
     {
         public const string OutDir = "Artifacts/PresentationPass";
-        private static bool _reenterAfterStop;
+        private const string ArmedKey = "NeonRecall.PresentationPass.Armed";
+        private const string ReenterKey = "NeonRecall.PresentationPass.Reenter";
+        private static int _attachFrames;
+
+        [InitializeOnLoadMethod]
+        private static void Bootstrap()
+        {
+            EditorApplication.playModeStateChanged -= OnPlayMode;
+            EditorApplication.playModeStateChanged += OnPlayMode;
+        }
 
         [MenuItem("Neon Recall/Shell/Capture Presentation Pass")]
         public static void Run()
         {
-            EditorApplication.playModeStateChanged -= OnPlayMode;
-            EditorApplication.playModeStateChanged += OnPlayMode;
+            SessionState.SetBool(ArmedKey, true);
+            _attachFrames = 0;
 
             if (EditorApplication.isPlaying)
             {
-                _reenterAfterStop = true;
+                SessionState.SetBool(ReenterKey, true);
                 Debug.Log("[PresentationPassCapture] Stopping PlayMode before re-entry…");
                 EditorApplication.isPlaying = false;
                 return;
@@ -36,9 +45,33 @@ namespace NeonRecall.Editor
             EnterPlayForCapture();
         }
 
+        /// <summary>Attach runner into an already-running PlayMode session (MCP / agents).</summary>
+        public static void AttachRunnerNow()
+        {
+            if (!EditorApplication.isPlaying)
+            {
+                Debug.LogWarning("[PresentationPassCapture] AttachRunnerNow requires PlayMode");
+                return;
+            }
+
+            if (Object.FindFirstObjectByType<PresentationPassRunner>() != null)
+            {
+                Debug.Log("[PresentationPassCapture] Runner already present");
+                return;
+            }
+
+            var go = new GameObject("PresentationPassRunner");
+            Object.DontDestroyOnLoad(go);
+            go.AddComponent<PresentationPassRunner>();
+            SessionState.SetBool(ArmedKey, false);
+            Debug.Log("[PresentationPassCapture] Runner attached (now)");
+        }
+
         private static void EnterPlayForCapture()
         {
-            _reenterAfterStop = false;
+            SessionState.SetBool(ReenterKey, false);
+            SessionState.SetBool(ArmedKey, true);
+            _attachFrames = 0;
             EditorSceneManager.OpenScene("Assets/Scenes/Adventure_Puzzle.unity");
             Debug.Log("[PresentationPassCapture] Entering PlayMode…");
             EditorApplication.isPlaying = true;
@@ -46,26 +79,40 @@ namespace NeonRecall.Editor
 
         private static void OnPlayMode(PlayModeStateChange change)
         {
-            if (change == PlayModeStateChange.EnteredEditMode && _reenterAfterStop)
+            if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ReenterKey, false))
             {
-                _reenterAfterStop = false;
+                SessionState.SetBool(ReenterKey, false);
                 EditorApplication.delayCall += EnterPlayForCapture;
                 return;
             }
 
             if (change != PlayModeStateChange.EnteredPlayMode) return;
-            EditorApplication.playModeStateChanged -= OnPlayMode;
+            if (!SessionState.GetBool(ArmedKey, false)) return;
 
-            // delayCall so scene objects (ShellBattleHost) finish Awake/Start first.
-            EditorApplication.delayCall += () =>
+            // Survive domain reload: poll a few frames then attach.
+            EditorApplication.update -= PollAttachRunner;
+            EditorApplication.update += PollAttachRunner;
+        }
+
+        private static void PollAttachRunner()
+        {
+            if (!EditorApplication.isPlaying)
             {
-                if (!EditorApplication.isPlaying) return;
-                if (Object.FindFirstObjectByType<PresentationPassRunner>() != null) return;
-                var go = new GameObject("PresentationPassRunner");
-                Object.DontDestroyOnLoad(go);
-                go.AddComponent<PresentationPassRunner>();
-                Debug.Log("[PresentationPassCapture] Runner attached");
-            };
+                EditorApplication.update -= PollAttachRunner;
+                return;
+            }
+
+            if (!SessionState.GetBool(ArmedKey, false))
+            {
+                EditorApplication.update -= PollAttachRunner;
+                return;
+            }
+
+            _attachFrames++;
+            if (_attachFrames < 8) return;
+
+            EditorApplication.update -= PollAttachRunner;
+            AttachRunnerNow();
         }
     }
 
@@ -80,17 +127,26 @@ namespace NeonRecall.Editor
             Directory.CreateDirectory(_dir);
 
             float t = 25f;
-            while (GateDroneEncounter.Active == null && t > 0f)
+            while (FindEncounter() == null && t > 0f)
             {
                 t -= Time.unscaledDeltaTime;
                 yield return null;
             }
 
-            var enc = GateDroneEncounter.Active;
+            var enc = FindEncounter();
             var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
             _log.AppendLine($"enc={enc != null} presenter={presenter != null}");
 
-            // Skip Establish + VS
+            // Let Establish/VS start, capture VS framing, then skip into WATCH.
+            float vsWait = 3.5f;
+            while (presenter != null && !presenter.IsCuePlaying && vsWait > 0f)
+            {
+                vsWait -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(1.0f);
+            yield return Capture("01_vs");
+
             float boot = 12f;
             while (presenter != null && presenter.IsCuePlaying && boot > 0f)
             {
@@ -100,7 +156,6 @@ namespace NeonRecall.Editor
             }
 
             yield return new WaitForSecondsRealtime(0.35f);
-            yield return Capture("01_vs");
 
             // Natural first watch frames, then skip to YOUR TURN
             float watch = 3f;
@@ -145,10 +200,11 @@ namespace NeonRecall.Editor
 
             // Solve to win; capture first Hit
             bool hitShot = false;
+            bool finisherShot = false;
             float guard = 180f;
             while (guard > 0f)
             {
-                enc = GateDroneEncounter.Active;
+                enc = FindEncounter();
                 if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == ShellScenes.Results)
                 {
                     break;
@@ -162,13 +218,19 @@ namespace NeonRecall.Editor
                 }
 
                 presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                if (!hitShot && enc.Core.Phase == MemoryPhase.ResolvingUnlock)
+                {
+                    yield return Capture("04_hit");
+                    hitShot = true;
+                }
+                if (!finisherShot && enc.Core.Phase == MemoryPhase.Won)
+                {
+                    yield return Capture("06_finisher");
+                    finisherShot = true;
+                }
+
                 if (presenter != null && presenter.IsCuePlaying)
                 {
-                    if (!hitShot && enc.Core.Phase == MemoryPhase.ResolvingUnlock)
-                    {
-                        yield return Capture("04_hit");
-                        hitShot = true;
-                    }
                     yield return null;
                     guard -= Time.unscaledDeltaTime;
                     continue;
@@ -176,10 +238,6 @@ namespace NeonRecall.Editor
 
                 if (enc.Core.Phase == MemoryPhase.Watch) enc.DebugFinishWatchImmediate();
                 else if (enc.IsWaitingForInput) enc.DebugPressExpected();
-                else if (enc.Core.Phase == MemoryPhase.Won && presenter != null && presenter.IsCuePlaying)
-                {
-                    yield return Capture("06_finisher");
-                }
 
                 guard -= Time.unscaledDeltaTime;
                 yield return null;
@@ -223,13 +281,13 @@ namespace NeonRecall.Editor
             // Start a fresh encounter via Retry for defeat pose/cue.
             GameFlowManager.Instance.RetryAdventure();
             float t = 15f;
-            while (GateDroneEncounter.Active == null && t > 0f)
+            while (FindEncounter() == null && t > 0f)
             {
                 t -= Time.unscaledDeltaTime;
                 yield return null;
             }
 
-            var enc = GateDroneEncounter.Active;
+            var enc = FindEncounter();
             var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
             float boot = 10f;
             while (presenter != null && presenter.IsCuePlaying && boot > 0f)
@@ -240,23 +298,26 @@ namespace NeonRecall.Editor
             }
 
             // Drain HP with wrong presses
+            bool defeatShot = false;
             float guard = 90f;
-            while (enc != null && GateDroneEncounter.Active != null && guard > 0f)
+            while (enc != null && FindEncounter() != null && guard > 0f)
             {
                 if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == ShellScenes.Results) break;
+                enc = FindEncounter();
                 presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                if (!defeatShot && enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.Lost)
+                {
+                    yield return Capture("07_defeat");
+                    defeatShot = true;
+                }
                 if (presenter != null && presenter.IsCuePlaying)
                 {
-                    if (enc.Core != null && enc.Core.Phase == MemoryPhase.Lost)
-                    {
-                        yield return Capture("07_defeat");
-                    }
                     yield return null;
                     guard -= Time.unscaledDeltaTime;
                     continue;
                 }
 
-                if (enc.Core == null) { yield return null; continue; }
+                if (enc == null || enc.Core == null) { yield return null; continue; }
                 if (enc.Core.Phase == MemoryPhase.Watch) enc.DebugFinishWatchImmediate();
                 else if (enc.IsWaitingForInput) enc.DebugPressWrong();
                 guard -= Time.unscaledDeltaTime;
@@ -267,6 +328,12 @@ namespace NeonRecall.Editor
             {
                 yield return Capture("07_defeat");
             }
+        }
+
+        private static GateDroneEncounter FindEncounter()
+        {
+            if (GateDroneEncounter.Active != null) return GateDroneEncounter.Active;
+            return Object.FindFirstObjectByType<GateDroneEncounter>();
         }
 
         private IEnumerator Capture(string name)
