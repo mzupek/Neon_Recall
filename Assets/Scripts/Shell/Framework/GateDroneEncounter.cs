@@ -163,19 +163,10 @@ namespace NeonRecall.Shell.Framework
 
         private void EnsureUi()
         {
-            var canvas = GameObject.Find("BattleCanvas");
-            if (canvas == null)
-            {
-                canvas = new GameObject("BattleCanvas");
-                var c = canvas.AddComponent<Canvas>();
-                c.renderMode = RenderMode.ScreenSpaceOverlay;
-                c.sortingOrder = 50;
-                canvas.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                canvas.AddComponent<GraphicRaycaster>();
-            }
-
+            // Stage root hosts storyboard; pad/locks get their own explicit sort canvas.
+            var stageCanvas = BattleLayerStack.EnsureOverlayCanvas("BattleCanvas_Stage", BattleLayerStack.Background);
             var rootGo = new GameObject("GateDroneBattleRoot");
-            rootGo.transform.SetParent(canvas.transform, false);
+            rootGo.transform.SetParent(stageCanvas.transform, false);
             _uiRoot = rootGo.AddComponent<RectTransform>();
             _uiRoot.anchorMin = Vector2.zero;
             _uiRoot.anchorMax = Vector2.one;
@@ -184,8 +175,16 @@ namespace NeonRecall.Shell.Framework
 
             FixWideCamera();
 
-            _locks = LockStripView.Create(_uiRoot, _export);
-            _pad = GatePadView.Create(_uiRoot, _export);
+            var padCanvas = BattleLayerStack.EnsureOverlayCanvas("BattleCanvas_Pad", BattleLayerStack.Pad);
+            var padRoot = new GameObject("PadRoot").AddComponent<RectTransform>();
+            padRoot.SetParent(padCanvas.transform, false);
+            padRoot.anchorMin = Vector2.zero;
+            padRoot.anchorMax = Vector2.one;
+            padRoot.offsetMin = Vector2.zero;
+            padRoot.offsetMax = Vector2.zero;
+
+            _locks = LockStripView.Create(padRoot, _export);
+            _pad = GatePadView.Create(padRoot, _export);
             _pad.OnButtonPressed += HandlePad;
         }
 

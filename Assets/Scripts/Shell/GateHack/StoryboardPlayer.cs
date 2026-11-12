@@ -53,11 +53,12 @@ namespace NeonRecall.Shell.GateHack
             _cameraRig.SetParent(transform, false);
             StretchFull(_cameraRig);
 
+            // Background + transient shot layers (WorldFx). Explicit canvas order — not sibling luck.
             _stage = new GameObject("Stage").AddComponent<RectTransform>();
             _stage.SetParent(_cameraRig, false);
             StretchFull(_stage);
+            BattleLayerStack.ApplyNestedCanvas(_stage.gameObject, BattleLayerStack.Background);
 
-            // Persistent background — never destroyed by ClearLayers.
             var bgGo = new GameObject("Background");
             bgGo.transform.SetParent(_stage, false);
             _background = bgGo.AddComponent<Image>();
@@ -65,8 +66,21 @@ namespace NeonRecall.Shell.GateHack
             _background.color = Color.black;
             _background.raycastTarget = false;
 
+            // Persistent fighters — never destroyed by ClearLayers; above background, below pad.
+            _fighterRoot = new GameObject("Fighters").AddComponent<RectTransform>();
+            _fighterRoot.SetParent(_cameraRig, false);
+            StretchFull(_fighterRoot);
+            BattleLayerStack.ApplyNestedCanvas(_fighterRoot.gameObject, BattleLayerStack.Fighters);
+
+            // Cue overlays (Hit/Miss video + flash) above pad/HUD callouts? No — above pad, with HUD still readable.
+            // Spec: cues above HUD? "pad → HUD → cue overlays → pause". So cues above HUD.
+            var cueRoot = new GameObject("CueOverlay").AddComponent<RectTransform>();
+            cueRoot.SetParent(transform, false);
+            StretchFull(cueRoot);
+            BattleLayerStack.ApplyNestedCanvas(cueRoot.gameObject, BattleLayerStack.Cues);
+
             var videoGo = new GameObject("Video");
-            videoGo.transform.SetParent(_stage, false);
+            videoGo.transform.SetParent(cueRoot, false);
             _videoImage = videoGo.AddComponent<RawImage>();
             StretchFull(_videoImage.rectTransform);
             _videoImage.enabled = false;
@@ -76,18 +90,14 @@ namespace NeonRecall.Shell.GateHack
             _video.renderMode = VideoRenderMode.APIOnly;
             _video.audioOutputMode = VideoAudioOutputMode.None;
 
-            // Persistent fighters — never destroyed by ClearLayers.
-            _fighterRoot = new GameObject("Fighters").AddComponent<RectTransform>();
-            _fighterRoot.SetParent(_stage, false);
-            StretchFull(_fighterRoot);
-
             var flashGo = new GameObject("Flash");
-            flashGo.transform.SetParent(transform, false);
+            flashGo.transform.SetParent(cueRoot, false);
+            var flashRt = flashGo.AddComponent<RectTransform>();
+            StretchFull(flashRt);
             _flash = flashGo.AddComponent<CanvasGroup>();
             var flashImg = flashGo.AddComponent<Image>();
             flashImg.color = Color.white;
             flashImg.raycastTarget = false;
-            StretchFull(flashGo.GetComponent<RectTransform>());
             _flash.alpha = 0f;
             _flash.blocksRaycasts = false;
         }
@@ -158,6 +168,7 @@ namespace NeonRecall.Shell.GateHack
             EnsurePersistentFighters();
             var tex = _loader.LoadCharacterSlotTexture(characterId, slot);
             var img = isHero ? HeroImage : DroneImage;
+            // Replace sprite in place — never stack extra Images for pose swaps.
             img.sprite = SpriteFromTexture(tex);
             img.color = Color.white;
             img.enabled = true;
@@ -173,26 +184,27 @@ namespace NeonRecall.Shell.GateHack
         public void LayoutBattleFighters()
         {
             EnsurePersistentFighters();
-            // Larger, fully opaque fighters near the bottom so they read next to HP / pad.
+            float hPx = BattleLayerStack.FighterPixelHeight();
+            // ~40% of 1080 reference height, bottom-left / bottom-right — clear of centered pad.
             var h = HeroImage.rectTransform;
             h.anchorMin = new Vector2(0f, 0f);
             h.anchorMax = new Vector2(0f, 0f);
             h.pivot = new Vector2(0f, 0f);
-            h.sizeDelta = new Vector2(420, 420);
-            h.anchoredPosition = new Vector2(36, 48);
+            h.sizeDelta = new Vector2(hPx, hPx);
+            h.anchoredPosition = new Vector2(48f, 40f);
             HeroImage.color = Color.white;
             HeroImage.raycastTarget = false;
-            HeroImage.transform.SetAsLastSibling();
+            HeroImage.preserveAspect = true;
 
             var d = DroneImage.rectTransform;
             d.anchorMin = new Vector2(1f, 0f);
             d.anchorMax = new Vector2(1f, 0f);
             d.pivot = new Vector2(1f, 0f);
-            d.sizeDelta = new Vector2(460, 460);
-            d.anchoredPosition = new Vector2(-36, 64);
+            d.sizeDelta = new Vector2(hPx * 1.05f, hPx * 1.05f);
+            d.anchoredPosition = new Vector2(-48f, 56f);
             DroneImage.color = Color.white;
             DroneImage.raycastTarget = false;
-            DroneImage.transform.SetAsLastSibling();
+            DroneImage.preserveAspect = true;
         }
 
         public void SetStillBackground(string relativePath)
@@ -216,15 +228,20 @@ namespace NeonRecall.Shell.GateHack
         public void LayoutVersusFighters()
         {
             EnsurePersistentFighters();
+            float hPx = BattleLayerStack.FighterPixelHeight();
             var h = HeroImage.rectTransform;
             h.anchorMin = h.anchorMax = h.pivot = new Vector2(0.5f, 0.5f);
-            h.sizeDelta = new Vector2(420, 420);
-            h.anchoredPosition = new Vector2(-520f, -40f);
+            h.sizeDelta = new Vector2(hPx, hPx);
+            h.anchoredPosition = new Vector2(-480f, -80f);
+            HeroImage.color = Color.white;
+            HeroImage.preserveAspect = true;
 
             var d = DroneImage.rectTransform;
             d.anchorMin = d.anchorMax = d.pivot = new Vector2(0.5f, 0.5f);
-            d.sizeDelta = new Vector2(420, 420);
-            d.anchoredPosition = new Vector2(520f, -40f);
+            d.sizeDelta = new Vector2(hPx * 1.05f, hPx * 1.05f);
+            d.anchoredPosition = new Vector2(480f, -60f);
+            DroneImage.color = Color.white;
+            DroneImage.preserveAspect = true;
         }
 
         public IEnumerator PlayZoomPunch(float amount = 1.1f, float duration = 0.3f)

@@ -137,19 +137,74 @@ Probe via Step-driven PlayMode (see `Artifacts/PresentationPass/audio_probe.txt`
 
 ---
 
-## 6. Fix plan (next commits)
+## 6. Did agent testing cause Matt’s “no wait / stacked audio”?
 
-1. Disarm PresentationPass SessionState unless menu explicitly arms; never auto-press outside harness.  
-2. `RunAudio`: skip `role == "music"` (and resolve catalog names); stop orphaned player coroutines on cue end; Crossfade mutex / cancel prior fade.  
-3. Bootstrap: disable `GameModeController`, `EndlessArcadeMode`, `ThemeManager`, `InputManager`, `AudioManager` playback on Adventure_Puzzle; keep GateHack/BattleController out of path (already).  
-4. Encounter: while `presenter.IsCuePlaying`, keep pad disabled; YOUR TURN remains indefinite.  
-5. Fighters: larger, full opacity, lower on screen beside HP.  
-6. Results: bind to existing `Title`/`Score`/`HP`; destroy stray duplicates.  
-7. Tests: 15s simulated no-input still YOUR TURN + locks/HP unchanged; ≤1 music source across phases.
+### Automation hooks that can run during a normal Play
+
+| Hook | How armed | Auto-press / auto-skip? | Default | Disk / SessionState now |
+|------|-----------|-------------------------|---------|-------------------------|
+| **`PresentationPassCapture`** | Menu *Capture Presentation Pass* sets `SessionState NeonRecall.PresentationPass.Armed` | **YES** — `DebugFinishWatchImmediate` / `DebugPressExpected` / Step-driven solve | **OFF** (disarmed on every domain reload) | Armed=**false** (cleared) |
+| **`ShellFlowSmokeRunner`** | Menu *Run Flow Smoke* → `ShellFlowSmoke.Armed` | **YES** — `ReportWin` / retry / loss | **OFF** (disarmed on domain reload) | Armed cleared in static ctor |
+| **`GateHackAutoPlaythrough`** | `/tmp/gatehack_arm` **and** EditorPrefs `NeonRecall.GateHackAutoPlay_OptIn` | Would press GateHack session only | **OFF**; Editor-only + dual opt-in | **`/tmp/gatehack_arm` does not exist** |
+| **`AutoPlaythroughTest`** | Menu *Debug/Auto Playthrough* EditorPrefs | Adventure flow clicks | **OFF** (prefs default false) | — |
+| **`GateHackPhaseCapture`** | Editor menu only | Editor driver | OFF unless menu | — |
+| Debug APIs (`DebugPress*`, `DebugForceEndBoot`) | Called by harnesses/tests only | No self-arm | — | — |
+| MCP / agent PlayMode | External | Can Step + AttachRunnerNow while Matt plays | N/A | **Must not leave Play running** |
+
+### Verdict
+
+| Symptom | Caused by harness? | Reproduces with harness OFF? |
+|---------|--------------------|------------------------------|
+| **Doesn’t wait for input** | **Likely YES in Editor** if `PresentationPass.Armed` was left true after agent capture (auto-press). Concurrent MCP Play/Step while Matt played can also steal focus / freeze frames. | **No** — `MemoryGameCore` + `WaitForYourTurnResolution` have no timeout; pad only advances on Press. |
+| **Stacked audio** | **No — real bug** | **Yes** — `StoryboardPlayer.RunAudio` played Forge `role:music` world beds as SFX because UUID names failed `IsWorldLoop`. Fixed by skipping music-role beds + single-bus `PlayMusicImmediate`. |
+
+Plain Play of Title → Adventure with no menus and no arm files: YOUR TURN waits; only one music bus after the audio fix.
 
 ---
 
-## 7. File index
+## 7. Layering audit (Adventure_Puzzle)
+
+### Scene (edit mode, before Gate Drone boot)
+
+| Object | Mode / depth | Sort | Notes |
+|--------|--------------|------|-------|
+| Main Camera | depth -1 | — | SolidColor clear |
+| BackgroundCanvas | ScreenSpaceCamera | -50 | Classic neon grid — **stripped inactive by ShellBootstrap** |
+| MainMenuCanvas / Canvas HUD / AdventureHUD / Canvas | Overlay | 0 | Classic UI — **stripped inactive** |
+| GameOverCanvas | Overlay | 100 | Inactive |
+
+### Runtime Gate Drone stack (enforced via `BattleLayerStack`)
+
+| Layer | Canvas sortOrder | Contents |
+|-------|------------------|----------|
+| Background | 100 | Establish plate, still BGs, transient shot layers |
+| WorldFx | 110 | (reserved) |
+| Fighters | 200 | Hero + drone persistent Images (pose **replace**, never stack) |
+| Pad | 300 | GatePadView + LockStripView |
+| Hud | 400 | HP, LOCK n/3, callouts, pause button |
+| Cues | 500 | Hit/Miss video + flash; cleared on cue end (`StopAll`) |
+| Pause | 600 | ShellPauseMenu |
+| Fade | 5000 | GameStateService fade |
+
+**Wrong overlaps previously:** single shared `BattleCanvas` relied on sibling order; storyboard fighters sat top-left under/over HP; cue video/flash competed with pad; Classic canvases at order 0 if strip failed.
+
+**Fighter size:** `BattleLayerStack.FighterHeight = 0.40` of 1080 ref (~432px), bottom-left hero / bottom-right drone, full opacity, clear of centered pad. Holds across iPhone/iPad via CanvasScaler match 0.5.
+
+---
+
+## 8. Fix plan status
+
+1. ~~Disarm PresentationPass / Smoke sticky SessionState~~ done  
+2. ~~RunAudio music-role skip + single bus~~ done  
+3. ~~Disable Classic drivers on Adventure~~ done  
+4. ~~Pad closed while cues play~~ done  
+5. ~~Fighters larger + layer stack~~ done  
+6. ~~Results label dedupe~~ done  
+7. Tests: 15s no-input + music + sort-order asserts  
+
+---
+
+## 9. File index
 
 | Area | Path |
 |------|------|
@@ -157,8 +212,10 @@ Probe via Step-driven PlayMode (see `Artifacts/PresentationPass/audio_probe.txt`
 | Core rules | `Assets/Scripts/Shell/Framework/MemoryGameCore.cs` |
 | Presenter | `Assets/Scripts/Shell/Framework/StoryboardBattlePresenter.cs` |
 | Storyboard audio/video | `Assets/Scripts/Shell/GateHack/StoryboardPlayer.cs` |
+| Layer stack | `Assets/Scripts/Shell/BattleLayerStack.cs` |
 | Music bus | `Assets/Scripts/Shell/ShellMusicService.cs` |
 | Bootstrap | `Assets/Scripts/Shell/ShellBootstrap.cs` |
 | Capture harness | `Assets/Scripts/Editor/PresentationPassCapture.cs` |
+| GateHack auto-play | `Assets/Scripts/Shell/GateHack/GateHackAutoPlaythrough.cs` |
 | Results UI | `Assets/Scripts/UI/ResultsController.cs` |
 | Forge shots | `Assets/IndieForge/game-neon-recall/storyboard.json` |

@@ -20,14 +20,22 @@ namespace NeonRecall.Shell.GateHack
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void MaybeArm()
         {
+            // Never auto-drive a normal Play session. Editor-only + explicit opt-in + arm file.
+#if !UNITY_EDITOR
+            return;
+#else
             if (!Application.isPlaying) return;
             if (SceneManager.GetActiveScene().name != ShellScenes.Battle) return;
+            // Opt-in EditorPrefs (default false) AND /tmp/gatehack_arm must both be set.
+            if (!UnityEditor.EditorPrefs.GetBool("NeonRecall.GateHackAutoPlay_OptIn", false)) return;
             if (!File.Exists(ArmFile)) return;
             try { File.Delete(ArmFile); } catch { /* ignore */ }
 
             var go = new GameObject("GateHackAutoPlaythrough");
             DontDestroyOnLoad(go);
             go.AddComponent<GateHackAutoPlaythrough>();
+            Debug.LogWarning("[GateHackAutoPlaythrough] ARMED — auto-solving GateHack (opt-in). Delete arm file / disable EditorPrefs to stop.");
+#endif
         }
 
         private void Start() => StartCoroutine(Run());

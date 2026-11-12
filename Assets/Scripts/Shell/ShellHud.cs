@@ -96,18 +96,11 @@ namespace NeonRecall.Shell
 
             if (_canvas == null)
             {
-                var canvasObj = new GameObject("BattleCanvas");
-                _canvas = canvasObj.AddComponent<Canvas>();
-                _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                _canvas.sortingOrder = 100;
-                var scaler = canvasObj.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
-                canvasObj.AddComponent<GraphicRaycaster>();
+                _canvas = BattleLayerStack.EnsureOverlayCanvas("BattleCanvas_Hud", BattleLayerStack.Hud);
             }
 
             transform.SetParent(_canvas.transform, false);
+            BattleLayerStack.ApplyNestedCanvas(gameObject, BattleLayerStack.Hud);
         }
 
         private void CreateSafeArea()

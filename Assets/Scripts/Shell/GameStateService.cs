@@ -194,7 +194,7 @@ namespace NeonRecall.Shell
             canvasGo.transform.SetParent(transform, false);
             _fadeCanvas = canvasGo.AddComponent<Canvas>();
             _fadeCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _fadeCanvas.sortingOrder = 5000;
+            _fadeCanvas.sortingOrder = BattleLayerStack.Fade;
             canvasGo.AddComponent<CanvasScaler>();
             canvasGo.AddComponent<GraphicRaycaster>();
 

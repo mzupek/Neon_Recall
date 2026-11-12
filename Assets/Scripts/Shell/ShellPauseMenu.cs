@@ -100,21 +100,7 @@ namespace NeonRecall.Shell
 
         private void EnsureCanvas()
         {
-            var existing = GameObject.Find("BattleCanvas");
-            if (existing != null) _canvas = existing.GetComponent<Canvas>();
-            if (_canvas == null)
-            {
-                var obj = new GameObject("BattleCanvas");
-                _canvas = obj.AddComponent<Canvas>();
-                _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                _canvas.sortingOrder = 200;
-                obj.AddComponent<CanvasScaler>();
-                obj.AddComponent<GraphicRaycaster>();
-            }
-            else
-            {
-                _canvas.sortingOrder = Mathf.Max(_canvas.sortingOrder, 100);
-            }
+            _canvas = BattleLayerStack.EnsureOverlayCanvas("BattleCanvas_Pause", BattleLayerStack.Pause);
         }
 
         private void CreateMenuButton(Transform parent, string label, Vector2 pos, UnityEngine.Events.UnityAction onClick)

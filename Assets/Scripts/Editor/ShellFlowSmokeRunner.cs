@@ -22,6 +22,10 @@ namespace NeonRecall.Editor
 
         static ShellFlowSmokeRunner()
         {
+            // Sticky Armed from a crashed smoke run would ReportWin on the next plain Play.
+            // Only the menu item may arm; domain reload always disarms.
+            SessionState.SetBool(KeyArmed, false);
+            SessionState.SetInt(KeyPhase, 0);
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
         }

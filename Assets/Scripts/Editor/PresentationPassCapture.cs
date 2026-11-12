@@ -54,12 +54,12 @@ namespace NeonRecall.Editor
         [InitializeOnLoadMethod]
         private static void Bootstrap()
         {
-            // Never leave the capture harness armed across ordinary PlayMode sessions —
-            // a sticky Armed flag auto-presses the pad and hides the YOUR TURN wait bug.
-            if (!SessionState.GetBool(ReenterKey, false))
-            {
-                SessionState.SetBool(ArmedKey, false);
-            }
+            // Always disarm on domain reload. Only the Capture Presentation Pass menu may arm.
+            // A sticky Armed flag auto-presses the pad and masquerades as a YOUR TURN regression.
+            SessionState.SetBool(ArmedKey, false);
+            SessionState.SetBool(ReenterKey, false);
+            _running = false;
+            EditorApplication.update -= Tick;
             EditorApplication.playModeStateChanged -= OnPlayMode;
             EditorApplication.playModeStateChanged += OnPlayMode;
         }
