@@ -396,12 +396,19 @@ namespace NeonRecall.Shell.Framework
 
         private IEnumerator StartVsMusic()
         {
+            // One music bus: World 2 for VS intro. Stingers stay on SFX via StoryboardPlayer.
+            _music.ApplyVolumes();
             var world2 = _loader.LoadProjectAudio("Audio/Music/Cyberpunk_World_2_loop");
             if (world2 == null) world2 = _loader.FindAudioByNameContains("World_2");
             if (world2 == null) world2 = _loader.FindAudioByNameContains("Cyberpunk");
             if (world2 != null)
             {
+                Debug.Log($"[StoryboardBattlePresenter] Music bus → World 2 ({world2.name})");
                 yield return _music.CrossfadeTo(world2, 0.35f, true);
+            }
+            else
+            {
+                Debug.LogWarning("[StoryboardBattlePresenter] World 2 music clip missing");
             }
         }
 
@@ -414,6 +421,8 @@ namespace NeonRecall.Shell.Framework
 
         private IEnumerator StartLockMusic()
         {
+            // One music bus: World 3 for the lock / pad phase.
+            _music.ApplyVolumes();
             var world3 = _loader.LoadProjectAudio("Audio/Music/Synth_Sunset_World_3_loop");
             if (world3 == null)
             {
@@ -423,7 +432,12 @@ namespace NeonRecall.Shell.Framework
             if (world3 == null) world3 = _loader.FindAudioByNameContains("Sunset");
             if (world3 != null)
             {
+                Debug.Log($"[StoryboardBattlePresenter] Music bus → World 3 ({world3.name})");
                 yield return _music.CrossfadeTo(world3, 0.55f, true);
+            }
+            else
+            {
+                Debug.LogWarning("[StoryboardBattlePresenter] World 3 music clip missing");
             }
         }
 
