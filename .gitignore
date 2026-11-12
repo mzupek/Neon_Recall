@@ -114,3 +114,10 @@ Thumbs.db
 .DS_Store
 .cursor/debug.log
 iOS_Build/
+
+# Agent / local test output
+TestResults/
+
+# Unity recovery scenes (do not commit)
+Assets/_Recovery/
+Assets/_Recovery.meta

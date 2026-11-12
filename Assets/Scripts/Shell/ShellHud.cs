@@ -1,0 +1,356 @@
+using UnityEngine;
+using UnityEngine.UI;
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+using TMPro;
+#endif
+
+namespace NeonRecall.Shell
+{
+    /// <summary>
+    /// Runtime-built Adventure battle HUD: hero HP, 3-lock strip, round counter,
+    /// WATCH / YOUR TURN / MISS callouts, and pause.
+    /// </summary>
+    public class ShellHud : MonoBehaviour
+    {
+        private Canvas _canvas;
+        private RectTransform _safeArea;
+        private Slider _hpSlider;
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+        private TMP_Text _hpLabel;
+        private TMP_Text _roundLabel;
+        private TMP_Text _calloutLabel;
+#else
+        private Text _hpLabel;
+        private Text _roundLabel;
+        private Text _calloutLabel;
+#endif
+        private Image[] _lockIcons = new Image[3];
+        private CanvasGroup _calloutGroup;
+        private Button _pauseButton;
+        private Coroutine _calloutRoutine;
+
+        public Button PauseButton => _pauseButton;
+
+        public static ShellHud Create(Transform parent = null)
+        {
+            var go = new GameObject("ShellHud");
+            if (parent != null) go.transform.SetParent(parent, false);
+            var hud = go.AddComponent<ShellHud>();
+            hud.Build();
+            return hud;
+        }
+
+        public void Build()
+        {
+            EnsureCanvas();
+            CreateSafeArea();
+            CreateHp();
+            CreateLockStrip();
+            CreateRoundCounter();
+            CreateCallout();
+            CreatePauseButton();
+            SetHeroHp(100, 100);
+            SetLocksOpened(0);
+            SetRound(1, 3);
+            HideCalloutImmediate();
+        }
+
+        private void EnsureCanvas()
+        {
+            var existing = GameObject.Find("BattleCanvas");
+            if (existing != null)
+            {
+                _canvas = existing.GetComponent<Canvas>();
+            }
+
+            if (_canvas == null)
+            {
+                var canvasObj = new GameObject("BattleCanvas");
+                _canvas = canvasObj.AddComponent<Canvas>();
+                _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                _canvas.sortingOrder = 100;
+                var scaler = canvasObj.AddComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+                scaler.matchWidthOrHeight = 0.5f;
+                canvasObj.AddComponent<GraphicRaycaster>();
+            }
+
+            transform.SetParent(_canvas.transform, false);
+        }
+
+        private void CreateSafeArea()
+        {
+            var obj = new GameObject("SafeArea");
+            obj.transform.SetParent(transform, false);
+            _safeArea = obj.AddComponent<RectTransform>();
+            _safeArea.anchorMin = Vector2.zero;
+            _safeArea.anchorMax = Vector2.one;
+            _safeArea.offsetMin = Vector2.zero;
+            _safeArea.offsetMax = Vector2.zero;
+            ApplySafeArea(_safeArea);
+        }
+
+        private static void ApplySafeArea(RectTransform rt)
+        {
+            var safe = Screen.safeArea;
+            var min = safe.position;
+            var max = safe.position + safe.size;
+            min.x /= Mathf.Max(1, Screen.width);
+            min.y /= Mathf.Max(1, Screen.height);
+            max.x /= Mathf.Max(1, Screen.width);
+            max.y /= Mathf.Max(1, Screen.height);
+            rt.anchorMin = min;
+            rt.anchorMax = max;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        private void CreateHp()
+        {
+            var box = new GameObject("HeroHP");
+            box.transform.SetParent(_safeArea, false);
+            var rt = box.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(24, -24);
+            rt.sizeDelta = new Vector2(280, 56);
+
+            _hpLabel = CreateLabel(box.transform, "HPLabel", "HP 100/100", 22, TextAnchor.MiddleLeft);
+            var labelRt = _hpLabel.rectTransform;
+            labelRt.anchorMin = new Vector2(0, 0.5f);
+            labelRt.anchorMax = new Vector2(1, 1);
+            labelRt.offsetMin = Vector2.zero;
+            labelRt.offsetMax = Vector2.zero;
+
+            var sliderObj = new GameObject("HPSlider");
+            sliderObj.transform.SetParent(box.transform, false);
+            var srt = sliderObj.AddComponent<RectTransform>();
+            srt.anchorMin = new Vector2(0, 0);
+            srt.anchorMax = new Vector2(1, 0.45f);
+            srt.offsetMin = Vector2.zero;
+            srt.offsetMax = Vector2.zero;
+
+            var bg = new GameObject("Background");
+            bg.transform.SetParent(sliderObj.transform, false);
+            var bgRt = bg.AddComponent<RectTransform>();
+            Stretch(bgRt);
+            bg.AddComponent<Image>().color = new Color(0.15f, 0.15f, 0.15f, 0.9f);
+
+            var fillArea = new GameObject("Fill Area");
+            fillArea.transform.SetParent(sliderObj.transform, false);
+            var faRt = fillArea.AddComponent<RectTransform>();
+            Stretch(faRt);
+
+            var fill = new GameObject("Fill");
+            fill.transform.SetParent(fillArea.transform, false);
+            var fillRt = fill.AddComponent<RectTransform>();
+            Stretch(fillRt);
+            var fillImg = fill.AddComponent<Image>();
+            fillImg.color = new Color(0.2f, 0.95f, 0.45f, 1f);
+
+            _hpSlider = sliderObj.AddComponent<Slider>();
+            _hpSlider.minValue = 0f;
+            _hpSlider.maxValue = 1f;
+            _hpSlider.value = 1f;
+            _hpSlider.fillRect = fillRt;
+            _hpSlider.targetGraphic = fillImg;
+            _hpSlider.interactable = false;
+        }
+
+        private void CreateLockStrip()
+        {
+            var strip = new GameObject("LockStrip");
+            strip.transform.SetParent(_safeArea, false);
+            var rt = strip.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0, -24);
+            rt.sizeDelta = new Vector2(220, 48);
+
+            for (int i = 0; i < 3; i++)
+            {
+                var icon = new GameObject($"Lock_{i}");
+                icon.transform.SetParent(strip.transform, false);
+                var irt = icon.AddComponent<RectTransform>();
+                irt.anchorMin = new Vector2(0.5f, 0.5f);
+                irt.anchorMax = new Vector2(0.5f, 0.5f);
+                irt.sizeDelta = new Vector2(40, 40);
+                irt.anchoredPosition = new Vector2((i - 1) * 56f, 0);
+                var img = icon.AddComponent<Image>();
+                img.color = LockedColor;
+                _lockIcons[i] = img;
+            }
+        }
+
+        private void CreateRoundCounter()
+        {
+            var obj = new GameObject("RoundCounter");
+            obj.transform.SetParent(_safeArea, false);
+            var rt = obj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0, -80);
+            rt.sizeDelta = new Vector2(320, 36);
+            _roundLabel = CreateLabel(obj.transform, "RoundLabel", "LOCK 1/3", 26, TextAnchor.MiddleCenter);
+            Stretch(_roundLabel.rectTransform);
+        }
+
+        private void CreateCallout()
+        {
+            var obj = new GameObject("Callout");
+            obj.transform.SetParent(_canvas.transform, false);
+            var rt = obj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(900, 140);
+            rt.anchoredPosition = new Vector2(0, 180);
+            _calloutGroup = obj.AddComponent<CanvasGroup>();
+            _calloutGroup.alpha = 0f;
+            _calloutLabel = CreateLabel(obj.transform, "CalloutLabel", "WATCH", 72, TextAnchor.MiddleCenter);
+            Stretch(_calloutLabel.rectTransform);
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+            _calloutLabel.fontStyle = FontStyles.Bold;
+#else
+            _calloutLabel.fontStyle = FontStyle.Bold;
+#endif
+            _calloutLabel.color = new Color(0f, 1f, 1f);
+        }
+
+        private void CreatePauseButton()
+        {
+            var obj = new GameObject("PauseButton");
+            obj.transform.SetParent(_safeArea, false);
+            var rt = obj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-24, -24);
+            rt.sizeDelta = new Vector2(64, 64);
+
+            var img = obj.AddComponent<Image>();
+            img.color = new Color(0f, 0.85f, 0.95f, 0.55f);
+            _pauseButton = obj.AddComponent<Button>();
+            _pauseButton.targetGraphic = img;
+
+            var label = CreateLabel(obj.transform, "Label", "||", 28, TextAnchor.MiddleCenter);
+            Stretch(label.rectTransform);
+            label.color = Color.white;
+        }
+
+        public void SetHeroHp(int current, int max)
+        {
+            max = Mathf.Max(1, max);
+            current = Mathf.Clamp(current, 0, max);
+            if (_hpSlider != null) _hpSlider.value = (float)current / max;
+            if (_hpLabel != null) _hpLabel.text = $"HP {current}/{max}";
+        }
+
+        public void SetLocksOpened(int opened)
+        {
+            opened = Mathf.Clamp(opened, 0, 3);
+            for (int i = 0; i < _lockIcons.Length; i++)
+            {
+                if (_lockIcons[i] == null) continue;
+                _lockIcons[i].color = i < opened ? UnlockedColor : LockedColor;
+            }
+        }
+
+        public void SetRound(int current, int max)
+        {
+            if (_roundLabel != null)
+            {
+                _roundLabel.text = $"LOCK {Mathf.Max(1, current)}/{Mathf.Max(1, max)}";
+            }
+        }
+
+        public void ShowCallout(string text)
+        {
+            if (_calloutLabel == null || _calloutGroup == null) return;
+            _calloutLabel.text = text;
+            if (_calloutRoutine != null) StopCoroutine(_calloutRoutine);
+            _calloutRoutine = StartCoroutine(FadeCallout());
+        }
+
+        public void HideCalloutImmediate()
+        {
+            if (_calloutGroup != null) _calloutGroup.alpha = 0f;
+        }
+
+        private System.Collections.IEnumerator FadeCallout()
+        {
+            float t = 0f;
+            while (t < 0.2f)
+            {
+                t += Time.unscaledDeltaTime;
+                _calloutGroup.alpha = t / 0.2f;
+                yield return null;
+            }
+            _calloutGroup.alpha = 1f;
+            yield return new WaitForSecondsRealtime(0.9f);
+            t = 0f;
+            while (t < 0.35f)
+            {
+                t += Time.unscaledDeltaTime;
+                _calloutGroup.alpha = 1f - (t / 0.35f);
+                yield return null;
+            }
+            _calloutGroup.alpha = 0f;
+        }
+
+        private static readonly Color LockedColor = new Color(0.55f, 0.15f, 0.2f, 0.95f);
+        private static readonly Color UnlockedColor = new Color(0.2f, 0.95f, 0.55f, 0.95f);
+
+        private static void Stretch(RectTransform rt)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+        private static TMP_Text CreateLabel(Transform parent, string name, string text, float size, TextAnchor anchor)
+        {
+            var obj = new GameObject(name);
+            obj.transform.SetParent(parent, false);
+            obj.AddComponent<RectTransform>();
+            var tmp = obj.AddComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = size;
+            tmp.alignment = ToTmp(anchor);
+            tmp.color = Color.white;
+            tmp.raycastTarget = false;
+            return tmp;
+        }
+
+        private static TextAlignmentOptions ToTmp(TextAnchor anchor)
+        {
+            switch (anchor)
+            {
+                case TextAnchor.MiddleLeft: return TextAlignmentOptions.Left;
+                case TextAnchor.MiddleRight: return TextAlignmentOptions.Right;
+                default: return TextAlignmentOptions.Center;
+            }
+        }
+#else
+        private static Text CreateLabel(Transform parent, string name, string text, float size, TextAnchor anchor)
+        {
+            var obj = new GameObject(name);
+            obj.transform.SetParent(parent, false);
+            obj.AddComponent<RectTransform>();
+            var label = obj.AddComponent<Text>();
+            label.text = text;
+            label.fontSize = Mathf.RoundToInt(size);
+            label.alignment = anchor;
+            label.color = Color.white;
+            label.raycastTarget = false;
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            return label;
+        }
+#endif
+    }
+}

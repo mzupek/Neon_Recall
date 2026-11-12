@@ -68,7 +68,7 @@ namespace NeonRecall.UI
         private void OnClassicClicked()
         {
             Debug.Log("[TitleController] CLASSIC clicked");
-            // Classic mode not implemented yet
+            GameFlowManager.Instance.LoadClassicMode();
         }
         
         private Button FindButtonByName(params string[] searchTerms)

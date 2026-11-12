@@ -108,8 +108,17 @@ namespace NeonRecall.UI
             
             if (_titleButton == null)
             {
-                Debug.Log("[ResultsController] Creating Title button at runtime");
-                _titleButton = CreateButton("TitleButton", canvas.transform, new Vector2(0, -220), "TITLE");
+                Debug.Log("[ResultsController] Creating Quit button at runtime");
+                _titleButton = CreateButton("TitleButton", canvas.transform, new Vector2(0, -220), "QUIT");
+            }
+            else
+            {
+                // Shell: Results Quit returns to Title.
+                var label = _titleButton.GetComponentInChildren<TextMeshProUGUI>();
+                if (label != null && (label.text == "TITLE" || string.IsNullOrEmpty(label.text)))
+                {
+                    label.text = "QUIT";
+                }
             }
             
             Debug.Log("[ResultsController] UI setup complete");
@@ -193,8 +202,7 @@ namespace NeonRecall.UI
                 return;
             }
             
-            // Display results
-            bool victory = flow.CurrentEncounterIndex >= flow.Encounters.Length && flow.PlayerHP > 0;
+            bool victory = flow.LastBattleWon == true;
             
             if (_titleText != null)
             {

@@ -1,0 +1,22 @@
+{
+    "name": "NeonRecall.Editor",
+    "rootNamespace": "NeonRecall",
+    "references": [
+        "NeonRecall",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro.Editor",
+        "UnityEditor.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

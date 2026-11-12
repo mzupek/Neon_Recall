@@ -67,6 +67,9 @@ namespace NeonRecall.Game.Modes
         // Encounter progression
         public int CurrentEncounterIndex { get; private set; } = 0;
         public EncounterData[] Encounters { get; private set; }
+
+        /// <summary>Last battle outcome for Results. Null until a battle finishes.</summary>
+        public bool? LastBattleWon { get; private set; }
         
         // Chapter system
         private Data.ChapterData _currentChapter;
@@ -139,14 +142,20 @@ namespace NeonRecall.Game.Modes
         public void StartNewGame()
         {
             LogTimestamp("[GameFlowManager] StartNewGame called");
+            ResetRunState();
+            // Shell flow: Title → Battle. Backstory/Walk are skipped (Walk stays in project).
+            LogTimestamp($"[GameFlowManager] Shell route → {SCENE_PUZZLE}");
+            LoadScene(SCENE_PUZZLE);
+        }
+
+        /// <summary>Resets HP/score/encounter index without loading a scene.</summary>
+        public void ResetRunState()
+        {
             PlayerHP = PlayerMaxHP;
             PlayerEnergy = 100;
             Score = 0;
             CurrentEncounterIndex = 0;
-            
-            LogTimestamp("[GameFlowManager] State reset complete");
-            LogTimestamp($"[GameFlowManager] Loading scene: {SCENE_BACKSTORY}");
-            LoadScene(SCENE_BACKSTORY);
+            LastBattleWon = null;
         }
         
         private void LogTimestamp(string message)
@@ -162,25 +171,23 @@ namespace NeonRecall.Game.Modes
         
         public void ResumeAdventure()
         {
-            // Called from backstory - go to first walk
-            LogTimestamp("[GameFlowManager] ResumeAdventure called (from backstory)");
-            LoadScene(SCENE_WALK);
+            // Called from Backstory if that scene is used. Shell never routes to Walk.
+            LogTimestamp("[GameFlowManager] ResumeAdventure → Battle (Walk skipped)");
+            LoadScene(SCENE_PUZZLE);
         }
         
         public void StartNextEncounter()
         {
             if (CurrentEncounterIndex >= Encounters.Length)
             {
-                // Victory!
                 CompleteAdventure(true);
                 return;
             }
             
             var encounter = Encounters[CurrentEncounterIndex];
             Debug.Log($"[GameFlowManager] Starting encounter {CurrentEncounterIndex}: {encounter.name}");
-            
-            // Walk → Transition → Puzzle
-            LoadScene(SCENE_TRANSITION);
+            // Shell: go straight to battle (Transition optional; Walk cut from route).
+            LoadScene(SCENE_PUZZLE);
         }
         
         public void LoadPuzzleScene()
@@ -192,27 +199,21 @@ namespace NeonRecall.Game.Modes
         
         public void CompleteEncounter(bool success, int damageDealt = 0)
         {
-            if (!success)
+            LastBattleWon = success;
+
+            if (success)
             {
-                Debug.Log("[GameFlowManager] Encounter failed");
-                LoadScene(SCENE_RESULTS);
-                return;
-            }
-            
-            Score += 100;
-            CurrentEncounterIndex++;
-            
-            Debug.Log($"[GameFlowManager] Encounter complete! Index now: {CurrentEncounterIndex}");
-            
-            if (CurrentEncounterIndex >= Encounters.Length)
-            {
-                CompleteAdventure(true);
+                Score += 100;
+                CurrentEncounterIndex++;
+                Debug.Log($"[GameFlowManager] Encounter won. Index now: {CurrentEncounterIndex}");
             }
             else
             {
-                // Back to walk for next checkpoint
-                LoadScene(SCENE_WALK);
+                Debug.Log("[GameFlowManager] Encounter failed");
             }
+
+            // Shell rule: win or loss always lands on Results (never Walk).
+            LoadScene(SCENE_RESULTS);
         }
         
         /// <summary>
@@ -315,17 +316,16 @@ namespace NeonRecall.Game.Modes
         
         public void RetryAdventure()
         {
-            Debug.Log("[GameFlowManager] Retrying adventure");
-            StartNewGame();
+            Debug.Log("[GameFlowManager] Retry → Battle");
+            ResetRunState();
+            LoadScene(SCENE_PUZZLE);
         }
         
         public void ReturnToTitle()
         {
-            Debug.Log("[GameFlowManager] Returning to title");
-            PlayerHP = PlayerMaxHP;
-            PlayerEnergy = 100;
-            Score = 0;
-            CurrentEncounterIndex = 0;
+            Debug.Log("[GameFlowManager] Quit → Title");
+            ResetRunState();
+            if (Time.timeScale <= 0f) Time.timeScale = 1f;
             LoadScene(SCENE_TITLE);
         }
         
