@@ -11,25 +11,26 @@ using TMPro;
 namespace NeonRecall.Shell.GateHack
 {
     /// <summary>
-    /// Plays a Forge storyboard shot: layers, poses/states, audio, camera zoom,
-    /// effect presets (shake/flash/freeze/versus/zoom_punch), backgrounds/clips, and cues.
+    /// Plays a Forge storyboard shot: backgrounds/clips, layers, FX presets, SFX.
+    /// Persistent fighters live outside ClearLayers. Music is owned by ShellMusicService.
     /// </summary>
     public class StoryboardPlayer : MonoBehaviour
     {
         private ForgeExportLoader _loader;
         private RectTransform _stage;
         private RectTransform _cameraRig;
+        private RectTransform _fighterRoot;
         private Image _background;
         private VideoPlayer _video;
         private RawImage _videoImage;
         private CanvasGroup _flash;
-        private AudioSource _music;
-        private AudioSource _sfx;
+        private CanvasGroup _rootGroup;
         private readonly Dictionary<string, Image> _layerImages = new Dictionary<string, Image>();
-        private readonly List<GameObject> _spawned = new List<GameObject>();
+        private readonly List<GameObject> _spawnedLayers = new List<GameObject>();
 
         public Image HeroImage { get; private set; }
         public Image DroneImage { get; private set; }
+        public CanvasGroup RootGroup => _rootGroup;
 
         public static StoryboardPlayer Create(Transform parent, ForgeExportLoader loader)
         {
@@ -45,6 +46,8 @@ namespace NeonRecall.Shell.GateHack
         {
             var rt = gameObject.AddComponent<RectTransform>();
             StretchFull(rt);
+            _rootGroup = gameObject.AddComponent<CanvasGroup>();
+            _rootGroup.alpha = 1f;
 
             _cameraRig = new GameObject("CameraRig").AddComponent<RectTransform>();
             _cameraRig.SetParent(transform, false);
@@ -54,59 +57,46 @@ namespace NeonRecall.Shell.GateHack
             _stage.SetParent(_cameraRig, false);
             StretchFull(_stage);
 
-            _background = CreateImage("Background", _stage, null);
+            // Persistent background — never destroyed by ClearLayers.
+            var bgGo = new GameObject("Background");
+            bgGo.transform.SetParent(_stage, false);
+            _background = bgGo.AddComponent<Image>();
             StretchFull(_background.rectTransform);
             _background.color = Color.black;
+            _background.raycastTarget = false;
 
             var videoGo = new GameObject("Video");
             videoGo.transform.SetParent(_stage, false);
             _videoImage = videoGo.AddComponent<RawImage>();
             StretchFull(_videoImage.rectTransform);
             _videoImage.enabled = false;
+            _videoImage.raycastTarget = false;
             _video = videoGo.AddComponent<VideoPlayer>();
             _video.playOnAwake = false;
             _video.renderMode = VideoRenderMode.APIOnly;
             _video.audioOutputMode = VideoAudioOutputMode.None;
+
+            // Persistent fighters — never destroyed by ClearLayers.
+            _fighterRoot = new GameObject("Fighters").AddComponent<RectTransform>();
+            _fighterRoot.SetParent(_stage, false);
+            StretchFull(_fighterRoot);
 
             var flashGo = new GameObject("Flash");
             flashGo.transform.SetParent(transform, false);
             _flash = flashGo.AddComponent<CanvasGroup>();
             var flashImg = flashGo.AddComponent<Image>();
             flashImg.color = Color.white;
+            flashImg.raycastTarget = false;
             StretchFull(flashGo.GetComponent<RectTransform>());
             _flash.alpha = 0f;
             _flash.blocksRaycasts = false;
-
-            _music = gameObject.AddComponent<AudioSource>();
-            _music.loop = true;
-            _music.playOnAwake = false;
-            _sfx = gameObject.AddComponent<AudioSource>();
-            _sfx.playOnAwake = false;
         }
 
-        public IEnumerator PlayShot(StoryboardShot shot, bool honorDuration = true, bool preserveFighters = false)
+        public IEnumerator PlayShot(StoryboardShot shot, bool honorDuration = true, float? durationOverride = null)
         {
-            Sprite heroSprite = preserveFighters && HeroImage != null ? HeroImage.sprite : null;
-            Sprite droneSprite = preserveFighters && DroneImage != null ? DroneImage.sprite : null;
-
             ClearLayers();
             ApplyBackground(shot);
             BuildLayers(shot);
-
-            if (preserveFighters)
-            {
-                if (HeroImage == null && heroSprite != null)
-                {
-                    HeroImage = CreateFighter("Hero", true);
-                    HeroImage.sprite = heroSprite;
-                }
-                if (DroneImage == null && droneSprite != null)
-                {
-                    DroneImage = CreateFighter("Drone", false);
-                    DroneImage.sprite = droneSprite;
-                }
-            }
-
             ApplyCamera(shot, 0f);
             StartCoroutine(RunAudio(shot));
             StartCoroutine(RunEffects(shot));
@@ -115,44 +105,102 @@ namespace NeonRecall.Shell.GateHack
 
             if (honorDuration)
             {
-                yield return new WaitForSeconds(Mathf.Max(0.1f, shot.durationSec));
+                float dur = durationOverride ?? shot.durationSec;
+                // Realtime so a paused Classic timescale cannot freeze the GateHack timeline.
+                yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, dur));
             }
-        }
-
-        /// <summary>
-        /// Inject an authored effect preset onto a shot at runtime without rewriting sidecar JSON.
-        /// </summary>
-        public static void EnsureEffect(StoryboardShot shot, StoryboardPreset preset, float t = 0.05f)
-        {
-            if (shot == null || preset == null) return;
-            if (shot.effects == null) shot.effects = new List<StoryboardEffectKey>();
-            foreach (var fx in shot.effects)
-            {
-                if (fx.presetId == preset.id) return;
-            }
-            shot.effects.Add(new StoryboardEffectKey { t = t, presetId = preset.id });
         }
 
         public void StopAll()
         {
             StopAllCoroutines();
-            if (_music != null) _music.Stop();
             if (_video != null) _video.Stop();
             ClearLayers();
         }
 
+        public void EnsurePersistentFighters()
+        {
+            if (HeroImage == null)
+            {
+                HeroImage = CreatePersistentFighter("HeroPortrait", true);
+            }
+            if (DroneImage == null)
+            {
+                DroneImage = CreatePersistentFighter("DronePortrait", false);
+            }
+            HeroImage.gameObject.SetActive(true);
+            DroneImage.gameObject.SetActive(true);
+        }
+
         public void SetCharacterPose(string characterId, string slot, bool isHero)
         {
+            EnsurePersistentFighters();
             var tex = _loader.LoadCharacterSlotTexture(characterId, slot);
             var img = isHero ? HeroImage : DroneImage;
-            if (img == null)
-            {
-                img = CreateFighter(isHero ? "Hero" : "Drone", isHero);
-                if (isHero) HeroImage = img;
-                else DroneImage = img;
-            }
             img.sprite = SpriteFromTexture(tex);
+            img.color = Color.white;
             img.enabled = true;
+            img.gameObject.SetActive(true);
+        }
+
+        public void SetFightersVisible(bool visible)
+        {
+            if (HeroImage != null) HeroImage.gameObject.SetActive(visible);
+            if (DroneImage != null) DroneImage.gameObject.SetActive(visible);
+        }
+
+        public void LayoutBattleFighters()
+        {
+            EnsurePersistentFighters();
+            // Hero portrait sits top-left beside the HP bar.
+            var h = HeroImage.rectTransform;
+            h.anchorMin = new Vector2(0f, 1f);
+            h.anchorMax = new Vector2(0f, 1f);
+            h.pivot = new Vector2(0f, 1f);
+            h.sizeDelta = new Vector2(200, 200);
+            h.anchoredPosition = new Vector2(20, -88);
+            HeroImage.transform.SetAsLastSibling();
+
+            // Drone sits above/behind the pad (center, upper mid).
+            var d = DroneImage.rectTransform;
+            d.anchorMin = new Vector2(0.5f, 0.5f);
+            d.anchorMax = new Vector2(0.5f, 0.5f);
+            d.pivot = new Vector2(0.5f, 0.5f);
+            d.sizeDelta = new Vector2(360, 360);
+            d.anchoredPosition = new Vector2(0f, 250f);
+            DroneImage.transform.SetAsLastSibling();
+        }
+
+        public void SetStillBackground(string relativePath)
+        {
+            if (_video != null) _video.Stop();
+            if (_videoImage != null) _videoImage.enabled = false;
+            if (_background == null) return;
+            if (string.IsNullOrEmpty(relativePath))
+            {
+                _background.sprite = null;
+                _background.color = Color.black;
+                _background.enabled = true;
+                return;
+            }
+            var tex = _loader.LoadRelativeTexture(relativePath);
+            _background.sprite = SpriteFromTexture(tex);
+            _background.color = Color.white;
+            _background.enabled = true;
+        }
+
+        public void LayoutVersusFighters()
+        {
+            EnsurePersistentFighters();
+            var h = HeroImage.rectTransform;
+            h.anchorMin = h.anchorMax = h.pivot = new Vector2(0.5f, 0.5f);
+            h.sizeDelta = new Vector2(420, 420);
+            h.anchoredPosition = new Vector2(-520f, -40f);
+
+            var d = DroneImage.rectTransform;
+            d.anchorMin = d.anchorMax = d.pivot = new Vector2(0.5f, 0.5f);
+            d.sizeDelta = new Vector2(420, 420);
+            d.anchoredPosition = new Vector2(520f, -40f);
         }
 
         public IEnumerator PlayZoomPunch(float amount = 1.15f, float duration = 0.18f)
@@ -201,6 +249,7 @@ namespace NeonRecall.Shell.GateHack
 
         public IEnumerator PlayVersusIntro(float duration = 1.2f)
         {
+            LayoutVersusFighters();
             if (HeroImage != null)
             {
                 var h = HeroImage.rectTransform;
@@ -220,40 +269,45 @@ namespace NeonRecall.Shell.GateHack
                 if (HeroImage != null)
                 {
                     var h = HeroImage.rectTransform;
-                    h.anchoredPosition = Vector2.Lerp(new Vector2(-900, h.anchoredPosition.y), new Vector2(-520, h.anchoredPosition.y), u);
+                    h.anchoredPosition = Vector2.Lerp(new Vector2(-900, -40f), new Vector2(-520, -40f), u);
                 }
                 if (DroneImage != null)
                 {
                     var d = DroneImage.rectTransform;
-                    d.anchoredPosition = Vector2.Lerp(new Vector2(900, d.anchoredPosition.y), new Vector2(520, d.anchoredPosition.y), u);
+                    d.anchoredPosition = Vector2.Lerp(new Vector2(900, -40f), new Vector2(520, -40f), u);
                 }
                 yield return null;
             }
             yield return PlayFlash(0.15f, 0.9f);
         }
 
-        public void PlayMusic(AudioClip clip, bool loop = true)
-        {
-            if (clip == null) return;
-            _music.clip = clip;
-            _music.loop = loop;
-            _music.volume = AudioVolumeService.MusicVolume;
-            _music.Play();
-        }
-
         public void PlaySfx(AudioClip clip, float volume = 1f)
         {
-            if (clip == null) return;
-            _sfx.PlayOneShot(clip, volume * AudioVolumeService.SfxVolume);
+            ShellMusicService.Ensure().PlaySfx(clip, volume);
+        }
+
+        public static void EnsureEffect(StoryboardShot shot, StoryboardPreset preset, float t = 0.05f)
+        {
+            if (shot == null || preset == null) return;
+            if (shot.effects == null) shot.effects = new List<StoryboardEffectKey>();
+            foreach (var fx in shot.effects)
+            {
+                if (fx.presetId == preset.id) return;
+            }
+            shot.effects.Add(new StoryboardEffectKey { t = t, presetId = preset.id });
         }
 
         private void ApplyBackground(StoryboardShot shot)
         {
-            _video.Stop();
-            _videoImage.enabled = false;
-            _background.enabled = true;
+            if (_video != null) _video.Stop();
+            if (_videoImage != null) _videoImage.enabled = false;
+            if (_background != null)
+            {
+                _background.enabled = true;
+                _background.color = Color.black;
+            }
 
-            if (shot.background == null) return;
+            if (shot == null || shot.background == null) return;
 
             if (!string.IsNullOrEmpty(shot.background.clipId))
             {
@@ -261,13 +315,8 @@ namespace NeonRecall.Shell.GateHack
                 _video.url = path;
                 _video.isLooping = true;
                 _video.Prepare();
-                _video.prepareCompleted += vp =>
-                {
-                    _videoImage.texture = vp.texture;
-                    _videoImage.enabled = true;
-                    _background.enabled = false;
-                    vp.Play();
-                };
+                _video.prepareCompleted -= OnVideoPrepared;
+                _video.prepareCompleted += OnVideoPrepared;
                 return;
             }
 
@@ -276,13 +325,24 @@ namespace NeonRecall.Shell.GateHack
                 var tex = _loader.LoadRelativeTexture(shot.background.image);
                 _background.sprite = SpriteFromTexture(tex);
                 _background.color = Color.white;
+                _background.enabled = true;
             }
             else if (!string.IsNullOrEmpty(shot.background.visualAssetId))
             {
                 var tex = _loader.LoadAssetImage(shot.background.visualAssetId);
                 _background.sprite = SpriteFromTexture(tex);
                 _background.color = Color.white;
+                _background.enabled = true;
             }
+        }
+
+        private void OnVideoPrepared(VideoPlayer vp)
+        {
+            if (_videoImage == null) return;
+            _videoImage.texture = vp.texture;
+            _videoImage.enabled = true;
+            if (_background != null) _background.enabled = false;
+            vp.Play();
         }
 
         private void BuildLayers(StoryboardShot shot)
@@ -292,6 +352,27 @@ namespace NeonRecall.Shell.GateHack
                 if (!string.IsNullOrEmpty(layer.text))
                 {
                     CreateTextLayer(layer);
+                    continue;
+                }
+
+                // Character poses are owned by persistent fighters — skip duplicate layer images.
+                bool isHero = layer.characterId == _loader.HeroCharacterId;
+                bool isDrone = layer.characterId == _loader.DroneCharacterId;
+                if (isHero || isDrone)
+                {
+                    if (!string.IsNullOrEmpty(layer.poseId))
+                    {
+                        try
+                        {
+                            // Prefer slot from pose if possible; fall back to ready.
+                            string slot = GuessSlotFromPose(layer.poseId, isHero ? "ready" : "ready");
+                            SetCharacterPose(layer.characterId, slot, isHero);
+                        }
+                        catch
+                        {
+                            SetCharacterPose(layer.characterId, "ready", isHero);
+                        }
+                    }
                     continue;
                 }
 
@@ -309,38 +390,51 @@ namespace NeonRecall.Shell.GateHack
 
                 if (tex == null) continue;
 
-                var img = CreateImage(layer.id, _stage, tex);
+                var img = CreateLayerImage(layer.id, _stage, tex);
                 PlaceNormalized(img.rectTransform, layer.x, layer.y, layer.scale * 220f);
                 img.color = new Color(1f, 1f, 1f, layer.opacity);
                 img.gameObject.SetActive(layer.visible);
                 _layerImages[layer.id] = img;
-
-                bool isHero = layer.characterId == _loader.HeroCharacterId;
-                bool isDrone = layer.characterId == _loader.DroneCharacterId;
-                if (isHero)
-                {
-                    HeroImage = img;
-                    EnlargeFighter(img.rectTransform, true);
-                }
-                else if (isDrone)
-                {
-                    DroneImage = img;
-                    EnlargeFighter(img.rectTransform, false);
-                }
             }
         }
 
-        private Image CreateFighter(string name, bool hero)
+        private string GuessSlotFromPose(string poseId, string fallback)
         {
-            var img = CreateImage(name, _stage, Texture2D.whiteTexture);
-            EnlargeFighter(img.rectTransform, hero);
-            return img;
+            if (_loader.PoseFilesById.TryGetValue(poseId, out var file) && !string.IsNullOrEmpty(file))
+            {
+                string name = System.IO.Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+                if (name.Contains("hurt")) return "hurt";
+                if (name.Contains("success")) return "success";
+                if (name.Contains("defeat")) return "defeat";
+                if (name.Contains("win")) return "win";
+                if (name.Contains("ready")) return "ready";
+            }
+            return fallback;
         }
 
-        private static void EnlargeFighter(RectTransform rt, bool hero)
+        private Image CreatePersistentFighter(string name, bool hero)
         {
-            rt.sizeDelta = new Vector2(420, 420); // ~1.5–2x storyboard pad scale
-            rt.anchoredPosition = new Vector2(hero ? -520f : 520f, -40f);
+            var go = new GameObject(name);
+            go.transform.SetParent(_fighterRoot, false);
+            var rt = go.AddComponent<RectTransform>();
+            var img = go.AddComponent<Image>();
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            img.color = Color.white;
+            if (hero)
+            {
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(420, 420);
+                rt.anchoredPosition = new Vector2(-520f, -40f);
+            }
+            else
+            {
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(420, 420);
+                rt.anchoredPosition = new Vector2(520f, -40f);
+            }
+            go.SetActive(false);
+            return img;
         }
 
         private IEnumerator RunAudio(StoryboardShot shot)
@@ -351,14 +445,32 @@ namespace NeonRecall.Shell.GateHack
                 try
                 {
                     var clip = _loader.LoadAudio(block.audioId);
-                    if (block.role == "music") PlayMusic(clip, block.loop);
-                    else PlaySfx(clip, block.volume);
+                    if (clip == null) continue;
+
+                    // World loops are owned by GateHackBattleSession / ShellMusicService.
+                    if (IsWorldLoop(clip.name) || IsWorldLoop(block.audioId))
+                    {
+                        continue;
+                    }
+
+                    // Moment stingers (Arcade Pulse, Ethereal, etc.) → SFX channel only.
+                    ShellMusicService.Ensure().PlaySfx(clip, block.volume > 0f ? block.volume : 1f);
                 }
                 catch (System.Exception ex)
                 {
                     Debug.LogWarning($"[StoryboardPlayer] audio skip: {ex.Message}");
                 }
             }
+        }
+
+        private static bool IsWorldLoop(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            return name.IndexOf("World_", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Circuitry", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Cyberpunk", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Sunset", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Neon_Circuitry", System.StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private IEnumerator RunEffects(StoryboardShot shot)
@@ -435,7 +547,6 @@ namespace NeonRecall.Shell.GateHack
             if (binding.action == null) return;
             if (binding.action.type == "playSfx" && !string.IsNullOrEmpty(binding.action.audioId))
             {
-                // Prefer Tone 05 for button_touch_2 (Matt override vs authored Tone 02).
                 if (_loader.Events.TryGetValue(binding.eventId, out var ev) && ev.name == "button_touch_2")
                 {
                     var tone05 = _loader.FindAudioByNameContains("Tone 05");
@@ -446,11 +557,6 @@ namespace NeonRecall.Shell.GateHack
                     }
                 }
                 PlaySfx(_loader.LoadAudio(binding.action.audioId), binding.action.volume);
-            }
-            else if (binding.action.type == "setState" && !string.IsNullOrEmpty(binding.targetLayerId) &&
-                     _layerImages.TryGetValue(binding.targetLayerId, out var img))
-            {
-                // state applied if we know asset from layer id naming — skip soft
             }
         }
 
@@ -470,17 +576,16 @@ namespace NeonRecall.Shell.GateHack
 
         private void ClearLayers()
         {
-            foreach (var go in _spawned)
+            foreach (var go in _spawnedLayers)
             {
                 if (go != null) Destroy(go);
             }
-            _spawned.Clear();
+            _spawnedLayers.Clear();
             _layerImages.Clear();
-            HeroImage = null;
-            DroneImage = null;
+            // Persistent fighters / background / video intentionally kept.
         }
 
-        private Image CreateImage(string name, Transform parent, Texture2D tex)
+        private Image CreateLayerImage(string name, Transform parent, Texture2D tex)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -489,7 +594,7 @@ namespace NeonRecall.Shell.GateHack
             if (tex != null) img.sprite = SpriteFromTexture(tex);
             img.preserveAspect = true;
             img.raycastTarget = false;
-            _spawned.Add(go);
+            _spawnedLayers.Add(go);
             return img;
         }
 
@@ -515,7 +620,7 @@ namespace NeonRecall.Shell.GateHack
             label.color = Color.white;
             label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 #endif
-            _spawned.Add(go);
+            _spawnedLayers.Add(go);
         }
 
         private static void PlaceNormalized(RectTransform rt, float x, float y, float size)
@@ -523,7 +628,6 @@ namespace NeonRecall.Shell.GateHack
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(size, size);
-            // Storyboard x/y are 0..1 with origin top-left-ish; convert to canvas center space.
             rt.anchoredPosition = new Vector2((x - 0.5f) * 1600f, (0.5f - y) * 900f);
         }
 

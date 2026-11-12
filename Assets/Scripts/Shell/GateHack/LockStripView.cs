@@ -12,10 +12,10 @@ namespace NeonRecall.Shell.GateHack
     {
         private ForgeExportLoader _loader;
         private Image[] _locks = new Image[3];
-        private Image _progress;
         private Image _fault;
         private string _indicatorId;
         private string _progressId;
+        private CanvasGroup _group;
 
         public static LockStripView Create(Transform parent, ForgeExportLoader loader)
         {
@@ -27,13 +27,21 @@ namespace NeonRecall.Shell.GateHack
             return view;
         }
 
+        public void SetVisible(bool visible)
+        {
+            if (_group == null) return;
+            _group.alpha = visible ? 1f : 0f;
+            _group.blocksRaycasts = false;
+        }
+
         private void Build()
         {
+            _group = gameObject.AddComponent<CanvasGroup>();
             var rt = gameObject.AddComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0, -110);
+            rt.anchoredPosition = new Vector2(0, -70);
             rt.sizeDelta = new Vector2(420, 90);
 
             var housing = _loader.FindAssetByNameContains("Lock Strip Housing");
@@ -53,23 +61,17 @@ namespace NeonRecall.Shell.GateHack
             _indicatorId = indicator.id;
             _progressId = progress.id;
 
+            // Only housing + 3 lock indicators (no Lock Progress row — it read as a duplicate strip).
             for (int i = 0; i < 3; i++)
             {
                 var img = CreateImage($"Lock_{i}", transform, _loader.LoadAssetStateTexture(_indicatorId, "Locked"));
                 var irt = img.rectTransform;
                 irt.anchorMin = new Vector2(0.5f, 0.5f);
                 irt.anchorMax = new Vector2(0.5f, 0.5f);
-                irt.sizeDelta = new Vector2(56, 56);
-                irt.anchoredPosition = new Vector2((i - 1) * 70f, 8f);
+                irt.sizeDelta = new Vector2(64, 64);
+                irt.anchoredPosition = new Vector2((i - 1) * 78f, 0f);
                 _locks[i] = img;
             }
-
-            _progress = CreateImage("LockProgress", transform, _loader.LoadAssetStateTexture(_progressId, "0 Open"));
-            var prt = _progress.rectTransform;
-            prt.anchorMin = new Vector2(0.5f, 0.5f);
-            prt.anchorMax = new Vector2(0.5f, 0.5f);
-            prt.sizeDelta = new Vector2(180, 36);
-            prt.anchoredPosition = new Vector2(0, -28);
 
             var fault = _loader.FindAssetByNameContains("Power Fault Warning");
             if (fault != null)
@@ -78,12 +80,13 @@ namespace NeonRecall.Shell.GateHack
                 var frt = _fault.rectTransform;
                 frt.anchorMin = new Vector2(0.5f, 0.5f);
                 frt.anchorMax = new Vector2(0.5f, 0.5f);
-                frt.sizeDelta = new Vector2(64, 64);
-                frt.anchoredPosition = new Vector2(170, 0);
+                frt.sizeDelta = new Vector2(56, 56);
+                frt.anchoredPosition = new Vector2(190, 0);
                 _fault.enabled = false;
             }
 
             SetOpened(0);
+            SetVisible(false);
         }
 
         public void SetOpened(int opened)
@@ -94,7 +97,8 @@ namespace NeonRecall.Shell.GateHack
                 string state = i < opened ? "Unlocked" : "Locked";
                 _locks[i].sprite = SpriteFromTexture(_loader.LoadAssetStateTexture(_indicatorId, state));
             }
-            _progress.sprite = SpriteFromTexture(_loader.LoadAssetStateTexture(_progressId, $"{opened} Open"));
+            // Progress asset kept in export for Forge completeness but not shown (duplicate-strip look).
+            _ = _progressId;
         }
 
         public void SetUnlocking(int index)

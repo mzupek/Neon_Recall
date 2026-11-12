@@ -5,13 +5,28 @@ using NeonRecall.IndieForge;
 
 namespace NeonRecall.Shell.GateHack
 {
+    public enum GateHackPhase
+    {
+        Boot,
+        Establish,
+        VsIntro,
+        Watch,
+        YourTurn,
+        Hit,
+        Miss,
+        Finisher,
+        Defeat,
+        Results
+    }
+
     /// <summary>
-    /// Adventure-only Gate Drone lock-hack battle.
-    /// Intro → for each lock: Watch → Input → Hit/Miss → Finisher/Defeat → Results.
-    /// Moments prefer Forge storyboard/export assets; code only fills true gaps.
+    /// Adventure-only Gate Drone lock-hack battle driven by a strict phase timeline.
+    /// Only the current phase's elements are visible.
     /// </summary>
     public class GateHackBattleSession : MonoBehaviour, IBattleSession
     {
+        public static GateHackBattleSession Active { get; private set; }
+
         private ShellBattleHost _host;
         private ShellHud _hud;
         private ForgeExportLoader _loader;
@@ -20,6 +35,7 @@ namespace NeonRecall.Shell.GateHack
         private GatePadView _pad;
         private LockStripView _locks;
         private RectTransform _uiRoot;
+        private ShellMusicService _music;
 
         private int _heroHp;
         private int _locksOpened;
@@ -28,7 +44,13 @@ namespace NeonRecall.Shell.GateHack
         private bool _acceptingInput;
         private bool _missed;
         private bool _running;
+        private bool _forceMissOnce;
         private Coroutine _flow;
+
+        public GateHackPhase Phase { get; private set; } = GateHackPhase.Boot;
+        public int LocksOpened => _locksOpened;
+        public int HeroHp => _heroHp;
+        public IReadOnlyList<int> CurrentPattern => _currentPattern;
 
         public static GateHackBattleSession Create(ShellBattleHost host)
         {
@@ -41,9 +63,13 @@ namespace NeonRecall.Shell.GateHack
 
         public void Begin()
         {
+            Active = this;
+            Time.timeScale = 1f;
             _loader = ForgeExportLoader.LoadOrThrow();
             _tuning = GateHackTuning.CreateDefault();
             _hud = _host.Hud;
+            _music = ShellMusicService.Ensure();
+            _music.SilenceForeignAudio();
             _heroHp = _tuning.heroMaxHp;
             _locksOpened = 0;
             _running = true;
@@ -54,6 +80,10 @@ namespace NeonRecall.Shell.GateHack
             _pad = GatePadView.Create(_uiRoot, _loader);
             _pad.OnButtonPressed += OnPadButton;
             _pad.SetInputEnabled(false);
+            _pad.SetVisible(false);
+            _locks.SetVisible(false);
+            _hud.SetVisible(false, immediate: true);
+            _player.SetFightersVisible(false);
 
             SyncHud();
             _flow = StartCoroutine(RunBattle());
@@ -67,35 +97,72 @@ namespace NeonRecall.Shell.GateHack
             _pad.HandlePress(buttonNumber);
         }
 
+        /// <summary>Test helper: next YourTurn intentionally misses the first press.</summary>
+        public void DebugForceMissOnce() => _forceMissOnce = true;
+
+        /// <summary>Test helper: inject the next expected pad digit.</summary>
+        public void DebugPressExpected()
+        {
+            if (!_acceptingInput || _inputIndex >= _currentPattern.Count) return;
+            OnPadPressed(_currentPattern[_inputIndex]);
+        }
+
+        /// <summary>Test helper: inject a wrong pad digit.</summary>
+        public void DebugPressWrong()
+        {
+            if (!_acceptingInput || _inputIndex >= _currentPattern.Count) return;
+            int expected = _currentPattern[_inputIndex];
+            int wrong = expected == 9 ? 1 : expected + 1;
+            OnPadPressed(wrong);
+        }
+
         public void End()
         {
             _running = false;
             _acceptingInput = false;
             if (_flow != null) StopCoroutine(_flow);
             _player?.StopAll();
+            if (Active == this) Active = null;
         }
 
         private IEnumerator RunBattle()
         {
-            _hud.ShowCallout("BATTLE AT THE GATE");
-            yield return PlayNamedShot("Establish");
+            // 1) Establish — cinematic only.
+            SetPhase(GateHackPhase.Establish);
+            ShowPhaseUi(showStory: true, showPad: false, showLocks: false, showHud: false, showFighters: false);
+            Debug.Log("[GateHack] Establish begin");
+            yield return PlayNamedShot("Establish", durationOverride: 2.2f);
+            Debug.Log("[GateHack] Establish end");
+
+            // 2) VS Intro — hero + drone + bg, ~2–3s, World 2 music.
+            SetPhase(GateHackPhase.VsIntro);
+            ShowPhaseUi(showStory: true, showPad: false, showLocks: false, showHud: false, showFighters: true);
+            _player.SetCharacterPose(_loader.HeroCharacterId, "ready", true);
+            _player.SetCharacterPose(_loader.DroneCharacterId, "ready", false);
+            _player.LayoutVersusFighters();
+            yield return StartCoroutine(StartVsMusic());
             yield return PlayVsIntro();
 
-            // World 3 loop for the lock-hack phase (Resources mirror for device-safe load).
-            var world3 = _loader.LoadProjectAudio("Audio/Music/Synth_Sunset_World_3_loop");
-            if (world3 == null)
-            {
-                world3 = _loader.LoadProjectAudio("Assets/Audio/Music/Worlds/Synth Sunset_World_3_loop.mp3");
-            }
-            if (world3 != null) _player.PlayMusic(world3, true);
+            // Reveal battle chrome, switch to World 3 for lock phase.
+            // Use Establish plate (no painted fighters) so pose sprites read clearly.
+            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+            ShowPhaseUi(showStory: true, showPad: true, showLocks: true, showHud: true, showFighters: true);
+            _player.LayoutBattleFighters();
+            _player.SetCharacterPose(_loader.HeroCharacterId, "ready", true);
+            _player.SetCharacterPose(_loader.DroneCharacterId, "ready", false);
+            yield return StartCoroutine(StartLockMusic());
 
             while (_locksOpened < _tuning.lockCount && _heroHp > 0)
             {
                 BuildPatternForLock(_locksOpened);
                 _hud.SetRound(_locksOpened + 1, _tuning.lockCount);
+
+                SetPhase(GateHackPhase.Watch);
+                ShowPhaseUi(showStory: true, showPad: true, showLocks: true, showHud: true, showFighters: true);
                 _hud.ShowCallout("WATCH");
                 yield return PlayWatch();
 
+                SetPhase(GateHackPhase.YourTurn);
                 _hud.ShowCallout("YOUR TURN");
                 yield return PlayInput();
 
@@ -103,37 +170,84 @@ namespace NeonRecall.Shell.GateHack
 
                 if (!_missed && _inputIndex >= _currentPattern.Count)
                 {
+                    SetPhase(GateHackPhase.Hit);
                     yield return PlayHitUnlock();
                 }
                 else
                 {
+                    SetPhase(GateHackPhase.Miss);
                     yield return PlayMiss();
                     if (_heroHp <= 0)
                     {
+                        SetPhase(GateHackPhase.Defeat);
                         yield return PlayDefeat();
+                        SetPhase(GateHackPhase.Results);
                         _host.ReportLoss();
                         yield break;
                     }
                 }
             }
 
+            SetPhase(GateHackPhase.Finisher);
             yield return PlayFinisher();
+            SetPhase(GateHackPhase.Results);
             _host.ReportWin();
         }
 
-        private IEnumerator PlayNamedShot(string name, bool preserveFighters = false)
+        private void SetPhase(GateHackPhase phase)
+        {
+            Phase = phase;
+            Debug.Log($"[GateHack] Phase → {phase} locks={_locksOpened} hp={_heroHp}");
+        }
+
+        private void ShowPhaseUi(bool showStory, bool showPad, bool showLocks, bool showHud, bool showFighters)
+        {
+            if (_player != null && _player.RootGroup != null)
+            {
+                _player.RootGroup.alpha = showStory ? 1f : 0f;
+            }
+            _pad?.SetVisible(showPad);
+            _locks?.SetVisible(showLocks);
+            _hud?.SetVisible(showHud, immediate: true);
+            _player?.SetFightersVisible(showFighters);
+        }
+
+        private IEnumerator StartVsMusic()
+        {
+            var world2 = _loader.LoadProjectAudio("Audio/Music/Cyberpunk_World_2_loop");
+            if (world2 == null) world2 = _loader.FindAudioByNameContains("World_2");
+            if (world2 == null) world2 = _loader.FindAudioByNameContains("Cyberpunk");
+            if (world2 != null)
+            {
+                yield return _music.CrossfadeTo(world2, 0.35f, true);
+            }
+        }
+
+        private IEnumerator StartLockMusic()
+        {
+            var world3 = _loader.LoadProjectAudio("Audio/Music/Synth_Sunset_World_3_loop");
+            if (world3 == null)
+            {
+                world3 = _loader.LoadProjectAudio("Assets/Audio/Music/Worlds/Synth Sunset_World_3_loop.mp3");
+            }
+            if (world3 != null)
+            {
+                yield return _music.CrossfadeTo(world3, 0.55f, true);
+            }
+        }
+
+        private IEnumerator PlayNamedShot(string name, float? durationOverride = null)
         {
             var shot = _loader.GetShotByNameOrThrow(name);
-            yield return _player.PlayShot(shot, honorDuration: true, preserveFighters: preserveFighters);
+            yield return _player.PlayShot(shot, honorDuration: true, durationOverride: durationOverride);
         }
 
         private IEnumerator PlayVsIntro()
         {
-            // Authored: vs_intro.png bg, hero/drone ready poses, VS text, World_2 music, shake.
-            // Gap fill: versus preset exists in sidecar but is not keyed on the shot — inject at runtime.
             var vs = _loader.GetShotByNameOrThrow("VS Intro");
             StoryboardPlayer.EnsureEffect(vs, _loader.FindPresetByType("versus"), 0.05f);
-            yield return _player.PlayShot(vs, honorDuration: true);
+            // Matt: VS should read as ~2–3 seconds.
+            yield return _player.PlayShot(vs, honorDuration: true, durationOverride: 2.6f);
         }
 
         private void BuildPatternForLock(int lockIndex)
@@ -161,19 +275,18 @@ namespace NeonRecall.Shell.GateHack
             _pad.SetInputEnabled(false);
             _pad.ResetAllIdle();
             _acceptingInput = false;
+            _player.SetCharacterPose(_loader.HeroCharacterId, "ready", true);
+            _player.SetCharacterPose(_loader.DroneCharacterId, "ready", false);
+            _player.LayoutBattleFighters();
 
-            if (_loader.ShotsByName.TryGetValue("Watch Pattern", out var watch) && watch != null)
-            {
-                yield return _player.PlayShot(watch, honorDuration: false);
-            }
-
+            // Keep fighters; do not wipe the battle layout with Watch Pattern character layers.
             foreach (var step in _currentPattern)
             {
                 _pad.FlashLit(step, _tuning.watchStepDelay * 0.8f);
                 _pad.PlayButtonAudio(step);
-                yield return new WaitForSeconds(_tuning.watchStepDelay);
+                yield return new WaitForSecondsRealtime(_tuning.watchStepDelay);
             }
-            yield return new WaitForSeconds(0.25f);
+            yield return new WaitForSecondsRealtime(0.25f);
         }
 
         private IEnumerator PlayInput()
@@ -183,9 +296,15 @@ namespace NeonRecall.Shell.GateHack
             _missed = false;
             _acceptingInput = true;
             _pad.SetInputEnabled(true);
+            _pad.SetVisible(true);
 
             while (_running && _acceptingInput && !_missed && _inputIndex < _currentPattern.Count && _heroHp > 0)
             {
+                if (_forceMissOnce)
+                {
+                    _forceMissOnce = false;
+                    DebugPressWrong();
+                }
                 yield return null;
             }
 
@@ -216,63 +335,68 @@ namespace NeonRecall.Shell.GateHack
 
         private IEnumerator PlayHitUnlock()
         {
-            // Authored Hit shot already carries hit clip + Arcade_Pulse SFX. Do not reassign clip.
-            // Gap: Hit has no character layers / FX keys — apply export poses + authored presets.
             _locks.SetUnlocking(_locksOpened);
             _player.SetCharacterPose(_loader.HeroCharacterId, "success", true);
             _player.SetCharacterPose(_loader.DroneCharacterId, "hurt", false);
-            StoryboardPlayer.EnsureEffect(
-                _loader.GetShotByNameOrThrow("Hit"),
-                _loader.FindPresetByType("zoom_punch"),
-                0.05f);
-            StoryboardPlayer.EnsureEffect(
-                _loader.GetShotByNameOrThrow("Hit"),
-                _loader.FindPresetByType("flash"),
-                0.08f);
+            _player.LayoutBattleFighters();
 
-            yield return PlayNamedShot("Hit", preserveFighters: true);
+            var hit = _loader.GetShotByNameOrThrow("Hit");
+            StoryboardPlayer.EnsureEffect(hit, _loader.FindPresetByType("zoom_punch"), 0.05f);
+            StoryboardPlayer.EnsureEffect(hit, _loader.FindPresetByType("flash"), 0.08f);
+            yield return _player.PlayShot(hit, honorDuration: true);
+            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
 
             _locksOpened++;
             _locks.SetOpened(_locksOpened);
             _hud.SetLocksOpened(_locksOpened);
             SyncHud();
-            yield return new WaitForSeconds(_tuning.betweenLockDelay);
+            _player.SetCharacterPose(_loader.HeroCharacterId, "ready", true);
+            _player.SetCharacterPose(_loader.DroneCharacterId, "ready", false);
+            _player.LayoutBattleFighters();
+            yield return new WaitForSecondsRealtime(_tuning.betweenLockDelay);
         }
 
         private IEnumerator PlayMiss()
         {
-            // Authored Miss shot: intro-tagged clip, shake preset, Ethereal audio.
             _hud.ShowCallout("MISS");
             _heroHp = Mathf.Max(0, _heroHp - _tuning.missDamage);
             SyncHud();
             _locks.ShowFault(true);
             _player.SetCharacterPose(_loader.HeroCharacterId, "hurt", true);
             _player.SetCharacterPose(_loader.DroneCharacterId, "success", false);
+            _player.LayoutBattleFighters();
 
-            yield return PlayNamedShot("Miss", preserveFighters: true);
+            var miss = _loader.GetShotByNameOrThrow("Miss");
+            yield return _player.PlayShot(miss, honorDuration: true);
+            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
 
             _inputIndex = 0;
             _pad.ResetAllIdle();
-            yield return new WaitForSeconds(0.4f);
+            _player.SetCharacterPose(_loader.HeroCharacterId, "ready", true);
+            _player.SetCharacterPose(_loader.DroneCharacterId, "ready", false);
+            _player.LayoutBattleFighters();
+            yield return new WaitForSecondsRealtime(0.4f);
             _locks.ShowFault(_heroHp <= _tuning.heroMaxHp * 0.3f);
         }
 
         private IEnumerator PlayFinisher()
         {
-            // Authored: finisher_ko.png, freeze+shake presets, Arcade_Pulse, victory text.
             _player.SetCharacterPose(_loader.HeroCharacterId, "win", true);
             _player.SetCharacterPose(_loader.DroneCharacterId, "defeat", false);
+            _player.LayoutVersusFighters();
             _hud.ShowCallout("GATE OPEN");
-            yield return PlayNamedShot("Finisher KO", preserveFighters: true);
+            _pad.SetVisible(false);
+            yield return PlayNamedShot("Finisher KO");
         }
 
         private IEnumerator PlayDefeat()
         {
-            // Authored: defeat.png, shake, Ethereal audio, "Mission Failed" text.
             _player.SetCharacterPose(_loader.HeroCharacterId, "defeat", true);
             _player.SetCharacterPose(_loader.DroneCharacterId, "win", false);
+            _player.LayoutVersusFighters();
             _hud.ShowCallout("MISSION FAILED");
-            yield return PlayNamedShot("Defeat", preserveFighters: true);
+            _pad.SetVisible(false);
+            yield return PlayNamedShot("Defeat");
         }
 
         private void SyncHud()
@@ -280,7 +404,10 @@ namespace NeonRecall.Shell.GateHack
             _hud.SetHeroHp(_heroHp, _tuning.heroMaxHp);
             _hud.SetLocksOpened(_locksOpened);
             _hud.SetRound(Mathf.Min(_locksOpened + 1, _tuning.lockCount), _tuning.lockCount);
-            Game.Modes.GameFlowManager.Instance.SetPlayerHp(_heroHp);
+            if (Game.Modes.GameFlowManager.Instance != null)
+            {
+                Game.Modes.GameFlowManager.Instance.SetPlayerHp(_heroHp);
+            }
         }
 
         private void EnsureUiRoot()
@@ -291,10 +418,18 @@ namespace NeonRecall.Shell.GateHack
                 canvas = new GameObject("BattleCanvas");
                 var c = canvas.AddComponent<Canvas>();
                 c.renderMode = RenderMode.ScreenSpaceOverlay;
-                c.sortingOrder = 50;
-                canvas.AddComponent<UnityEngine.UI.CanvasScaler>();
+                c.sortingOrder = 200;
+                var scaler = canvas.AddComponent<UnityEngine.UI.CanvasScaler>();
+                scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
                 canvas.AddComponent<UnityEngine.UI.GraphicRaycaster>();
             }
+            else
+            {
+                var c = canvas.GetComponent<Canvas>();
+                if (c != null) c.sortingOrder = Mathf.Max(c.sortingOrder, 200);
+            }
+
             var root = new GameObject("GateHackUI");
             root.transform.SetParent(canvas.transform, false);
             _uiRoot = root.AddComponent<RectTransform>();

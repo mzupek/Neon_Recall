@@ -20,6 +20,7 @@ namespace NeonRecall.Shell.GateHack
         private AudioSource _sfx;
         private AudioClip _keypadPress;
         private bool _inputEnabled;
+        private CanvasGroup _group;
 
         public static GatePadView Create(Transform parent, ForgeExportLoader loader, AudioClip keypadPress = null)
         {
@@ -32,12 +33,30 @@ namespace NeonRecall.Shell.GateHack
             return view;
         }
 
-        public void SetInputEnabled(bool enabled) => _inputEnabled = enabled;
+        public void SetInputEnabled(bool enabled)
+        {
+            _inputEnabled = enabled;
+            if (_group != null && _group.alpha > 0.01f)
+            {
+                _group.interactable = enabled;
+                _group.blocksRaycasts = true;
+            }
+        }
+
+        public void SetVisible(bool visible, bool immediate = true)
+        {
+            if (_group == null) return;
+            _group.alpha = visible ? 1f : 0f;
+            _group.interactable = visible && _inputEnabled;
+            _group.blocksRaycasts = visible;
+            if (!immediate && visible) _group.alpha = 1f;
+        }
 
         private void Build()
         {
             _sfx = gameObject.AddComponent<AudioSource>();
             _sfx.playOnAwake = false;
+            _group = gameObject.AddComponent<CanvasGroup>();
 
             var rt = gameObject.AddComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
@@ -76,6 +95,8 @@ namespace NeonRecall.Shell.GateHack
 
                 _tones[n] = ResolveTone(n);
             }
+
+            SetVisible(false);
         }
 
         private AudioClip ResolveTone(int buttonNumber)

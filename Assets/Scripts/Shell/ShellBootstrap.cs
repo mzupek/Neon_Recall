@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using NeonRecall.Game.Modes;
+using NeonRecall.Game.Audio;
 using NeonRecall.UI;
 using NeonRecall.Shell.GateHack;
 using NeonRecall.IndieForge;
@@ -32,6 +33,7 @@ namespace NeonRecall.Shell
             if (Object.FindFirstObjectByType<ShellBattleHost>() != null) return;
 
             StripClassicUi();
+            SilenceLegacyAudio();
 
             foreach (var legacy in Object.FindObjectsByType<BattleController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
@@ -49,7 +51,6 @@ namespace NeonRecall.Shell
         {
             try
             {
-                // Validate export exists before committing to GateHack.
                 ForgeExportLoader.LoadOrThrow();
                 return GateHackBattleSession.Create(host);
             }
@@ -65,7 +66,11 @@ namespace NeonRecall.Shell
             var canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var canvas in canvases)
             {
-                if (canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+                if (canvas.renderMode != RenderMode.ScreenSpaceOverlay &&
+                    canvas.renderMode != RenderMode.ScreenSpaceCamera)
+                {
+                    continue;
+                }
                 if (canvas.gameObject.name == "BattleCanvas") continue;
                 canvas.gameObject.SetActive(false);
             }
@@ -74,6 +79,64 @@ namespace NeonRecall.Shell
             DisableComponent<HUDController>();
             DisableComponent<StartButtonController>();
             DisableComponent<PauseController>();
+            DisableComponent<AdventureHUD>();
+            DisableComponent<ModeSelectionController>();
+            DisableComponent<EndlessArcadeMenuController>();
+            DisableComponent<LevelProgressionMenuController>();
+            DisableComponent<GameOverController>();
+            DisableComponent<CountdownController>();
+
+            // Hide Classic board / neon-grid clutter so storyboard reads as the battle stage.
+            HideByName(
+                "BoardSpawner",
+                "BoardVisualsController",
+                "PatternManager",
+                "SequencePlayer",
+                "BackgroundCanvas",
+                "Canvas HUD",
+                "MainMenuCanvas",
+                "GameOverCanvas",
+                "AdventureHUD",
+                "BonusParticleEffect");
+        }
+
+        private static void SilenceLegacyAudio()
+        {
+            AudioVolumeService.EnsureLoaded();
+            var music = ShellMusicService.Ensure();
+            music.SilenceForeignAudio();
+
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.StopBackgroundMusic();
+            }
+
+            foreach (var pac in Object.FindObjectsByType<PatternAudioController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                pac.enabled = false;
+            }
+        }
+
+        private static void HideByName(params string[] names)
+        {
+            foreach (var root in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (root == null || root.parent != null) continue; // roots only
+                foreach (var name in names)
+                {
+                    if (root.name == name)
+                    {
+                        root.gameObject.SetActive(false);
+                    }
+                }
+            }
+
+            // Also hide non-root AdventureHUD if nested.
+            foreach (var name in names)
+            {
+                var go = GameObject.Find(name);
+                if (go != null) go.SetActive(false);
+            }
         }
 
         private static void DisableComponent<T>() where T : MonoBehaviour
@@ -81,6 +144,10 @@ namespace NeonRecall.Shell
             foreach (var c in Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 c.enabled = false;
+                if (c.gameObject != null && c is AdventureHUD)
+                {
+                    c.gameObject.SetActive(false);
+                }
             }
         }
     }

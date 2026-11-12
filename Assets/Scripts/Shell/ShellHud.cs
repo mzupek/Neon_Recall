@@ -24,12 +24,13 @@ namespace NeonRecall.Shell
         private Text _roundLabel;
         private Text _calloutLabel;
 #endif
-        private Image[] _lockIcons = new Image[3];
+        private CanvasGroup _rootGroup;
         private CanvasGroup _calloutGroup;
         private Button _pauseButton;
         private Coroutine _calloutRoutine;
 
         public Button PauseButton => _pauseButton;
+        public CanvasGroup RootGroup => _rootGroup;
 
         public static ShellHud Create(Transform parent = null)
         {
@@ -43,16 +44,46 @@ namespace NeonRecall.Shell
         public void Build()
         {
             EnsureCanvas();
+            _rootGroup = gameObject.GetComponent<CanvasGroup>();
+            if (_rootGroup == null) _rootGroup = gameObject.AddComponent<CanvasGroup>();
             CreateSafeArea();
             CreateHp();
-            CreateLockStrip();
+            // Lock strip is owned by GateHack LockStripView (Forge housing + 3 indicators).
             CreateRoundCounter();
             CreateCallout();
             CreatePauseButton();
             SetHeroHp(100, 100);
-            SetLocksOpened(0);
             SetRound(1, 3);
             HideCalloutImmediate();
+            SetVisible(false, immediate: true);
+        }
+
+        public void SetVisible(bool visible, bool immediate = false)
+        {
+            if (_rootGroup == null) return;
+            if (immediate)
+            {
+                _rootGroup.alpha = visible ? 1f : 0f;
+                _rootGroup.interactable = visible;
+                _rootGroup.blocksRaycasts = visible;
+                return;
+            }
+            StartCoroutine(FadeRoot(visible ? 1f : 0f, 0.35f, visible));
+        }
+
+        private System.Collections.IEnumerator FadeRoot(float target, float duration, bool interactable)
+        {
+            float start = _rootGroup.alpha;
+            float t = 0f;
+            while (t < duration)
+            {
+                t += Time.unscaledDeltaTime;
+                _rootGroup.alpha = Mathf.Lerp(start, target, t / duration);
+                yield return null;
+            }
+            _rootGroup.alpha = target;
+            _rootGroup.interactable = interactable;
+            _rootGroup.blocksRaycasts = interactable;
         }
 
         private void EnsureCanvas()
@@ -159,32 +190,6 @@ namespace NeonRecall.Shell
             _hpSlider.interactable = false;
         }
 
-        private void CreateLockStrip()
-        {
-            var strip = new GameObject("LockStrip");
-            strip.transform.SetParent(_safeArea, false);
-            var rt = strip.AddComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 1f);
-            rt.anchorMax = new Vector2(0.5f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0, -24);
-            rt.sizeDelta = new Vector2(220, 48);
-
-            for (int i = 0; i < 3; i++)
-            {
-                var icon = new GameObject($"Lock_{i}");
-                icon.transform.SetParent(strip.transform, false);
-                var irt = icon.AddComponent<RectTransform>();
-                irt.anchorMin = new Vector2(0.5f, 0.5f);
-                irt.anchorMax = new Vector2(0.5f, 0.5f);
-                irt.sizeDelta = new Vector2(40, 40);
-                irt.anchoredPosition = new Vector2((i - 1) * 56f, 0);
-                var img = icon.AddComponent<Image>();
-                img.color = LockedColor;
-                _lockIcons[i] = img;
-            }
-        }
-
         private void CreateRoundCounter()
         {
             var obj = new GameObject("RoundCounter");
@@ -193,7 +198,7 @@ namespace NeonRecall.Shell
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0, -80);
+            rt.anchoredPosition = new Vector2(0, -24);
             rt.sizeDelta = new Vector2(320, 36);
             _roundLabel = CreateLabel(obj.transform, "RoundLabel", "LOCK 1/3", 26, TextAnchor.MiddleCenter);
             Stretch(_roundLabel.rectTransform);
@@ -202,7 +207,7 @@ namespace NeonRecall.Shell
         private void CreateCallout()
         {
             var obj = new GameObject("Callout");
-            obj.transform.SetParent(_canvas.transform, false);
+            obj.transform.SetParent(_safeArea, false);
             var rt = obj.AddComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -251,12 +256,7 @@ namespace NeonRecall.Shell
 
         public void SetLocksOpened(int opened)
         {
-            opened = Mathf.Clamp(opened, 0, 3);
-            for (int i = 0; i < _lockIcons.Length; i++)
-            {
-                if (_lockIcons[i] == null) continue;
-                _lockIcons[i].color = i < opened ? UnlockedColor : LockedColor;
-            }
+            // Lock visuals live on LockStripView; kept for API compatibility.
         }
 
         public void SetRound(int current, int max)
@@ -300,9 +300,6 @@ namespace NeonRecall.Shell
             }
             _calloutGroup.alpha = 0f;
         }
-
-        private static readonly Color LockedColor = new Color(0.55f, 0.15f, 0.2f, 0.95f);
-        private static readonly Color UnlockedColor = new Color(0.2f, 0.95f, 0.55f, 0.95f);
 
         private static void Stretch(RectTransform rt)
         {

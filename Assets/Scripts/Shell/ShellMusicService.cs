@@ -1,0 +1,210 @@
+using System.Collections;
+using UnityEngine;
+using NeonRecall.Game.Audio;
+
+namespace NeonRecall.Shell
+{
+    /// <summary>
+    /// Single Adventure music bus. Silences Classic/legacy sources and crossfades
+    /// World 2 (VS) → World 3 (lock phase). Stingers use the SFX source.
+    /// </summary>
+    public class ShellMusicService : MonoBehaviour
+    {
+        private static ShellMusicService _instance;
+
+        private AudioSource _musicA;
+        private AudioSource _musicB;
+        private AudioSource _activeMusic;
+        private AudioSource _sfx;
+        private bool _silencedForeign;
+
+        public static ShellMusicService Ensure()
+        {
+            if (_instance != null) return _instance;
+            var go = new GameObject("ShellMusicService");
+            _instance = go.AddComponent<ShellMusicService>();
+            if (Application.isPlaying)
+            {
+                DontDestroyOnLoad(go);
+            }
+            _instance.Build();
+            return _instance;
+        }
+
+        public static ShellMusicService Instance => Ensure();
+
+        private void Build()
+        {
+            _musicA = CreateSource("MusicA", true);
+            _musicB = CreateSource("MusicB", true);
+            _activeMusic = _musicA;
+            _sfx = CreateSource("Sfx", false);
+            ApplyVolumes();
+        }
+
+        private AudioSource CreateSource(string name, bool loop)
+        {
+            var child = new GameObject(name);
+            child.transform.SetParent(transform, false);
+            var src = child.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.loop = loop;
+            src.spatialBlend = 0f;
+            return src;
+        }
+
+        public void SilenceForeignAudio()
+        {
+            // Stop Classic AudioManager without destroying the singleton (Classic scenes need it later).
+            var am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.StopBackgroundMusic();
+            }
+
+            foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (src == null) continue;
+                if (src.transform.IsChildOf(transform)) continue;
+                // Leave our own sources alone.
+                if (src.isPlaying || src.playOnAwake)
+                {
+                    src.Stop();
+                }
+                // Prevent auto-restart from Classic controllers.
+                src.playOnAwake = false;
+            }
+
+            foreach (var pac in Object.FindObjectsByType<PatternAudioController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                pac.enabled = false;
+            }
+
+            _silencedForeign = true;
+            Debug.Log("[ShellMusicService] Silenced foreign Adventure audio sources");
+        }
+
+        public void ApplyVolumes()
+        {
+            float music = AudioVolumeService.MusicVolume;
+            float sfx = AudioVolumeService.SfxVolume;
+            if (_activeMusic != null && _activeMusic.isPlaying)
+            {
+                _activeMusic.volume = music;
+            }
+            if (_musicA != null && _musicA != _activeMusic) _musicA.volume = 0f;
+            if (_musicB != null && _musicB != _activeMusic) _musicB.volume = 0f;
+            if (_sfx != null) _sfx.volume = sfx;
+        }
+
+        public void PlayMusicImmediate(AudioClip clip, bool loop = true)
+        {
+            if (clip == null) return;
+            if (!_silencedForeign) SilenceForeignAudio();
+            StopOtherMusicBuses();
+            _activeMusic.Stop();
+            _activeMusic.clip = clip;
+            _activeMusic.loop = loop;
+            _activeMusic.volume = AudioVolumeService.MusicVolume;
+            _activeMusic.Play();
+        }
+
+        public IEnumerator CrossfadeTo(AudioClip clip, float duration = 0.6f, bool loop = true)
+        {
+            if (clip == null) yield break;
+            if (!_silencedForeign) SilenceForeignAudio();
+
+            var next = _activeMusic == _musicA ? _musicB : _musicA;
+            var prev = _activeMusic;
+
+            next.clip = clip;
+            next.loop = loop;
+            next.volume = 0f;
+            next.Play();
+
+            float t = 0f;
+            float startVol = prev != null && prev.isPlaying ? prev.volume : 0f;
+            float target = AudioVolumeService.MusicVolume;
+            duration = Mathf.Max(0.05f, duration);
+            while (t < duration)
+            {
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(t / duration);
+                if (prev != null) prev.volume = Mathf.Lerp(startVol, 0f, u);
+                next.volume = Mathf.Lerp(0f, target, u);
+                yield return null;
+            }
+
+            if (prev != null)
+            {
+                prev.Stop();
+                prev.volume = 0f;
+            }
+            next.volume = target;
+            _activeMusic = next;
+        }
+
+        public void PlaySfx(AudioClip clip, float volumeScale = 1f)
+        {
+            if (clip == null || _sfx == null) return;
+            _sfx.PlayOneShot(clip, Mathf.Clamp01(volumeScale) * AudioVolumeService.SfxVolume);
+        }
+
+        public void StopMusic()
+        {
+            if (_musicA != null) _musicA.Stop();
+            if (_musicB != null) _musicB.Stop();
+        }
+
+        public int CountPlayingMusicSources()
+        {
+            int count = 0;
+            foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (src == null || !src.isPlaying || src.clip == null) continue;
+                // Treat looping / long clips as music for diagnostics.
+                if (src.loop || (src.clip.length > 5f && src != _sfx))
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        public string DescribePlayingMusic()
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (src == null || !src.isPlaying || src.clip == null) continue;
+                if (src.loop || src.clip.length > 5f)
+                {
+                    parts.Add($"{src.clip.name}@{GetPath(src.transform)}");
+                }
+            }
+            return parts.Count == 0 ? "(none)" : string.Join(" | ", parts);
+        }
+
+        private void StopOtherMusicBuses()
+        {
+            var am = AudioManager.Instance;
+            if (am != null) am.StopBackgroundMusic();
+        }
+
+        private static string GetPath(Transform t)
+        {
+            string s = t.name;
+            while (t.parent != null)
+            {
+                t = t.parent;
+                s = t.name + "/" + s;
+            }
+            return s;
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this) _instance = null;
+        }
+    }
+}
