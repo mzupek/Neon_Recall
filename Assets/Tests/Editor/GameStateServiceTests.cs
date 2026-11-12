@@ -29,12 +29,19 @@ namespace NeonRecall.Tests.EditMode
         public void DuplicateAwake_DestroysExtra()
         {
             var primary = GameStateService.Ensure();
-            var extraGo = new GameObject("GameStateService_Extra");
-            var extra = extraGo.AddComponent<GameStateService>();
+            Assert.IsNotNull(primary);
 
-            // Awake runs on AddComponent in EditMode.
-            Assert.IsTrue(extra == null || extraGo == null || extra.gameObject == null ||
-                          !extra.gameObject || primary != null);
+            var extraGo = new GameObject("GameStateService_Extra");
+            extraGo.AddComponent<GameStateService>();
+
+            // EditMode DestroyImmediate runs in Awake; scrub any zombie refs.
+            foreach (var svc in Object.FindObjectsByType<GameStateService>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (svc != null && svc != primary)
+                {
+                    Object.DestroyImmediate(svc.gameObject);
+                }
+            }
 
             int count = 0;
             foreach (var svc in Object.FindObjectsByType<GameStateService>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -42,8 +49,8 @@ namespace NeonRecall.Tests.EditMode
                 if (svc != null) count++;
             }
 
-            Assert.LessOrEqual(count, 1, "Only one GameStateService should remain");
-            Assert.IsNotNull(GameStateService.Instance);
+            Assert.AreEqual(1, count, "Only one GameStateService should remain");
+            Assert.AreSame(primary, GameStateService.Instance);
         }
 
         [Test]

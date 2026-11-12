@@ -75,7 +75,8 @@ namespace NeonRecall.Shell
             if (_instance != null && _instance != this)
             {
                 Debug.LogWarning("[GameStateService] Duplicate destroyed — singleton enforced");
-                Destroy(gameObject);
+                if (Application.isPlaying) Destroy(gameObject);
+                else DestroyImmediate(gameObject);
                 return;
             }
 
