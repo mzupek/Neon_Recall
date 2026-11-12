@@ -9,8 +9,8 @@ using NeonRecall.Shell.GateHack;
 namespace NeonRecall.Shell.Framework
 {
     /// <summary>
-    /// MVP Gate Drone battle: MemoryGameCore + pad/HUD + NullPresenter.
-    /// No StoryboardPlayer on the critical path. Flat placeholders, wide fixed camera.
+    /// Gate Drone battle: MemoryGameCore + pad/HUD + presentation seam.
+    /// Rules and routing stay in the core/host; StoryboardBattlePresenter is cues only.
     /// </summary>
     public sealed class GateDroneEncounter : MonoBehaviour, IEncounter, IBattleSession, IEncounterContext
     {
@@ -26,9 +26,11 @@ namespace NeonRecall.Shell.Framework
         private MemoryGameCore _core;
         private EncounterConfig _config;
         private IEncounterPresenter _presenter;
+        private StoryboardBattlePresenter _storyPresenter;
         private ForgeExportLoader _export;
         private Combatant _hero;
         private Combatant _enemy;
+        private RectTransform _uiRoot;
         private Coroutine _flow;
         private bool _running;
         private bool _acceptingInput;
@@ -70,7 +72,6 @@ namespace NeonRecall.Shell.Framework
             _host = ctx?.Host ?? _host;
             _hud = ctx?.Hud ?? _host?.Hud;
             _padInput = ctx?.Pad ?? _host?.GetComponent<PadInput>() ?? _host?.GetComponent<ShellPadInput>();
-            _presenter = ctx?.Presenter ?? new NullEncounterPresenter();
             _completed = false;
             _running = true;
             Active = this;
@@ -85,13 +86,26 @@ namespace NeonRecall.Shell.Framework
             _enemy = new Combatant(_config.EnemyId ?? "char-gate-drone", 20);
 
             EnsureUi();
+            if (ctx?.Presenter != null)
+            {
+                _presenter = ctx.Presenter;
+            }
+            else
+            {
+                _storyPresenter = StoryboardBattlePresenter.Create(_uiRoot, _export);
+                // Keep pad/locks above the storyboard stage for readability.
+                if (_pad != null) _pad.transform.SetAsLastSibling();
+                if (_locks != null) _locks.transform.SetAsLastSibling();
+                _presenter = _storyPresenter;
+            }
+
             WireCore();
             _presenter.OnEncounterBoot(_config);
             SyncHud();
 
-            _hud.SetVisible(true, immediate: true);
-            _locks.SetVisible(true);
-            _pad.SetVisible(true);
+            _hud.SetVisible(false, immediate: true);
+            _locks.SetVisible(false);
+            _pad.SetVisible(false);
             _pad.SetInputEnabled(false);
 
             _flow = StartCoroutine(RunEncounter());
@@ -160,44 +174,18 @@ namespace NeonRecall.Shell.Framework
                 canvas.AddComponent<GraphicRaycaster>();
             }
 
-            var root = new GameObject("GateDronePlaceholderRoot");
-            root.transform.SetParent(canvas.transform, false);
-            var rt = root.AddComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-
-            // Static background (wide fixed framing — no camera moves).
-            var bg = new GameObject("StaticBackground");
-            bg.transform.SetParent(root.transform, false);
-            var bgRt = bg.AddComponent<RectTransform>();
-            bgRt.anchorMin = Vector2.zero;
-            bgRt.anchorMax = Vector2.one;
-            bgRt.offsetMin = Vector2.zero;
-            bgRt.offsetMax = Vector2.zero;
-            var bgImg = bg.AddComponent<Image>();
-            bgImg.color = new Color(0.05f, 0.07f, 0.12f, 1f);
-            bgImg.raycastTarget = false;
-            try
-            {
-                var tex = _export.LoadRelativeTexture("backgrounds/1793895282747-01_establish.png");
-                if (tex != null)
-                {
-                    bgImg.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
-                    bgImg.color = Color.white;
-                    bgImg.preserveAspect = false;
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning($"[GateDroneEncounter] Placeholder bg fallback ({ex.Message})");
-            }
+            var rootGo = new GameObject("GateDroneBattleRoot");
+            rootGo.transform.SetParent(canvas.transform, false);
+            _uiRoot = rootGo.AddComponent<RectTransform>();
+            _uiRoot.anchorMin = Vector2.zero;
+            _uiRoot.anchorMax = Vector2.one;
+            _uiRoot.offsetMin = Vector2.zero;
+            _uiRoot.offsetMax = Vector2.zero;
 
             FixWideCamera();
 
-            _locks = LockStripView.Create(root.transform, _export);
-            _pad = GatePadView.Create(root.transform, _export);
+            _locks = LockStripView.Create(_uiRoot, _export);
+            _pad = GatePadView.Create(_uiRoot, _export);
             _pad.OnButtonPressed += HandlePad;
         }
 
@@ -236,6 +224,14 @@ namespace NeonRecall.Shell.Framework
 
         private IEnumerator RunEncounter()
         {
+            // Presentation intro first (skippable). Logic starts after.
+            yield return _presenter.CoPlayBootIntro();
+            if (!_running) yield break;
+
+            _hud.SetVisible(true, immediate: true);
+            _locks.SetVisible(true);
+            _pad.SetVisible(true);
+
             _core.StartEncounter();
             while (_running && _core.Phase != MemoryPhase.Won && _core.Phase != MemoryPhase.Lost)
             {
@@ -257,7 +253,8 @@ namespace NeonRecall.Shell.Framework
                 {
                     _hud.ShowCallout("MISS");
                     SyncHud();
-                    yield return new WaitForSecondsRealtime(0.6f);
+                    // Pause logic for Miss cue; resume after.
+                    yield return _presenter.CoAwaitPendingCue();
                     if (_core.Phase == MemoryPhase.Lost) break;
                     _core.ContinueAfterMiss();
                 }
@@ -266,7 +263,7 @@ namespace NeonRecall.Shell.Framework
                     _hud.ShowCallout("UNLOCKED");
                     _locks.SetOpened(_core.LocksOpened);
                     SyncHud();
-                    yield return new WaitForSecondsRealtime(0.7f);
+                    yield return _presenter.CoAwaitPendingCue();
                     _core.ContinueAfterUnlock();
                 }
                 else
@@ -279,13 +276,13 @@ namespace NeonRecall.Shell.Framework
             {
                 _hud.ShowCallout("VICTORY");
                 _locks.SetOpened(_core.LocksOpened);
-                yield return new WaitForSecondsRealtime(0.8f);
+                yield return _presenter.CoAwaitPendingCue();
                 Finish(true);
             }
             else if (_core.Phase == MemoryPhase.Lost)
             {
                 _hud.ShowCallout("DEFEATED");
-                yield return new WaitForSecondsRealtime(0.8f);
+                yield return _presenter.CoAwaitPendingCue();
                 Finish(false);
             }
         }

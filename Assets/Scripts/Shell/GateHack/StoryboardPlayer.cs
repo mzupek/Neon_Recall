@@ -92,12 +92,24 @@ namespace NeonRecall.Shell.GateHack
             _flash.blocksRaycasts = false;
         }
 
-        public IEnumerator PlayShot(StoryboardShot shot, bool honorDuration = true, float? durationOverride = null)
+        public IEnumerator PlayShot(
+            StoryboardShot shot,
+            bool honorDuration = true,
+            float? durationOverride = null,
+            bool ignoreAuthoredCamera = true)
         {
             ClearLayers();
             ApplyBackground(shot);
             BuildLayers(shot);
-            ApplyCamera(shot, 0f);
+            if (ignoreAuthoredCamera)
+            {
+                ResetCameraWide();
+            }
+            else
+            {
+                ApplyCamera(shot, 0f);
+            }
+
             StartCoroutine(RunAudio(shot));
             StartCoroutine(RunEffects(shot));
             StartCoroutine(RunCues(shot));
@@ -108,6 +120,15 @@ namespace NeonRecall.Shell.GateHack
                 float dur = durationOverride ?? shot.durationSec;
                 // Realtime so a paused Classic timescale cannot freeze the GateHack timeline.
                 yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, dur));
+            }
+        }
+
+        public void ResetCameraWide()
+        {
+            if (_cameraRig != null)
+            {
+                _cameraRig.localScale = Vector3.one;
+                _cameraRig.anchoredPosition = Vector2.zero;
             }
         }
 
@@ -152,22 +173,24 @@ namespace NeonRecall.Shell.GateHack
         public void LayoutBattleFighters()
         {
             EnsurePersistentFighters();
-            // Hero portrait sits top-left beside the HP bar.
+            // Hero left, full opacity, beside HP — never occluded by the pad.
             var h = HeroImage.rectTransform;
             h.anchorMin = new Vector2(0f, 1f);
             h.anchorMax = new Vector2(0f, 1f);
             h.pivot = new Vector2(0f, 1f);
-            h.sizeDelta = new Vector2(200, 200);
-            h.anchoredPosition = new Vector2(20, -88);
+            h.sizeDelta = new Vector2(240, 240);
+            h.anchoredPosition = new Vector2(24, -96);
+            HeroImage.color = Color.white;
             HeroImage.transform.SetAsLastSibling();
 
-            // Drone sits above/behind the pad (center, upper mid).
+            // Drone top-right, clearly above/beside the centered pad.
             var d = DroneImage.rectTransform;
-            d.anchorMin = new Vector2(0.5f, 0.5f);
-            d.anchorMax = new Vector2(0.5f, 0.5f);
-            d.pivot = new Vector2(0.5f, 0.5f);
-            d.sizeDelta = new Vector2(360, 360);
-            d.anchoredPosition = new Vector2(0f, 250f);
+            d.anchorMin = new Vector2(1f, 1f);
+            d.anchorMax = new Vector2(1f, 1f);
+            d.pivot = new Vector2(1f, 1f);
+            d.sizeDelta = new Vector2(300, 300);
+            d.anchoredPosition = new Vector2(-24, -72);
+            DroneImage.color = Color.white;
             DroneImage.transform.SetAsLastSibling();
         }
 
@@ -203,36 +226,38 @@ namespace NeonRecall.Shell.GateHack
             d.anchoredPosition = new Vector2(520f, -40f);
         }
 
-        public IEnumerator PlayZoomPunch(float amount = 1.15f, float duration = 0.18f)
+        public IEnumerator PlayZoomPunch(float amount = 1.1f, float duration = 0.3f)
         {
-            Vector3 start = _cameraRig.localScale;
+            amount = Mathf.Min(amount, 1.1f);
+            Vector3 start = Vector3.one;
+            _cameraRig.localScale = start;
             Vector3 punch = Vector3.one * amount;
             float t = 0f;
-            while (t < duration)
+            float half = Mathf.Max(0.05f, duration * 0.5f);
+            while (t < half)
             {
-                t += Time.deltaTime;
-                float u = t / duration;
-                _cameraRig.localScale = Vector3.Lerp(start, punch, u);
+                t += Time.unscaledDeltaTime;
+                _cameraRig.localScale = Vector3.Lerp(start, punch, t / half);
                 yield return null;
             }
             t = 0f;
-            while (t < duration)
+            while (t < half)
             {
-                t += Time.deltaTime;
-                float u = t / duration;
-                _cameraRig.localScale = Vector3.Lerp(punch, Vector3.one, u);
+                t += Time.unscaledDeltaTime;
+                _cameraRig.localScale = Vector3.Lerp(punch, Vector3.one, t / half);
                 yield return null;
             }
             _cameraRig.localScale = Vector3.one;
         }
 
-        public IEnumerator PlayShake(float intensity = 20f, float duration = 0.5f)
+        public IEnumerator PlayShake(float intensity = 12f, float duration = 0.35f)
         {
-            Vector2 origin = _cameraRig.anchoredPosition;
+            Vector2 origin = Vector2.zero;
+            _cameraRig.anchoredPosition = origin;
             float t = 0f;
             while (t < duration)
             {
-                t += Time.deltaTime;
+                t += Time.unscaledDeltaTime;
                 float damp = 1f - (t / duration);
                 _cameraRig.anchoredPosition = origin + Random.insideUnitCircle * intensity * damp;
                 yield return null;

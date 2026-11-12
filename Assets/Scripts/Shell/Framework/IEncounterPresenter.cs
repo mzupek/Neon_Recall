@@ -1,10 +1,10 @@
+using System.Collections;
 using System.Collections.Generic;
 
 namespace NeonRecall.Shell.Framework
 {
     /// <summary>
-    /// Presentation seam. Framework uses NullEncounterPresenter.
-    /// Storyboard / cameras / cutscenes plug in later without changing MemoryGameCore.
+    /// Presentation seam. Game logic owns flow; presenter reacts to cues.
     /// </summary>
     public interface IEncounterPresenter
     {
@@ -19,14 +19,22 @@ namespace NeonRecall.Shell.Framework
         void OnLose();
         void OnPausedChanged(bool paused);
 
-        // M2+ cinema hooks (no-op in null presenter)
         void PlayStoryboard(string refId);
         void PlayCutscene(string clipRef);
         void SetCamera(string presetRef);
+
+        /// <summary>Establish + VS Intro once at battle start (skippable). Null = no-op.</summary>
+        IEnumerator CoPlayBootIntro();
+
+        /// <summary>Wait while a Hit/Miss/Win/Lose cue is playing.</summary>
+        IEnumerator CoAwaitPendingCue();
+
+        bool IsCuePlaying { get; }
     }
 
     public sealed class NullEncounterPresenter : IEncounterPresenter
     {
+        public bool IsCuePlaying => false;
         public void OnEncounterBoot(EncounterConfig config) { }
         public void OnWatchStart(IReadOnlyList<int> pattern, int lockIndex) { }
         public void OnTilePlayed(int tile, int index) { }
@@ -40,5 +48,7 @@ namespace NeonRecall.Shell.Framework
         public void PlayStoryboard(string refId) { }
         public void PlayCutscene(string clipRef) { }
         public void SetCamera(string presetRef) { }
+        public IEnumerator CoPlayBootIntro() { yield break; }
+        public IEnumerator CoAwaitPendingCue() { yield break; }
     }
 }
