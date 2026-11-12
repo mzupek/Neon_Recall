@@ -52,41 +52,38 @@ namespace NeonRecall.UI
                 esObj.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
             }
             
-            // Find or create Title text
+            // Prefer authored scene labels (Title / Score / HP) — avoid duplicate TitleText overlays.
             if (_titleText == null)
             {
-                _titleText = GameObject.Find("TitleText")?.GetComponent<TextMeshProUGUI>();
+                _titleText = FindLabel(canvas.transform, "TitleText", "Title");
             }
-            
             if (_titleText == null)
             {
                 Debug.Log("[ResultsController] Creating title text at runtime");
                 _titleText = CreateText("TitleText", canvas.transform, new Vector2(0, 200), 48);
             }
-            
-            // Find or create Score text
+
             if (_scoreText == null)
             {
-                _scoreText = GameObject.Find("ScoreText")?.GetComponent<TextMeshProUGUI>();
+                _scoreText = FindLabel(canvas.transform, "ScoreText", "Score");
             }
-            
             if (_scoreText == null)
             {
                 Debug.Log("[ResultsController] Creating score text at runtime");
                 _scoreText = CreateText("ScoreText", canvas.transform, new Vector2(0, 50), 32);
             }
-            
-            // Find or create HP text
+
             if (_hpText == null)
             {
-                _hpText = GameObject.Find("HPText")?.GetComponent<TextMeshProUGUI>();
+                _hpText = FindLabel(canvas.transform, "HPText", "HP");
             }
-            
             if (_hpText == null)
             {
                 Debug.Log("[ResultsController] Creating HP text at runtime");
                 _hpText = CreateText("HPText", canvas.transform, new Vector2(0, 0), 32);
             }
+
+            DestroyDuplicateLabels(canvas.transform, _titleText, _scoreText, _hpText);
             
             // Find or create Retry button
             if (_retryButton == null)
@@ -124,6 +121,68 @@ namespace NeonRecall.UI
             Debug.Log("[ResultsController] UI setup complete");
         }
         
+        private static TextMeshProUGUI FindLabel(Transform root, params string[] names)
+        {
+            foreach (var name in names)
+            {
+                var direct = GameObject.Find(name)?.GetComponent<TextMeshProUGUI>();
+                if (direct != null) return direct;
+            }
+
+            if (root == null) return null;
+            foreach (var tmp in root.GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
+                if (tmp == null) continue;
+                foreach (var name in names)
+                {
+                    if (tmp.gameObject.name == name) return tmp;
+                }
+            }
+            return null;
+        }
+
+        private static void DestroyDuplicateLabels(Transform root, params TextMeshProUGUI[] keep)
+        {
+            if (root == null) return;
+            var keepSet = new System.Collections.Generic.HashSet<TextMeshProUGUI>(keep);
+            foreach (var tmp in root.GetComponentsInChildren<TextMeshProUGUI>(true))
+            {
+                if (tmp == null || keepSet.Contains(tmp)) continue;
+                string n = tmp.gameObject.name;
+                bool duplicateName =
+                    n == "TitleText" || n == "Title" ||
+                    n == "ScoreText" || n == "Score" ||
+                    n == "HPText" || n == "HP";
+                if (!duplicateName) continue;
+                // Extra copy of the same role as a kept label.
+                bool sameRole = false;
+                foreach (var k in keep)
+                {
+                    if (k == null) continue;
+                    if (RolesMatch(k.gameObject.name, n)) { sameRole = true; break; }
+                }
+                if (sameRole)
+                {
+                    Debug.Log($"[ResultsController] Removing duplicate label {n}");
+                    Object.Destroy(tmp.gameObject);
+                }
+            }
+        }
+
+        private static bool RolesMatch(string a, string b)
+        {
+            string na = NormalizeRole(a);
+            string nb = NormalizeRole(b);
+            return na == nb;
+        }
+
+        private static string NormalizeRole(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "";
+            name = name.Replace("Text", "");
+            return name.ToLowerInvariant();
+        }
+
         private TextMeshProUGUI CreateText(string name, Transform parent, Vector2 position, float fontSize)
         {
             GameObject textObj = new GameObject(name);
