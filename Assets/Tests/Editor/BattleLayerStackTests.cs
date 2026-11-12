@@ -14,7 +14,8 @@ namespace NeonRecall.Tests.EditMode
             Assert.Less(BattleLayerStack.Fighters, BattleLayerStack.Pad);
             Assert.Less(BattleLayerStack.Pad, BattleLayerStack.Hud);
             Assert.Less(BattleLayerStack.Hud, BattleLayerStack.Cues);
-            Assert.Less(BattleLayerStack.Cues, BattleLayerStack.Pause);
+            Assert.Less(BattleLayerStack.Cues, BattleLayerStack.CuePrompt);
+            Assert.Less(BattleLayerStack.CuePrompt, BattleLayerStack.Pause);
             Assert.Less(BattleLayerStack.Pause, BattleLayerStack.Fade);
         }
 

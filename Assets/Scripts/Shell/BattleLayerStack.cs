@@ -6,7 +6,9 @@ namespace NeonRecall.Shell
     /// <summary>
     /// Explicit Screen Space Overlay sort orders for Gate Drone battle UI.
     /// Do not rely on transform sibling order for cross-root layering.
-    /// Back → front: Background → WorldFX → Fighters → Pad → Hud → Cues → Pause → Fade.
+    /// Back → front:
+    /// Background (100) &lt; WorldFx (110) &lt; Fighters (200) &lt; Pad/Locks (300)
+    /// &lt; Hud (400) &lt; Cues (500) &lt; CuePrompt (550) &lt; Pause (600) &lt; Fade (5000).
     /// </summary>
     public static class BattleLayerStack
     {
@@ -16,6 +18,8 @@ namespace NeonRecall.Shell
         public const int Pad = 300;
         public const int Hud = 400;
         public const int Cues = 500;
+        /// <summary>Tap-to-continue prompt + cue dimmer — always above clip/still cue media.</summary>
+        public const int CuePrompt = 550;
         public const int Pause = 600;
         public const int Fade = 5000;
 
@@ -79,6 +83,17 @@ namespace NeonRecall.Shell
             canvas.overrideSorting = true;
             canvas.sortingOrder = sortingOrder;
             if (go.GetComponent<GraphicRaycaster>() == null) go.AddComponent<GraphicRaycaster>();
+        }
+
+        public static void StretchFull(RectTransform rt)
+        {
+            if (rt == null) return;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            rt.localScale = Vector3.one;
         }
 
         public static float FighterPixelHeight(float referenceHeight = 1080f)

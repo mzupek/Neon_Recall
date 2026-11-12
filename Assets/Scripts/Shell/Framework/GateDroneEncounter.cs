@@ -37,6 +37,7 @@ namespace NeonRecall.Shell.Framework
         private bool _forceMissOnce;
         private bool _completed;
         private bool _abortWatch;
+        private bool _chromeHiddenForCue;
 
         public string EncounterId => _config?.EncounterId ?? "enc-gate-drone";
         public string TypeId => "battle";
@@ -100,6 +101,8 @@ namespace NeonRecall.Shell.Framework
             }
 
             WireCore();
+            CuePlayer.FullscreenCueActiveChanged -= OnFullscreenCueActiveChanged;
+            CuePlayer.FullscreenCueActiveChanged += OnFullscreenCueActiveChanged;
             _presenter.OnEncounterBoot(_config);
             SyncHud();
 
@@ -110,6 +113,39 @@ namespace NeonRecall.Shell.Framework
 
             _flow = StartCoroutine(RunEncounter());
             Debug.Log($"[GateDroneEncounter] Begin id={EncounterId} locks={_config.Memory.lockCount} fallback={_config.Memory.usedDefinitionFallback}");
+        }
+
+        private void OnFullscreenCueActiveChanged(bool active)
+        {
+            if (active)
+            {
+                SetBattleChromeVisible(false);
+                return;
+            }
+            // Keep chrome hidden between boot cues (core still Idle) and only restore in battle.
+            if (_core != null && _core.Phase != MemoryPhase.Idle)
+            {
+                SetBattleChromeVisible(true);
+            }
+        }
+
+        /// <summary>
+        /// Hide pad / locks / HUD / callouts during fullscreen cues so title text is readable.
+        /// </summary>
+        public void SetBattleChromeVisible(bool visible)
+        {
+            _chromeHiddenForCue = !visible;
+            if (_hud != null)
+            {
+                if (!visible) _hud.HideCalloutImmediate();
+                _hud.SetVisible(visible, immediate: true);
+            }
+            if (_pad != null)
+            {
+                _pad.SetVisible(visible);
+                if (!visible) _pad.SetInputEnabled(false);
+            }
+            if (_locks != null) _locks.SetVisible(visible);
         }
 
         public void Tick() { }
@@ -224,17 +260,11 @@ namespace NeonRecall.Shell.Framework
         private IEnumerator RunEncounter()
         {
             // Presentation intro first (skippable). Logic starts after.
+            // Boot cues (Establish/VS) already hide chrome via CuePlayer event.
             yield return _presenter.CoPlayBootIntro();
             if (!_running) yield break;
 
-            _hud.SetVisible(true, immediate: true);
-            _locks.SetVisible(true);
-            _pad.SetVisible(true);
-            // Keep HUD (HP / callout / pause) above the storyboard fighters.
-            if (_hud != null) _hud.transform.SetAsLastSibling();
-            if (_locks != null) _locks.transform.SetAsLastSibling();
-            if (_pad != null) _pad.transform.SetAsLastSibling();
-
+            SetBattleChromeVisible(true);
             _core.StartEncounter();
             while (_running && _core.Phase != MemoryPhase.Won && _core.Phase != MemoryPhase.Lost)
             {
@@ -254,19 +284,19 @@ namespace NeonRecall.Shell.Framework
                 }
                 else if (_core.Phase == MemoryPhase.ResolvingMiss)
                 {
-                    _hud.ShowCallout("MISS");
+                    // Cue owns fullscreen chrome; callout would fight the Miss clip.
                     SyncHud();
-                    // Pause logic for Miss cue; resume after.
                     yield return _presenter.CoAwaitPendingCue();
+                    if (!_chromeHiddenForCue) SetBattleChromeVisible(true);
                     if (_core.Phase == MemoryPhase.Lost) break;
                     _core.ContinueAfterMiss();
                 }
                 else if (_core.Phase == MemoryPhase.ResolvingUnlock)
                 {
-                    _hud.ShowCallout("UNLOCKED");
                     _locks.SetOpened(_core.LocksOpened);
                     SyncHud();
                     yield return _presenter.CoAwaitPendingCue();
+                    if (!_chromeHiddenForCue) SetBattleChromeVisible(true);
                     _core.ContinueAfterUnlock();
                 }
                 else
@@ -277,14 +307,12 @@ namespace NeonRecall.Shell.Framework
 
             if (_core.Phase == MemoryPhase.Won)
             {
-                _hud.ShowCallout("VICTORY");
                 _locks.SetOpened(_core.LocksOpened);
                 yield return _presenter.CoAwaitPendingCue();
                 Finish(true);
             }
             else if (_core.Phase == MemoryPhase.Lost)
             {
-                _hud.ShowCallout("DEFEATED");
                 yield return _presenter.CoAwaitPendingCue();
                 Finish(false);
             }
@@ -397,6 +425,7 @@ namespace NeonRecall.Shell.Framework
 
         private void OnDestroy()
         {
+            CuePlayer.FullscreenCueActiveChanged -= OnFullscreenCueActiveChanged;
             if (Active == this) Active = null;
         }
     }

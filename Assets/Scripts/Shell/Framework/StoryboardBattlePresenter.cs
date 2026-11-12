@@ -126,6 +126,7 @@ namespace NeonRecall.Shell.Framework
 
             try
             {
+                _music.SilenceForeignAudio();
                 // Establish → tap → VS (World 2) → tap. No duration auto-advance.
                 yield return _cues.PlayAndHold(
                     PresentationShotCues.Establish,
@@ -194,24 +195,24 @@ namespace NeonRecall.Shell.Framework
         private IEnumerator RunQueuedCue(string cueId, IEnumerator content)
         {
             _cuePlaying = true;
-            // Stop prior cue audio before the next cue starts.
+            // Stop prior cue audio / foreign beds before the next cue starts.
             _music.StopSfxImmediate();
+            _music.SilenceForeignAudio();
             yield return _cues.PlayAndHold(
                 cueId,
                 content,
                 CuePlayer.DefaultInputDebounceSec,
                 onEnterHold: () =>
                 {
+                    // Freeze last video frame; do not StopAll (that would wipe the hold image).
                     _player.StopTimelinesKeepFrame();
                     _player.FreezeVideoAtCurrentFrame();
                 },
                 onDismiss: () =>
                 {
                     DismissCueAudio();
-                    if (cueId == PresentationShotCues.Hit || cueId == PresentationShotCues.Miss)
-                    {
-                        LayoutBattleStaging();
-                    }
+                    // Clear cue media only after tap — never on clip end.
+                    LayoutBattleStaging();
                 });
             _cuePlaying = false;
             _queuedCue = null;
@@ -458,13 +459,14 @@ namespace NeonRecall.Shell.Framework
             if (world3 != null)
             {
                 Debug.Log($"[StoryboardBattlePresenter] Music bus → World 3 ({world3.name})");
-                // Crossfade World 2 → World 3; single loud bus after fade.
-                yield return _music.CrossfadeTo(world3, 0.6f, true);
+                // Immediate swap — avoids A+B both audible during/after a crossfade sample.
+                _music.PlayMusicImmediate(world3, true);
             }
             else
             {
                 Debug.LogWarning("[StoryboardBattlePresenter] World 3 music clip missing");
             }
+            yield break;
         }
 
         private static void FixWideWorldCamera()

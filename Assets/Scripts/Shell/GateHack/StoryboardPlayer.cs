@@ -32,6 +32,7 @@ namespace NeonRecall.Shell.GateHack
         public Image DroneImage { get; private set; }
         public CanvasGroup RootGroup => _rootGroup;
         public bool HasVideoBackground { get; private set; }
+        public bool VideoReachedEnd { get; private set; }
         public bool IsVideoPlaying =>
             _video != null && _video.isPlaying && !_video.isLooping;
 
@@ -140,15 +141,19 @@ namespace NeonRecall.Shell.GateHack
         /// <summary>
         /// Start shot visuals/audio without any duration auto-end. Yields until video finishes
         /// (play-once) or a short settle for stills — then caller/CuePlayer holds for tap.
+        /// Clip end never completes the cue; CuePlayer owns hold + tap.
         /// </summary>
         public IEnumerator PlayCueContent(StoryboardShot shot, bool ignoreAuthoredCamera = true)
         {
             ClearLayersKeepVideoShell();
+            VideoReachedEnd = false;
             ApplyBackground(shot, loopVideo: false);
             BuildLayers(shot);
             if (ignoreAuthoredCamera) ResetCameraWide();
             else ApplyCamera(shot, 0f);
 
+            // Stingers only — world beds skipped inside RunAudio. Stop prior cue SFX first.
+            ShellMusicService.Ensure().StopSfxImmediate();
             StartCoroutine(RunAudio(shot));
             StartCoroutine(RunEffects(shot));
             StartCoroutine(RunCues(shot));
@@ -156,7 +161,6 @@ namespace NeonRecall.Shell.GateHack
 
             if (HasVideoBackground)
             {
-                // Wait for prepare + play-once end. No duration fallback that advances the cue.
                 float prepareGuard = 8f;
                 while (prepareGuard > 0f && (_video == null || !_video.isPrepared))
                 {
@@ -164,13 +168,42 @@ namespace NeonRecall.Shell.GateHack
                     yield return null;
                 }
 
-                while (_video != null && (_video.isPlaying || (_video.isPrepared && !_video.isPaused &&
-                       _video.frameCount > 0 && (ulong)_video.frame + 1 < _video.frameCount)))
+                // Wait until play-once ends → CuePlayer EnterHold (tap still required).
+                // Soft cap guarantees we always reach HOLD even when VideoPlayer.length/time
+                // stall in Editor — never auto-completes the cue.
+                float authored = shot != null ? Mathf.Max(1.25f, shot.durationSec) : 2.5f;
+                float playT = 0f;
+                while (_video != null && !VideoReachedEnd && playT < 90f)
                 {
-                    if (_video.frameCount > 0 && (ulong)_video.frame + 1 >= _video.frameCount)
+                    if (_video.isLooping) _video.isLooping = false;
+                    _video.audioOutputMode = VideoAudioOutputMode.None;
+
+                    float len = _video.isPrepared ? (float)_video.length : 0f;
+                    bool hasLength = !float.IsNaN(len) && !float.IsInfinity(len) && len > 0.05f;
+                    bool atEndByTime = hasLength && _video.time >= (len - 0.08f);
+                    bool atEndByFrame = _video.isPrepared && _video.frameCount > 0 &&
+                                        (ulong)_video.frame + 1 >= _video.frameCount;
+                    bool stoppedAfterPlay = _video.isPrepared && !_video.isPlaying && playT > 2f &&
+                                           _video.time > 0.02;
+                    // Always soft-cap so CuePlayer can EnterHold (tap still required).
+                    float softCap = hasLength
+                        ? Mathf.Clamp(len + 0.35f, 1.5f, 6f)
+                        : Mathf.Clamp(authored + 0.35f, 1.5f, 6f);
+                    bool softCapElapsed = playT >= softCap;
+
+                    if (atEndByTime || atEndByFrame || stoppedAfterPlay || softCapElapsed || VideoReachedEnd)
+                    {
+                        VideoReachedEnd = true;
                         break;
+                    }
+
+                    if (!_video.isPrepared && prepareGuard <= 0f)
+                        break;
+
+                    playT += Time.unscaledDeltaTime;
                     yield return null;
                 }
+                FreezeVideoAtCurrentFrame();
             }
             else
             {
@@ -183,6 +216,12 @@ namespace NeonRecall.Shell.GateHack
         {
             if (_video == null) return;
             if (_video.isPlaying) _video.Pause();
+            // Keep last frame visible for CuePlayer hold.
+            if (_videoImage != null && _video.texture != null)
+            {
+                _videoImage.texture = _video.texture;
+                _videoImage.enabled = true;
+            }
         }
 
         public void StopVideoKeepFrame()
@@ -433,7 +472,10 @@ namespace NeonRecall.Shell.GateHack
                 _video.url = path;
                 // Cue path: play once then hold last frame. Legacy timed shots may still loop.
                 _video.isLooping = loopVideo;
+                _video.audioOutputMode = VideoAudioOutputMode.None;
+                try { _video.SetDirectAudioMute(0, true); } catch { /* */ }
                 HasVideoBackground = true;
+                VideoReachedEnd = false;
                 _video.Prepare();
                 _video.prepareCompleted -= OnVideoPrepared;
                 _video.prepareCompleted += OnVideoPrepared;
@@ -467,17 +509,25 @@ namespace NeonRecall.Shell.GateHack
             _videoImage.texture = vp.texture;
             _videoImage.enabled = true;
             if (_background != null) _background.enabled = false;
-            // Visual-only by default; stingers are on ShellMusicService SFX.
+            // Never play embedded clip audio — it stacks a second music bed over ShellMusicService.
             vp.audioOutputMode = VideoAudioOutputMode.None;
+            vp.SetDirectAudioMute(0, true);
+            if (vp.audioTrackCount > 1) vp.SetDirectAudioMute(1, true);
             vp.Play();
         }
 
         private void OnVideoLoopPoint(VideoPlayer vp)
         {
-            // Play-once cues: freeze on last frame for CuePlayer hold.
+            // Play-once cues: freeze on last frame. Does NOT complete the cue — CuePlayer holds.
             if (vp != null && !vp.isLooping)
             {
+                VideoReachedEnd = true;
                 vp.Pause();
+                if (_videoImage != null && vp.texture != null)
+                {
+                    _videoImage.texture = vp.texture;
+                    _videoImage.enabled = true;
+                }
             }
         }
 

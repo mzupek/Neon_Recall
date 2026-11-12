@@ -195,15 +195,26 @@ Plain Play: cues hold for tap; Watch is timed; YOUR TURN waits on pad; one music
 | Background | 100 | Establish plate, still BGs, transient shot layers |
 | WorldFx | 110 | (reserved) |
 | Fighters | 200 | Hero + drone persistent Images (pose **replace**, never stack) |
-| Pad | 300 | GatePadView + LockStripView |
-| Hud | 400 | HP, LOCK n/3, callouts, pause button |
-| Cues | 500 | Hit/Miss video + flash; cleared on cue end (`StopAll`) |
+| Pad / Locks | 300 | GatePadView + LockStripView |
+| Hud | 400 | HP (bottom-left), LOCK n/3 (top), pause (top-right), callouts |
+| Cues | 500 | Hit/Miss/Finisher video + still cue media |
+| CuePrompt | 550 | Dimmer + centered “Tap to continue” (above every clip/still) |
 | Pause | 600 | ShellPauseMenu |
 | Fade | 5000 | GameStateService fade |
 
-**Wrong overlaps previously:** single shared `BattleCanvas` relied on sibling order; storyboard fighters sat top-left under/over HP; cue video/flash competed with pad; Classic canvases at order 0 if strip failed.
+**Fullscreen cues:** `CuePlayer.FullscreenCueActiveChanged` hides pad / locks / HUD / callouts while a cue is Playing or Holding so Finisher title text is readable. Clip end only freezes the last frame — never advances.
 
-**Fighter size:** `BattleLayerStack.FighterHeight = 0.40` of 1080 ref (~432px), bottom-left hero / bottom-right drone, full opacity, clear of centered pad. Holds across iPhone/iPad via CanvasScaler match 0.5.
+**HUD layout:** ShellHud root is stretched full-screen on `BattleCanvas_Hud`. HP bottom-left near hero; LOCK top-center above lock strip; pause top-right. Nothing overlaps the centered pad.
+
+**Fighter size:** `BattleLayerStack.FighterHeight = 0.40` of 1080 ref (~432px), bottom-left hero / bottom-right drone, full opacity, clear of centered pad.
+
+### Matt play-test follow-ups (cdc3894 → fix2)
+
+| Bug | Cause | Fix |
+|-----|-------|-----|
+| Video clips no hold / no prompt | Prompt canvas parented under Stage (off-center / under clip); clip end felt like advance; pad/HUD covered Finisher | Root `CuePrompt` canvas + dimmer; `VideoReachedEnd` → hold only; hide chrome during cues |
+| Music overlap | Foreign/Title AudioSources + possible VP embed + DDOL duplicates | `SilenceForeignAudio` mutes VP + stops foreign; singleton Awake guard; `CountMusicRoleSourcesPlaying` |
+| HUD on pad | ShellHud root RectTransform not stretched → anchors relative to tiny center rect | Stretch HUD root; re-anchor HP/LOCK/pause |
 
 ---
 

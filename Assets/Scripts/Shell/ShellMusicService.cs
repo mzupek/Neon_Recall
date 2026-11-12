@@ -22,6 +22,14 @@ namespace NeonRecall.Shell
         public static ShellMusicService Ensure()
         {
             if (_instance != null) return _instance;
+            // Reclaim an existing DDOL instance after domain reload / duplicate spawn.
+            var existing = Object.FindFirstObjectByType<ShellMusicService>();
+            if (existing != null)
+            {
+                _instance = existing;
+                if (Application.isPlaying) DontDestroyOnLoad(existing.gameObject);
+                return _instance;
+            }
             var go = new GameObject("ShellMusicService");
             _instance = go.AddComponent<ShellMusicService>();
             if (Application.isPlaying)
@@ -33,6 +41,19 @@ namespace NeonRecall.Shell
         }
 
         public static ShellMusicService Instance => Ensure();
+
+        private void Awake()
+        {
+            if (_instance != null && _instance != this)
+            {
+                Debug.LogWarning("[ShellMusicService] Duplicate destroyed — singleton guard");
+                Destroy(gameObject);
+                return;
+            }
+            _instance = this;
+            if (Application.isPlaying) DontDestroyOnLoad(gameObject);
+            if (_musicA == null) Build();
+        }
 
         private void Build()
         {
@@ -72,8 +93,9 @@ namespace NeonRecall.Shell
                 {
                     src.Stop();
                 }
-                // Prevent auto-restart from Classic controllers.
+                // Prevent auto-restart from Classic controllers / Title leftovers.
                 src.playOnAwake = false;
+                src.loop = false;
             }
 
             foreach (var pac in Object.FindObjectsByType<PatternAudioController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -81,9 +103,63 @@ namespace NeonRecall.Shell
                 pac.enabled = false;
             }
 
+            // Mute every VideoPlayer so clip embeds never stack a music bed.
+            foreach (var vp in Object.FindObjectsByType<UnityEngine.Video.VideoPlayer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (vp == null) continue;
+                vp.audioOutputMode = UnityEngine.Video.VideoAudioOutputMode.None;
+                try
+                {
+                    vp.SetDirectAudioMute(0, true);
+                }
+                catch { /* track may not exist */ }
+            }
+
             // Always allow re-silence after Classic systems try to restart BGM.
             _silencedForeign = true;
             Debug.Log("[ShellMusicService] Silenced foreign Adventure audio sources");
+        }
+
+        /// <summary>
+        /// Count AudioSources that look like music beds (looping or long clips), excluding quiet buses.
+        /// Used by PlayMode to assert a single music track across Title/VS/Watch/Hit/Results.
+        /// </summary>
+        public int CountMusicRoleSourcesPlaying()
+        {
+            // Snap quiet partner buses so a mid-crossfade sample cannot count as two beds.
+            if (_musicA != null && _musicA != _activeMusic && _musicA.volume < 0.15f)
+            {
+                _musicA.Stop();
+                _musicA.volume = 0f;
+            }
+            if (_musicB != null && _musicB != _activeMusic && _musicB.volume < 0.15f)
+            {
+                _musicB.Stop();
+                _musicB.volume = 0f;
+            }
+
+            int n = 0;
+            foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (src == null || !src.isPlaying || src.clip == null) continue;
+                if (src.volume < 0.15f) continue;
+                if (src == _sfx) continue;
+                bool musicLike = src.loop || src.clip.length > 5f || IsMusicClipName(src.clip.name);
+                if (!musicLike) continue;
+                n++;
+            }
+            return n;
+        }
+
+        private static bool IsMusicClipName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            return name.IndexOf("World_", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Music", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("BGM", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Cyberpunk", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Sunset", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Circuit", System.StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         /// <summary>Force re-run of SilenceForeignAudio even if already silenced once.</summary>
@@ -167,9 +243,21 @@ namespace NeonRecall.Shell
             {
                 prev.Stop();
                 prev.volume = 0f;
+                prev.clip = null;
             }
             next.volume = target;
             _activeMusic = next;
+            // Hard guarantee: only one bus remains audible after a crossfade.
+            if (_musicA != null && _musicA != _activeMusic)
+            {
+                _musicA.Stop();
+                _musicA.volume = 0f;
+            }
+            if (_musicB != null && _musicB != _activeMusic)
+            {
+                _musicB.Stop();
+                _musicB.volume = 0f;
+            }
         }
 
         private void CancelCrossfade()

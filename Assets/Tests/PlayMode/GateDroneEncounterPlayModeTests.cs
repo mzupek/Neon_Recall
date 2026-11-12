@@ -88,6 +88,131 @@ namespace NeonRecall.Tests.PlayMode
         }
 
         /// <summary>
+        /// Hit video clip must hold for 20s with no input (same contract as still cues).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator HitClip_NoInput_For20Seconds_StaysHolding()
+        {
+            yield return LoadBattle();
+            yield return SkipBootAndReachYourTurn();
+
+            var enc = GateDroneEncounter.Active;
+            Assert.IsNotNull(enc);
+            while (enc.IsWaitingForInput)
+            {
+                enc.DebugPressExpected();
+                yield return null;
+            }
+
+            yield return WaitForCueId(PresentationShotCues.Hit, 12f);
+            var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+            Assert.IsNotNull(presenter);
+            Assert.AreEqual(PresentationShotCues.Hit, presenter.ActiveCueId);
+
+            // Wait until Playing→Holding (clip end) if needed, then idle 20s.
+            float toHold = 30f;
+            while (toHold > 0f && presenter.ActiveCuePhase == CuePhase.Playing)
+            {
+                toHold -= Time.unscaledDeltaTime;
+                yield return null;
+                presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                if (presenter == null) break;
+            }
+
+            Assert.IsNotNull(presenter);
+            Assert.AreEqual(PresentationShotCues.Hit, presenter.ActiveCueId);
+            Assert.AreEqual(CuePhase.Holding, presenter.ActiveCuePhase,
+                "Hit clip must reach Holding (last frame) without auto-dismiss");
+
+            float remaining = 20f;
+            while (remaining > 0f)
+            {
+                remaining -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+            Assert.IsNotNull(presenter);
+            Assert.AreEqual(PresentationShotCues.Hit, presenter.ActiveCueId,
+                "Hit clip must still hold after 20s with no input");
+            Assert.AreEqual(CuePhase.Holding, presenter.ActiveCuePhase);
+            Assert.IsTrue(presenter.IsCuePlaying);
+            enc = GateDroneEncounter.Active;
+            Assert.IsNotNull(enc);
+            Assert.AreEqual(MemoryPhase.ResolvingUnlock, enc.Core.Phase,
+                "Core must stay on ResolvingUnlock until Hit is dismissed");
+        }
+
+        /// <summary>
+        /// At most one music-role AudioSource across Title-less battle phases + Results.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator MusicRole_AtMostOneSource_AcrossBattlePhases()
+        {
+            yield return LoadBattle();
+            var music = ShellMusicService.Ensure();
+            music.SilenceForeignAudio();
+
+            yield return AssertMusicRoleAtMostOne(music, "boot");
+            yield return TapThroughCue(PresentationShotCues.Establish, null);
+            yield return AssertMusicRoleAtMostOne(music, "afterEstablish");
+            yield return TapThroughCue(PresentationShotCues.VsIntro, null);
+            yield return AssertMusicRoleAtMostOne(music, "vs");
+
+            var enc = GateDroneEncounter.Active;
+            float watchGuard = 25f;
+            while (enc != null && !enc.IsWaitingForInput && watchGuard > 0f)
+            {
+                if (enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
+                    enc.DebugFinishWatchImmediate();
+                watchGuard -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            yield return AssertMusicRoleAtMostOne(music, "yourTurn");
+
+            while (enc != null && enc.IsWaitingForInput)
+            {
+                enc.DebugPressExpected();
+                yield return null;
+            }
+            yield return WaitForCueId(PresentationShotCues.Hit, 12f);
+            yield return AssertMusicRoleAtMostOne(music, "hitClip");
+            yield return TapThroughCue(PresentationShotCues.Hit, null, alreadyOnCue: true);
+            yield return AssertMusicRoleAtMostOne(music, "afterHit");
+
+            // Drive to Finisher
+            float guard = 90f;
+            while (enc != null && GateDroneEncounter.Active != null &&
+                   SceneManager.GetActiveScene().name != ShellScenes.Results && guard > 0f)
+            {
+                yield return AssertMusicRoleAtMostOne(music, "drive");
+                var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                if (presenter != null && presenter.IsCuePlaying)
+                {
+                    if (presenter.ActiveCueId == PresentationShotCues.FinisherKo)
+                        yield return AssertMusicRoleAtMostOne(music, "finisher");
+                    presenter.DebugTapContinue();
+                    yield return null;
+                    presenter.DebugTapContinue();
+                }
+                else if (enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
+                {
+                    enc.DebugFinishWatchImmediate();
+                }
+                else if (enc.IsWaitingForInput)
+                {
+                    enc.DebugPressExpected();
+                }
+                guard -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            yield return WaitForScene(ShellScenes.Results);
+            music.SilenceForeignAudio();
+            yield return AssertMusicRoleAtMostOne(music, "results");
+        }
+
+        /// <summary>
         /// Tap through Establish → VS → WATCH → YOUR TURN → Hit → WATCH, and Miss path.
         /// </summary>
         [UnityTest]
@@ -485,7 +610,17 @@ namespace NeonRecall.Tests.PlayMode
         {
             Assert.LessOrEqual(music.CountLoudBusPlaying(), 1);
             Assert.AreEqual(0, music.CountOrphanSfxPlaying());
+            Assert.LessOrEqual(music.CountMusicRoleSourcesPlaying(), 1);
             yield break;
+        }
+
+        private static IEnumerator AssertMusicRoleAtMostOne(ShellMusicService music, string label)
+        {
+            int n = music.CountMusicRoleSourcesPlaying();
+            Assert.LessOrEqual(n, 1,
+                $"{label}: music-role sources playing={n} ({music.DescribePlayingMusic()})");
+            Assert.LessOrEqual(music.CountLoudBusPlaying(), 1, $"{label}: loud bus >1");
+            yield return null;
         }
 
         private static IEnumerator SampleMusic(ShellMusicService music, string label, float seconds)

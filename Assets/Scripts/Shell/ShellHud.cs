@@ -88,18 +88,13 @@ namespace NeonRecall.Shell
 
         private void EnsureCanvas()
         {
-            var existing = GameObject.Find("BattleCanvas");
-            if (existing != null)
-            {
-                _canvas = existing.GetComponent<Canvas>();
-            }
-
-            if (_canvas == null)
-            {
-                _canvas = BattleLayerStack.EnsureOverlayCanvas("BattleCanvas_Hud", BattleLayerStack.Hud);
-            }
-
+            // Always use the dedicated HUD canvas — never share Stage/BattleCanvas or
+            // anchors collapse to a tiny center rect over the pad.
+            _canvas = BattleLayerStack.EnsureOverlayCanvas("BattleCanvas_Hud", BattleLayerStack.Hud);
             transform.SetParent(_canvas.transform, false);
+            var rt = gameObject.GetComponent<RectTransform>();
+            if (rt == null) rt = gameObject.AddComponent<RectTransform>();
+            BattleLayerStack.StretchFull(rt);
             BattleLayerStack.ApplyNestedCanvas(gameObject, BattleLayerStack.Hud);
         }
 
@@ -135,10 +130,11 @@ namespace NeonRecall.Shell
             var box = new GameObject("HeroHP");
             box.transform.SetParent(_safeArea, false);
             var rt = box.AddComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(0f, 1f);
-            rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(24, -24);
+            // Bottom-left near hero — clear of centered pad.
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(0f, 0f);
+            rt.pivot = new Vector2(0f, 0f);
+            rt.anchoredPosition = new Vector2(24f, 36f);
             rt.sizeDelta = new Vector2(280, 56);
 
             _hpLabel = CreateLabel(box.transform, "HPLabel", "HP 100/100", 22, TextAnchor.MiddleLeft);
@@ -188,10 +184,11 @@ namespace NeonRecall.Shell
             var obj = new GameObject("RoundCounter");
             obj.transform.SetParent(_safeArea, false);
             var rt = obj.AddComponent<RectTransform>();
+            // Top-center, just above the lock strip — never over the pad.
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0, -24);
+            rt.anchoredPosition = new Vector2(0f, -18f);
             rt.sizeDelta = new Vector2(320, 36);
             _roundLabel = CreateLabel(obj.transform, "RoundLabel", "LOCK 1/3", 26, TextAnchor.MiddleCenter);
             Stretch(_roundLabel.rectTransform);
@@ -202,10 +199,12 @@ namespace NeonRecall.Shell
             var obj = new GameObject("Callout");
             obj.transform.SetParent(_safeArea, false);
             var rt = obj.AddComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(900, 140);
-            rt.anchoredPosition = new Vector2(0, 180);
+            // High under LOCK strip — clear of pad buttons.
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.sizeDelta = new Vector2(900, 100);
+            rt.anchoredPosition = new Vector2(0f, -160f);
             _calloutGroup = obj.AddComponent<CanvasGroup>();
             _calloutGroup.alpha = 0f;
             _calloutLabel = CreateLabel(obj.transform, "CalloutLabel", "WATCH", 72, TextAnchor.MiddleCenter);

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using NeonRecall.IndieForge;
+using NeonRecall.Shell.Framework;
 
 namespace NeonRecall.Shell.GateHack
 {
@@ -36,6 +37,7 @@ namespace NeonRecall.Shell.GateHack
         private LockStripView _locks;
         private RectTransform _uiRoot;
         private ShellMusicService _music;
+        private CuePlayer _cues;
 
         private int _heroHp;
         private int _locksOpened;
@@ -76,6 +78,7 @@ namespace NeonRecall.Shell.GateHack
 
             EnsureUiRoot();
             _player = StoryboardPlayer.Create(_uiRoot, _loader);
+            _cues = CuePlayer.Create(_uiRoot);
             _locks = LockStripView.Create(_uiRoot, _loader);
             _pad = GatePadView.Create(_uiRoot, _loader);
             _pad.OnButtonPressed += OnPadButton;
@@ -238,16 +241,29 @@ namespace NeonRecall.Shell.GateHack
 
         private IEnumerator PlayNamedShot(string name, float? durationOverride = null)
         {
+            // durationOverride ignored — cues never auto-advance on timers/clip end.
             var shot = _loader.GetShotByNameOrThrow(name);
-            yield return _player.PlayShot(shot, honorDuration: true, durationOverride: durationOverride);
+            _music.StopSfxImmediate();
+            yield return _cues.PlayAndHold(
+                name,
+                _player.PlayCueContent(shot, ignoreAuthoredCamera: true),
+                CuePlayer.DefaultInputDebounceSec,
+                onEnterHold: () =>
+                {
+                    _player.StopTimelinesKeepFrame();
+                    _player.FreezeVideoAtCurrentFrame();
+                },
+                onDismiss: () =>
+                {
+                    StartCoroutine(_music.StopSfxFade(0.12f));
+                });
         }
 
         private IEnumerator PlayVsIntro()
         {
             var vs = _loader.GetShotByNameOrThrow("VS Intro");
             StoryboardPlayer.EnsureEffect(vs, _loader.FindPresetByType("versus"), 0.05f);
-            // Matt: VS should read as ~2–3 seconds.
-            yield return _player.PlayShot(vs, honorDuration: true, durationOverride: 2.6f);
+            yield return PlayNamedShot("VS Intro");
         }
 
         private void BuildPatternForLock(int lockIndex)
@@ -343,7 +359,7 @@ namespace NeonRecall.Shell.GateHack
             var hit = _loader.GetShotByNameOrThrow("Hit");
             StoryboardPlayer.EnsureEffect(hit, _loader.FindPresetByType("zoom_punch"), 0.05f);
             StoryboardPlayer.EnsureEffect(hit, _loader.FindPresetByType("flash"), 0.08f);
-            yield return _player.PlayShot(hit, honorDuration: true);
+            yield return PlayNamedShot("Hit");
             _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
 
             _locksOpened++;
@@ -366,8 +382,7 @@ namespace NeonRecall.Shell.GateHack
             _player.SetCharacterPose(_loader.DroneCharacterId, "success", false);
             _player.LayoutBattleFighters();
 
-            var miss = _loader.GetShotByNameOrThrow("Miss");
-            yield return _player.PlayShot(miss, honorDuration: true);
+            yield return PlayNamedShot("Miss");
             _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
 
             _inputIndex = 0;
