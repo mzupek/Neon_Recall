@@ -11,7 +11,7 @@ namespace NeonRecall.Shell
     {
         private ShellHud _hud;
         private ShellPauseMenu _pause;
-        private ShellPadInput _padInput;
+        private PadInput _padInput;
         private IBattleSession _session;
         private bool _finished;
 
@@ -27,19 +27,32 @@ namespace NeonRecall.Shell
             return go.AddComponent<ShellBattleHost>();
         }
 
+        public PadInput PadInput => _padInput;
+
         public void Boot(IBattleSession session)
         {
             AudioVolumeService.EnsureLoaded();
             EnsureEventSystem();
+            InputContextService.SetContext(InputContext.Battle);
+            GameStateService.Ensure().SyncStateFromActiveScene();
 
             _hud = ShellHud.Create();
             _pause = ShellPauseMenu.Create();
-            _padInput = gameObject.AddComponent<ShellPadInput>();
-            _padInput.OnPausePressed.AddListener(() => _pause.Toggle());
+            _padInput = gameObject.GetComponent<PadInput>();
+            if (_padInput == null) _padInput = gameObject.AddComponent<ShellPadInput>();
+            _padInput.OnPausePressed.AddListener(() =>
+            {
+                _pause.Toggle();
+                _padInput.SetInputEnabled(!_pause.IsPaused);
+            });
             _padInput.OnPadPressed.AddListener(OnPadPressed);
             if (_hud.PauseButton != null)
             {
-                _hud.PauseButton.onClick.AddListener(() => _pause.Toggle());
+                _hud.PauseButton.onClick.AddListener(() =>
+                {
+                    _pause.Toggle();
+                    _padInput.SetInputEnabled(!_pause.IsPaused);
+                });
             }
 
             _session = session;
@@ -58,6 +71,7 @@ namespace NeonRecall.Shell
         {
             if (_finished) return;
             if (_pause != null && _pause.IsPaused) return;
+            if (_padInput != null && !_padInput.IsEnabled) return;
             _session?.OnPadPressed(button);
         }
 

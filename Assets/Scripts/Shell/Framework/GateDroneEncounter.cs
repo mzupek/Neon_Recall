@@ -1,0 +1,389 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using NeonRecall.IndieForge;
+using NeonRecall.Shell.GateHack;
+
+namespace NeonRecall.Shell.Framework
+{
+    /// <summary>
+    /// MVP Gate Drone battle: MemoryGameCore + pad/HUD + NullPresenter.
+    /// No StoryboardPlayer on the critical path. Flat placeholders, wide fixed camera.
+    /// </summary>
+    public sealed class GateDroneEncounter : MonoBehaviour, IEncounter, IBattleSession, IEncounterContext
+    {
+        public static GateDroneEncounter Active { get; private set; }
+
+        private const float WatchStepDelay = 0.55f;
+
+        private ShellBattleHost _host;
+        private ShellHud _hud;
+        private PadInput _padInput;
+        private GatePadView _pad;
+        private LockStripView _locks;
+        private MemoryGameCore _core;
+        private EncounterConfig _config;
+        private IEncounterPresenter _presenter;
+        private ForgeExportLoader _export;
+        private Combatant _hero;
+        private Combatant _enemy;
+        private Coroutine _flow;
+        private bool _running;
+        private bool _acceptingInput;
+        private bool _forceMissOnce;
+        private bool _completed;
+        private bool _abortWatch;
+
+        public string EncounterId => _config?.EncounterId ?? "enc-gate-drone";
+        public string TypeId => "battle";
+        public MemoryGameCore Core => _core;
+        public bool IsWaitingForInput => _core != null && _core.IsWaitingForInput;
+
+        public ShellBattleHost Host => _host;
+        public ShellHud Hud => _hud;
+        public PadInput Pad => _padInput;
+        public IEncounterPresenter Presenter => _presenter;
+
+        public event Action<EncounterResult> Completed;
+
+        public static GateDroneEncounter Create(ShellBattleHost host)
+        {
+            var go = new GameObject("GateDroneEncounter");
+            go.transform.SetParent(host.transform, false);
+            var enc = go.AddComponent<GateDroneEncounter>();
+            enc._host = host;
+            return enc;
+        }
+
+        public void Begin()
+        {
+            var loader = GameDefinitionLoader.LoadOrThrow();
+            var config = EncounterConfig.FromDefinition(loader);
+            Begin(config, this);
+        }
+
+        public void Begin(EncounterConfig config, IEncounterContext ctx)
+        {
+            _config = config ?? throw new ArgumentNullException(nameof(config));
+            _host = ctx?.Host ?? _host;
+            _hud = ctx?.Hud ?? _host?.Hud;
+            _padInput = ctx?.Pad ?? _host?.GetComponent<PadInput>() ?? _host?.GetComponent<ShellPadInput>();
+            _presenter = ctx?.Presenter ?? new NullEncounterPresenter();
+            _completed = false;
+            _running = true;
+            Active = this;
+
+            InputContextService.SetContext(InputContext.Battle);
+            Time.timeScale = 1f;
+
+            _export = ForgeExportLoader.LoadOrThrow();
+            _core = new MemoryGameCore(_config.Memory);
+            _hero = new Combatant(_config.HeroId ?? "char-hero", _config.Memory.heroMaxHp);
+            // Enemy HP may be authored for future fights; ignored for Gate Drone win.
+            _enemy = new Combatant(_config.EnemyId ?? "char-gate-drone", 20);
+
+            EnsureUi();
+            WireCore();
+            _presenter.OnEncounterBoot(_config);
+            SyncHud();
+
+            _hud.SetVisible(true, immediate: true);
+            _locks.SetVisible(true);
+            _pad.SetVisible(true);
+            _pad.SetInputEnabled(false);
+
+            _flow = StartCoroutine(RunEncounter());
+            Debug.Log($"[GateDroneEncounter] Begin id={EncounterId} locks={_config.Memory.lockCount} fallback={_config.Memory.usedDefinitionFallback}");
+        }
+
+        public void Tick() { }
+
+        public void OnPadPressed(int buttonNumber)
+        {
+            if (!_running || !_acceptingInput) return;
+            if (_host != null && _host.PauseMenu != null && _host.PauseMenu.IsPaused) return;
+            _pad?.HandlePress(buttonNumber);
+        }
+
+        public void End()
+        {
+            _running = false;
+            _acceptingInput = false;
+            if (_flow != null)
+            {
+                StopCoroutine(_flow);
+                _flow = null;
+            }
+
+            if (Active == this) Active = null;
+        }
+
+        public void DebugForceMissOnce() => _forceMissOnce = true;
+
+        public void DebugPressExpected()
+        {
+            if (_core == null || !_core.IsWaitingForInput) return;
+            if (_core.InputIndex >= _core.Pattern.Count) return;
+            HandlePad(_core.Pattern[_core.InputIndex]);
+        }
+
+        public void DebugPressWrong()
+        {
+            if (_core == null || !_core.IsWaitingForInput) return;
+            if (_core.InputIndex >= _core.Pattern.Count) return;
+            int expected = _core.Pattern[_core.InputIndex];
+            HandlePad(expected == 9 ? 1 : expected + 1);
+        }
+
+        /// <summary>Test: advance watch without waiting realtime delays.</summary>
+        public void DebugFinishWatchImmediate()
+        {
+            _abortWatch = true;
+            if (_core != null && _core.Phase == MemoryPhase.Watch)
+            {
+                _core.FinishWatch();
+            }
+        }
+
+        private void EnsureUi()
+        {
+            var canvas = GameObject.Find("BattleCanvas");
+            if (canvas == null)
+            {
+                canvas = new GameObject("BattleCanvas");
+                var c = canvas.AddComponent<Canvas>();
+                c.renderMode = RenderMode.ScreenSpaceOverlay;
+                c.sortingOrder = 50;
+                canvas.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                canvas.AddComponent<GraphicRaycaster>();
+            }
+
+            var root = new GameObject("GateDronePlaceholderRoot");
+            root.transform.SetParent(canvas.transform, false);
+            var rt = root.AddComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            // Static background (wide fixed framing — no camera moves).
+            var bg = new GameObject("StaticBackground");
+            bg.transform.SetParent(root.transform, false);
+            var bgRt = bg.AddComponent<RectTransform>();
+            bgRt.anchorMin = Vector2.zero;
+            bgRt.anchorMax = Vector2.one;
+            bgRt.offsetMin = Vector2.zero;
+            bgRt.offsetMax = Vector2.zero;
+            var bgImg = bg.AddComponent<Image>();
+            bgImg.color = new Color(0.05f, 0.07f, 0.12f, 1f);
+            bgImg.raycastTarget = false;
+            try
+            {
+                var tex = _export.LoadRelativeTexture("backgrounds/1793895282747-01_establish.png");
+                if (tex != null)
+                {
+                    bgImg.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                    bgImg.color = Color.white;
+                    bgImg.preserveAspect = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[GateDroneEncounter] Placeholder bg fallback ({ex.Message})");
+            }
+
+            FixWideCamera();
+
+            _locks = LockStripView.Create(root.transform, _export);
+            _pad = GatePadView.Create(root.transform, _export);
+            _pad.OnButtonPressed += HandlePad;
+        }
+
+        private static void FixWideCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null) return;
+            cam.orthographic = true;
+            if (cam.orthographicSize < 5.5f) cam.orthographicSize = 5.5f;
+        }
+
+        private void WireCore()
+        {
+            _core.WatchStarted += (pattern, lockIndex) =>
+            {
+                _presenter.OnWatchStart(pattern, lockIndex);
+                if (_flow != null) { /* run loop owns playback */ }
+            };
+            _core.OnYourTurn += () =>
+            {
+                _hud.ShowCallout("YOUR TURN", persistent: true);
+                _presenter.OnInputExpected();
+                _acceptingInput = true;
+                _pad.SetInputEnabled(true);
+            };
+            _core.CorrectPress += (tile, index) => _presenter.OnCorrect(tile, index);
+            _core.Missed += (expected, actual, hp) =>
+            {
+                _hero.Apply(new CombatEvent { Type = CombatEventType.DamageHero, Amount = _config.Memory.missDamage });
+                _presenter.OnMiss(expected, actual, hp);
+            };
+            _core.LockOpened += (opened, total) => _presenter.OnLockOpened(opened, total);
+            _core.Won += () => _presenter.OnWin();
+            _core.Lost += () => _presenter.OnLose();
+        }
+
+        private IEnumerator RunEncounter()
+        {
+            _core.StartEncounter();
+            while (_running && _core.Phase != MemoryPhase.Won && _core.Phase != MemoryPhase.Lost)
+            {
+                if (_core.Phase == MemoryPhase.Watch)
+                {
+                    yield return PlayWatch(_core.Pattern);
+                    if (!_running) yield break;
+                    if (_core.Phase == MemoryPhase.Watch)
+                    {
+                        _core.FinishWatch();
+                    }
+                    // YOUR TURN — wait forever until Press resolves pattern or miss.
+                    if (_core.IsWaitingForInput)
+                    {
+                        yield return WaitForYourTurnResolution();
+                    }
+                }
+                else if (_core.Phase == MemoryPhase.ResolvingMiss)
+                {
+                    _hud.ShowCallout("MISS");
+                    SyncHud();
+                    yield return new WaitForSecondsRealtime(0.6f);
+                    if (_core.Phase == MemoryPhase.Lost) break;
+                    _core.ContinueAfterMiss();
+                }
+                else if (_core.Phase == MemoryPhase.ResolvingUnlock)
+                {
+                    _hud.ShowCallout("UNLOCKED");
+                    _locks.SetOpened(_core.LocksOpened);
+                    SyncHud();
+                    yield return new WaitForSecondsRealtime(0.7f);
+                    _core.ContinueAfterUnlock();
+                }
+                else
+                {
+                    yield return null;
+                }
+            }
+
+            if (_core.Phase == MemoryPhase.Won)
+            {
+                _hud.ShowCallout("VICTORY");
+                _locks.SetOpened(_core.LocksOpened);
+                yield return new WaitForSecondsRealtime(0.8f);
+                Finish(true);
+            }
+            else if (_core.Phase == MemoryPhase.Lost)
+            {
+                _hud.ShowCallout("DEFEATED");
+                yield return new WaitForSecondsRealtime(0.8f);
+                Finish(false);
+            }
+        }
+
+        private IEnumerator PlayWatch(IReadOnlyList<int> pattern)
+        {
+            _abortWatch = false;
+            _acceptingInput = false;
+            _pad.SetInputEnabled(false);
+            _pad.ResetAllIdle();
+            _hud.SetRound(_core.LocksOpened + 1, _config.Memory.lockCount);
+            _hud.ShowCallout("WATCH", persistent: true);
+            SyncHud();
+
+            for (int i = 0; i < pattern.Count; i++)
+            {
+                if (_abortWatch || !_running) yield break;
+                int tile = pattern[i];
+                _pad.FlashLit(tile, WatchStepDelay * 0.8f);
+                _pad.PlayButtonAudio(tile);
+                _presenter.OnTilePlayed(tile, i);
+                yield return new WaitForSecondsRealtime(WatchStepDelay);
+            }
+
+            if (_abortWatch || !_running) yield break;
+            yield return new WaitForSecondsRealtime(0.2f);
+        }
+
+        private IEnumerator WaitForYourTurnResolution()
+        {
+            // Indefinite wait — no timeout advances the core.
+            while (_running && _core.IsWaitingForInput)
+            {
+                if (_forceMissOnce)
+                {
+                    _forceMissOnce = false;
+                    DebugPressWrong();
+                }
+
+                yield return null;
+            }
+
+            // After Press, core is ResolvingMiss / ResolvingUnlock / Won / Lost.
+            _acceptingInput = false;
+            _pad.SetInputEnabled(false);
+        }
+
+        private void HandlePad(int button)
+        {
+            if (!_running || !_acceptingInput) return;
+            if (_host != null && _host.PauseMenu != null && _host.PauseMenu.IsPaused) return;
+            if (_core == null || !_core.IsWaitingForInput) return;
+
+            var result = _core.Press(button);
+            SyncHud();
+            if (result == MemoryPressResult.Miss || result == MemoryPressResult.PatternComplete)
+            {
+                _acceptingInput = false;
+                _pad.SetInputEnabled(false);
+            }
+        }
+
+        private void SyncHud()
+        {
+            if (_hud == null || _core == null) return;
+            _hud.SetHeroHp(_core.HeroHp, _config.Memory.heroMaxHp);
+            _hud.SetRound(Mathf.Min(_core.LocksOpened + 1, _config.Memory.lockCount), _config.Memory.lockCount);
+            _hud.SetLocksOpened(_core.LocksOpened);
+        }
+
+        private void Finish(bool won)
+        {
+            if (_completed) return;
+            _completed = true;
+            _running = false;
+            _acceptingInput = false;
+
+            var result = new EncounterResult
+            {
+                Won = won,
+                NextRouteHint = "Results"
+            };
+            if (won) result.Rewards.Flags.Add("gate_drone_cleared");
+
+            ProgressionService.ApplyResult(result, EncounterId);
+            StoryDirector.NotifyEncounterCompleted(EncounterId, won);
+            Completed?.Invoke(result);
+
+            if (_host != null)
+            {
+                if (won) _host.ReportWin();
+                else _host.ReportLoss();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (Active == this) Active = null;
+        }
+    }
+}

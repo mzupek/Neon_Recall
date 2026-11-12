@@ -42,21 +42,23 @@ namespace NeonRecall.Shell
             }
 
             var host = ShellBattleHost.Ensure();
-            IBattleSession session = TryCreateGateHack(host) ?? StubBattleSession.Create(host);
+            IBattleSession session = TryCreateGateDrone(host) ?? StubBattleSession.Create(host);
             host.Boot(session);
             Debug.Log($"[ShellBootstrap] Adventure shell ready with {session.GetType().Name}");
         }
 
-        private static IBattleSession TryCreateGateHack(ShellBattleHost host)
+        private static IBattleSession TryCreateGateDrone(ShellBattleHost host)
         {
             try
             {
+                // Framework path: MemoryGameCore + IEncounter. StoryboardPlayer stays sidelined.
+                GameDefinitionLoader.LoadOrThrow();
                 ForgeExportLoader.LoadOrThrow();
-                return GateHackBattleSession.Create(host);
+                return Framework.GateDroneEncounter.Create(host);
             }
             catch (System.Exception ex)
             {
-                Debug.LogWarning($"[ShellBootstrap] GateHack unavailable, using stub. ({ex.Message})");
+                Debug.LogWarning($"[ShellBootstrap] GateDroneEncounter unavailable, using stub. ({ex.Message})");
                 return null;
             }
         }
