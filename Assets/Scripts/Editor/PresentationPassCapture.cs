@@ -151,7 +151,18 @@ namespace NeonRecall.Editor
             if (EditorApplication.isCompiling)
                 return;
 
-            EditorApplication.isPaused = false;
+            // Under MCP the player loop often freezes while Editor update still runs.
+            // Pause + Step forces one PlayMode frame per editor tick so cues/logic advance.
+            if (!EditorApplication.isPaused)
+                EditorApplication.isPaused = true;
+            try
+            {
+                EditorApplication.Step();
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("[PresentationPassCapture] Step failed: " + ex.Message);
+            }
 
             if (_pendingCapture != null)
             {
