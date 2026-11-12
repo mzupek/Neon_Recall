@@ -2,11 +2,14 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using NeonRecall.Game.Modes;
 using NeonRecall.UI;
+using NeonRecall.Shell.GateHack;
+using NeonRecall.IndieForge;
 
 namespace NeonRecall.Shell
 {
     /// <summary>
     /// Auto-wires the Adventure shell on Adventure_Puzzle with no Inspector setup.
+    /// Prefers GateHack when the Indie Forge export is present; otherwise stub battle.
     /// Classic Gameplay is never touched.
     /// </summary>
     public static class ShellBootstrap
@@ -30,7 +33,6 @@ namespace NeonRecall.Shell
 
             StripClassicUi();
 
-            // Retire the legacy enemy-HP BattleController for Adventure shell runs.
             foreach (var legacy in Object.FindObjectsByType<BattleController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 legacy.enabled = false;
@@ -38,9 +40,24 @@ namespace NeonRecall.Shell
             }
 
             var host = ShellBattleHost.Ensure();
-            var stub = StubBattleSession.Create(host);
-            host.Boot(stub);
-            Debug.Log("[ShellBootstrap] Adventure shell + StubBattleSession ready");
+            IBattleSession session = TryCreateGateHack(host) ?? StubBattleSession.Create(host);
+            host.Boot(session);
+            Debug.Log($"[ShellBootstrap] Adventure shell ready with {session.GetType().Name}");
+        }
+
+        private static IBattleSession TryCreateGateHack(ShellBattleHost host)
+        {
+            try
+            {
+                // Validate export exists before committing to GateHack.
+                ForgeExportLoader.LoadOrThrow();
+                return GateHackBattleSession.Create(host);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[ShellBootstrap] GateHack unavailable, using stub. ({ex.Message})");
+                return null;
+            }
         }
 
         private static void StripClassicUi()

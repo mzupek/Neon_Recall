@@ -235,6 +235,14 @@ namespace NeonRecall.Game.Modes
                 CompleteEncounter(false);
             }
         }
+
+        /// <summary>
+        /// Syncs displayed/run HP without auto-failing the encounter (battle owns fail flow).
+        /// </summary>
+        public void SetPlayerHp(int hp)
+        {
+            PlayerHP = Mathf.Clamp(hp, 0, PlayerMaxHP);
+        }
         
         public void UseEnergy(int amount)
         {
