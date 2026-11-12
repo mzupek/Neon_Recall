@@ -183,6 +183,53 @@ namespace NeonRecall.Shell
             _sfx.PlayOneShot(clip, Mathf.Clamp01(volumeScale) * AudioVolumeService.SfxVolume);
         }
 
+        /// <summary>Stop cue/stinger SFX immediately (or with a short volume fade).</summary>
+        public IEnumerator StopSfxFade(float duration = 0.12f)
+        {
+            if (_sfx == null || !_sfx.isPlaying)
+            {
+                if (_sfx != null) { _sfx.Stop(); _sfx.clip = null; }
+                yield break;
+            }
+
+            float start = _sfx.volume;
+            float t = 0f;
+            duration = Mathf.Max(0.01f, duration);
+            while (t < duration)
+            {
+                t += Time.unscaledDeltaTime;
+                _sfx.volume = Mathf.Lerp(start, 0f, t / duration);
+                yield return null;
+            }
+            _sfx.Stop();
+            _sfx.clip = null;
+            _sfx.volume = AudioVolumeService.SfxVolume;
+        }
+
+        public void StopSfxImmediate()
+        {
+            if (_sfx == null) return;
+            _sfx.Stop();
+            _sfx.clip = null;
+            _sfx.volume = AudioVolumeService.SfxVolume;
+        }
+
+        /// <summary>Non-music AudioSources still playing outside the shell music/SFX bus.</summary>
+        public int CountOrphanSfxPlaying()
+        {
+            int n = 0;
+            foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (src == null || !src.isPlaying || src.clip == null) continue;
+                if (src.transform.IsChildOf(transform)) continue;
+                if (src.loop || src.clip.length > 5f) continue;
+                n++;
+            }
+            return n;
+        }
+
+        public bool IsSfxPlaying => _sfx != null && _sfx.isPlaying;
+
         public void StopMusic()
         {
             if (_musicA != null) _musicA.Stop();

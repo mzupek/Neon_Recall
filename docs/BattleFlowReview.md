@@ -67,28 +67,42 @@ stateDiagram-v2
 
 | Wait point | Must block? | Currently blocks? | Advance path without player input? |
 |------------|-------------|-------------------|--------------------------------------|
-| Tap-to-skip intro (Establish / VS) | Optional skip | Soft skip via `_skipRequested` / `WasSkipPressed` | **Timer**: shot `durationOverride` (2.2s / 2.6s) auto-ends if no skip — **OK** |
+| Establish / VS Intro | **Tap to continue** | `CuePlayer.PlayAndHold` | **None** — timers removed |
 | Watch playback | No (timed show) | Timed `WatchStepDelay` loop | **Timer**: `PlayWatch` — **OK** (only timed sequence) |
-| **YOUR TURN** | **Indefinite** | **YES in core/encounter** (`WaitForYourTurnResolution` while `IsWaitingForInput`) | **No player-path Press caller** except pad / debug |
-| Each pad press | Player | Gated by `_acceptingInput` + `PadInput.IsEnabled` | — |
-| Hit / Miss cue | Pause logic | `CoAwaitPendingCue` | Cue duration / pose fallback (~1.25s) then `ContinueAfter*` — **OK** |
-| Finisher / Defeat | Pause then Results | Same | — |
+| **YOUR TURN** | **Indefinite** | **YES** (`WaitForYourTurnResolution`) | Pad `Press` only |
+| Each pad press | Player | Gated by `_acceptingInput` + `IsCuePlaying` | — |
+| Hit / Miss / Finisher / Defeat | **Tap to continue** | `CuePlayer` + `CoAwaitPendingCue` | **None** — duration waits removed |
 | Results RETRY / TITLE | Player | Buttons on `ResultsController` | — |
+
+### Root cause of “zips through shots” (Matt play-test, harness OFF)
+
+**REAL bug (not harness):** cutscene cues completed on wall-clock timers and shot `durationSec`, so Establish/VS/Hit/Miss/Finisher/Defeat auto-advanced and cut audio mid-start.
+
+### Auto-advance paths removed (tap-to-continue now)
+
+| Former path | Was | Now |
+|-------------|-----|-----|
+| `PlaySkippableShot` 2.2s / 2.6s caps | Boot auto-end | **Deleted** — `CuePlayer.PlayAndHold` |
+| `StartVsMusicSkippable` 0.15s wait | Boot micro-timer | **Deleted** — music starts at VS, cue still holds |
+| `HitCueDuration` / `MissCueDuration` 1.25s | `PlayShotWithCameraFx` wait | **Deleted** |
+| `FinisherDuration` / `DefeatDuration` 2.0s | `PlayShot(honorDuration:true)` | **Deleted** |
+| `PoseFlashHold` 0.85s fallback waits | Hit/Miss fallback | **Deleted** (0.15s settle into hold only) |
+| `StoryboardPlayer.PlayShot(honorDuration:true)` for cues | Shot `durationSec` ends cue | Cues use `PlayCueContent` (no duration end) |
+| `VideoPlayer.isLooping = true` on cues | Clip never “ended” meaningfully; outer timer ended cue | Play-once + `loopPointReached` → **hold last frame** |
+| `VideoPlayer.loopPointReached` | Unused | Freezes frame for hold; does **not** complete cue |
+| Boot `finally` → `EnsureLockMusic` | World 3 during/after boot timers | World 3 only on first **WATCH** |
 
 ### Flags — anything that advances core without Press
 
 | Path | Severity | Evidence |
 |------|----------|----------|
-| `PresentationPassCapture` Editor harness auto `DebugFinishWatchImmediate` / `DebugPressExpected` | **HIGH (Editor)** | `PresentationPassCapture.cs` Solve/Drain steps. SessionState key `NeonRecall.PresentationPass.Armed` can remain true after agent runs → **next Editor PlayMode auto-solves**. Matches “broke after presentation commits” for Matt-in-Editor. |
+| `PresentationPassCapture` Editor harness | **HIGH (Editor)** if armed | Menu-only; disarmed when Edit Mode idle |
 | `DebugForceMissOnce` / `_forceMissOnce` | Low | Only if flag set |
 | `MemoryGameCore` YourTurn timer | None | Explicitly empty `TickIdle` |
-| Presenter → core | None | Presenter never calls `Press` / `FinishWatch` / `ContinueAfter*` |
-| `StoryboardPlayer` event bindings | SFX only | `ApplyBinding` → `playSfx` only |
-| Classic `GameModeController` auto-run | Low if unused | Not started by shell; still **should be disabled** defensively |
+| Presenter → core | None | Presenter never Presses |
+| Classic auto-run | Low | Disabled by bootstrap |
 
-**Root cause (input feel / Editor):** Presentation capture harness + sticky SessionState can auto-inject input in Editor. Player-path YOUR TURN wait is implemented correctly but was never proven with a long no-input PlayMode test (old test: 30 frames only).
-
-**Hardening required:** disarm SessionState by default; disable Classic controllers on Adventure; block pad while `IsCuePlaying`; add 15s no-input PlayMode test.
+**Matt confirmation:** harness OFF still zipped → timer auto-advance was the player-facing bug. Fixed via generic `CuePlayer` + `ICue`.
 
 ---
 
@@ -151,14 +165,15 @@ Probe via Step-driven PlayMode (see `Artifacts/PresentationPass/audio_probe.txt`
 | Debug APIs (`DebugPress*`, `DebugForceEndBoot`) | Called by harnesses/tests only | No self-arm | — | — |
 | MCP / agent PlayMode | External | Can Step + AttachRunnerNow while Matt plays | N/A | **Must not leave Play running** |
 
-### Verdict
+### Verdict (updated after Matt harness-OFF play-test)
 
 | Symptom | Caused by harness? | Reproduces with harness OFF? |
 |---------|--------------------|------------------------------|
-| **Doesn’t wait for input** | **Likely YES in Editor** if `PresentationPass.Armed` was left true after agent capture (auto-press). Concurrent MCP Play/Step while Matt played can also steal focus / freeze frames. | **No** — `MemoryGameCore` + `WaitForYourTurnResolution` have no timeout; pad only advances on Press. |
-| **Stacked audio** | **No — real bug** | **Yes** — `StoryboardPlayer.RunAudio` played Forge `role:music` world beds as SFX because UUID names failed `IsWorldLoop`. Fixed by skipping music-role beds + single-bus `PlayMusicImmediate`. |
+| **Cues zip / audio cut** | **No — real bug** | **Yes** — shot duration timers auto-advanced Establish/VS/Hit/Miss/Finisher/Defeat. Fixed with `CuePlayer` tap-to-continue. |
+| **YOUR TURN pad wait** | Harness can fake presses if armed | **No** — core wait is indefinite; pad only |
+| **Stacked music beds** | **No — real bug** | **Yes** — music-role Forge beds on SFX; fixed + single bus World2→World3 |
 
-Plain Play of Title → Adventure with no menus and no arm files: YOUR TURN waits; only one music bus after the audio fix.
+Plain Play: cues hold for tap; Watch is timed; YOUR TURN waits on pad; one music bus.
 
 ---
 

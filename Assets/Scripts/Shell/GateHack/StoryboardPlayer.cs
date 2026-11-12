@@ -31,6 +31,9 @@ namespace NeonRecall.Shell.GateHack
         public Image HeroImage { get; private set; }
         public Image DroneImage { get; private set; }
         public CanvasGroup RootGroup => _rootGroup;
+        public bool HasVideoBackground { get; private set; }
+        public bool IsVideoPlaying =>
+            _video != null && _video.isPlaying && !_video.isLooping;
 
         public static StoryboardPlayer Create(Transform parent, ForgeExportLoader loader)
         {
@@ -109,7 +112,7 @@ namespace NeonRecall.Shell.GateHack
             bool ignoreAuthoredCamera = true)
         {
             ClearLayers();
-            ApplyBackground(shot);
+            ApplyBackground(shot, loopVideo: honorDuration);
             BuildLayers(shot);
             if (ignoreAuthoredCamera)
             {
@@ -125,12 +128,73 @@ namespace NeonRecall.Shell.GateHack
             StartCoroutine(RunCues(shot));
             StartCoroutine(RunLayerKeys(shot));
 
+            // honorDuration is legacy timed auto-advance — CuePlayer path uses honorDuration:false
+            // and waits on video/settle separately. Do not add new duration waits for cues.
             if (honorDuration)
             {
                 float dur = durationOverride ?? shot.durationSec;
-                // Realtime so a paused Classic timescale cannot freeze the GateHack timeline.
                 yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, dur));
             }
+        }
+
+        /// <summary>
+        /// Start shot visuals/audio without any duration auto-end. Yields until video finishes
+        /// (play-once) or a short settle for stills — then caller/CuePlayer holds for tap.
+        /// </summary>
+        public IEnumerator PlayCueContent(StoryboardShot shot, bool ignoreAuthoredCamera = true)
+        {
+            ClearLayersKeepVideoShell();
+            ApplyBackground(shot, loopVideo: false);
+            BuildLayers(shot);
+            if (ignoreAuthoredCamera) ResetCameraWide();
+            else ApplyCamera(shot, 0f);
+
+            StartCoroutine(RunAudio(shot));
+            StartCoroutine(RunEffects(shot));
+            StartCoroutine(RunCues(shot));
+            StartCoroutine(RunLayerKeys(shot));
+
+            if (HasVideoBackground)
+            {
+                // Wait for prepare + play-once end. No duration fallback that advances the cue.
+                float prepareGuard = 8f;
+                while (prepareGuard > 0f && (_video == null || !_video.isPrepared))
+                {
+                    prepareGuard -= Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                while (_video != null && (_video.isPlaying || (_video.isPrepared && !_video.isPaused &&
+                       _video.frameCount > 0 && (ulong)_video.frame + 1 < _video.frameCount)))
+                {
+                    if (_video.frameCount > 0 && (ulong)_video.frame + 1 >= _video.frameCount)
+                        break;
+                    yield return null;
+                }
+            }
+            else
+            {
+                // Stills: brief settle so audio/FX start; CuePlayer then holds (not an advance).
+                yield return new WaitForSecondsRealtime(0.15f);
+            }
+        }
+
+        public void FreezeVideoAtCurrentFrame()
+        {
+            if (_video == null) return;
+            if (_video.isPlaying) _video.Pause();
+        }
+
+        public void StopVideoKeepFrame()
+        {
+            FreezeVideoAtCurrentFrame();
+        }
+
+        /// <summary>Stop timeline coroutines + video without wiping the held last frame.</summary>
+        public void StopTimelinesKeepFrame()
+        {
+            StopAllCoroutines();
+            FreezeVideoAtCurrentFrame();
         }
 
         public void ResetCameraWide()
@@ -145,7 +209,13 @@ namespace NeonRecall.Shell.GateHack
         public void StopAll()
         {
             StopAllCoroutines();
-            if (_video != null) _video.Stop();
+            HasVideoBackground = false;
+            if (_video != null)
+            {
+                _video.loopPointReached -= OnVideoLoopPoint;
+                _video.Stop();
+            }
+            if (_videoImage != null) _videoImage.enabled = false;
             ClearLayers();
         }
 
@@ -340,9 +410,14 @@ namespace NeonRecall.Shell.GateHack
             shot.effects.Add(new StoryboardEffectKey { t = t, presetId = preset.id });
         }
 
-        private void ApplyBackground(StoryboardShot shot)
+        private void ApplyBackground(StoryboardShot shot, bool loopVideo = true)
         {
-            if (_video != null) _video.Stop();
+            HasVideoBackground = false;
+            if (_video != null)
+            {
+                _video.loopPointReached -= OnVideoLoopPoint;
+                _video.Stop();
+            }
             if (_videoImage != null) _videoImage.enabled = false;
             if (_background != null)
             {
@@ -356,10 +431,17 @@ namespace NeonRecall.Shell.GateHack
             {
                 string path = _loader.GetClipAbsolutePath(shot.background.clipId);
                 _video.url = path;
-                _video.isLooping = true;
+                // Cue path: play once then hold last frame. Legacy timed shots may still loop.
+                _video.isLooping = loopVideo;
+                HasVideoBackground = true;
                 _video.Prepare();
                 _video.prepareCompleted -= OnVideoPrepared;
                 _video.prepareCompleted += OnVideoPrepared;
+                if (!loopVideo)
+                {
+                    _video.loopPointReached -= OnVideoLoopPoint;
+                    _video.loopPointReached += OnVideoLoopPoint;
+                }
                 return;
             }
 
@@ -385,7 +467,28 @@ namespace NeonRecall.Shell.GateHack
             _videoImage.texture = vp.texture;
             _videoImage.enabled = true;
             if (_background != null) _background.enabled = false;
+            // Visual-only by default; stingers are on ShellMusicService SFX.
+            vp.audioOutputMode = VideoAudioOutputMode.None;
             vp.Play();
+        }
+
+        private void OnVideoLoopPoint(VideoPlayer vp)
+        {
+            // Play-once cues: freeze on last frame for CuePlayer hold.
+            if (vp != null && !vp.isLooping)
+            {
+                vp.Pause();
+            }
+        }
+
+        private void ClearLayersKeepVideoShell()
+        {
+            foreach (var go in _spawnedLayers)
+            {
+                if (go != null) Destroy(go);
+            }
+            _spawnedLayers.Clear();
+            _layerImages.Clear();
         }
 
         private void BuildLayers(StoryboardShot shot)

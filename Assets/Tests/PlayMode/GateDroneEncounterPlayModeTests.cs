@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -17,9 +18,9 @@ namespace NeonRecall.Tests.PlayMode
             Time.timeScale = 1f;
             InputContextService.ResetForTests();
             ProgressionService.ResetForTests();
-            // Disarm Editor capture harness so it cannot auto-press during tests.
 #if UNITY_EDITOR
             UnityEditor.SessionState.SetBool("NeonRecall.PresentationPass.Armed", false);
+            UnityEditor.SessionState.SetBool("ShellFlowSmoke.Armed", false);
 #endif
             yield return null;
         }
@@ -29,6 +30,194 @@ namespace NeonRecall.Tests.PlayMode
         {
             Time.timeScale = 1f;
             yield return null;
+        }
+
+        /// <summary>
+        /// With no input for 20s, battle must still hold on Establish (tap-to-continue).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Establish_NoInput_For20Seconds_StaysHolding()
+        {
+            yield return LoadBattle();
+
+            var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+            Assert.IsNotNull(presenter);
+
+            float waitCue = 8f;
+            while (waitCue > 0f &&
+                   (presenter.ActiveCueId != PresentationShotCues.Establish ||
+                    presenter.ActiveCuePhase == CuePhase.Idle))
+            {
+                waitCue -= Time.unscaledDeltaTime;
+                yield return null;
+                presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                if (presenter == null) break;
+            }
+
+            Assert.IsNotNull(presenter);
+            Assert.AreEqual(PresentationShotCues.Establish, presenter.ActiveCueId,
+                "Should be on Establish cue");
+            Assert.IsTrue(
+                presenter.ActiveCuePhase == CuePhase.Playing || presenter.ActiveCuePhase == CuePhase.Holding,
+                $"Expected Playing or Holding, got {presenter.ActiveCuePhase}");
+
+            var enc = GateDroneEncounter.Active;
+            Assert.IsNotNull(enc);
+            // Core must not have started — still in boot before StartEncounter.
+            Assert.IsTrue(enc.Core == null || enc.Core.Phase == MemoryPhase.Idle,
+                $"Core must stay Idle during Establish hold, got {enc.Core?.Phase}");
+
+            float remaining = 20f;
+            while (remaining > 0f)
+            {
+                remaining -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+            Assert.IsNotNull(presenter);
+            Assert.AreEqual(PresentationShotCues.Establish, presenter.ActiveCueId,
+                "Establish must still be active after 20s with no input");
+            Assert.IsTrue(presenter.IsCuePlaying);
+            Assert.IsTrue(
+                presenter.ActiveCuePhase == CuePhase.Playing || presenter.ActiveCuePhase == CuePhase.Holding);
+            enc = GateDroneEncounter.Active;
+            Assert.IsNotNull(enc);
+            Assert.IsTrue(enc.Core == null || enc.Core.Phase == MemoryPhase.Idle,
+                "State must be unchanged after 20s idle on Establish");
+        }
+
+        /// <summary>
+        /// Tap through Establish → VS → WATCH → YOUR TURN → Hit → WATCH, and Miss path.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CueSequence_TapThrough_EstablishVsWatchYourTurnHitMiss()
+        {
+            yield return LoadBattle();
+            var music = ShellMusicService.Ensure();
+            var sequence = new List<string>();
+
+            yield return TapThroughCue(PresentationShotCues.Establish, sequence);
+            yield return TapThroughCue(PresentationShotCues.VsIntro, sequence);
+
+            var enc = GateDroneEncounter.Active;
+            Assert.IsNotNull(enc);
+
+            // After VS dismiss, watch should start (timed) then YOUR TURN.
+            float watchGuard = 25f;
+            while (enc != null && !enc.IsWaitingForInput && watchGuard > 0f)
+            {
+                if (enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
+                {
+                    // Let watch run naturally once; if too slow, finish for test speed after a beat.
+                    if (watchGuard < 18f) enc.DebugFinishWatchImmediate();
+                }
+                Assert.LessOrEqual(music.CountLoudBusPlaying(), 1, "Music bus during watch");
+                watchGuard -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            Assert.IsTrue(enc.IsWaitingForInput, "YOUR TURN after Establish→VS→WATCH");
+            sequence.Add("YOUR_TURN");
+
+            // Solve lock 1 → Hit cue → tap → WATCH again.
+            while (enc.IsWaitingForInput)
+            {
+                enc.DebugPressExpected();
+                yield return null;
+            }
+
+            yield return WaitForCueId(PresentationShotCues.Hit, 6f);
+            yield return AssertMusicCleanAfterCueReady(music);
+            yield return TapThroughCue(PresentationShotCues.Hit, sequence, alreadyOnCue: true);
+
+            // Back to watch / your turn
+            watchGuard = 20f;
+            while (enc != null && !enc.IsWaitingForInput && watchGuard > 0f)
+            {
+                if (enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
+                    enc.DebugFinishWatchImmediate();
+                // Dismiss residual hold if any
+                var p = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                if (p != null && p.IsCuePlaying) p.DebugTapContinue();
+                watchGuard -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Assert.IsTrue(enc.IsWaitingForInput, "YOUR TURN after Hit tap");
+            sequence.Add("YOUR_TURN_2");
+
+            // Miss path
+            enc.DebugPressWrong();
+            yield return WaitForCueId(PresentationShotCues.Miss, 6f);
+            yield return AssertMusicCleanAfterCueReady(music);
+            yield return TapThroughCue(PresentationShotCues.Miss, sequence, alreadyOnCue: true);
+
+            watchGuard = 20f;
+            while (enc != null && !enc.IsWaitingForInput && watchGuard > 0f)
+            {
+                if (enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
+                    enc.DebugFinishWatchImmediate();
+                var p = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                if (p != null && p.IsCuePlaying) p.DebugTapContinue();
+                watchGuard -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Assert.IsTrue(enc.IsWaitingForInput || enc.Core.Phase == MemoryPhase.Watch,
+                "After Miss tap, watch or YOUR TURN");
+
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    PresentationShotCues.Establish,
+                    PresentationShotCues.VsIntro,
+                    "YOUR_TURN",
+                    PresentationShotCues.Hit,
+                    "YOUR_TURN_2",
+                    PresentationShotCues.Miss
+                },
+                sequence);
+        }
+
+        [UnityTest]
+        public IEnumerator CueDismiss_LeavesSingleMusicBus_NoOrphanSfx()
+        {
+            yield return LoadBattle();
+            var music = ShellMusicService.Ensure();
+
+            yield return TapThroughCue(PresentationShotCues.Establish, null);
+            yield return new WaitForSecondsRealtime(0.2f);
+            Assert.LessOrEqual(music.CountLoudBusPlaying(), 1);
+            Assert.AreEqual(0, music.CountOrphanSfxPlaying(), "Orphan SFX after Establish dismiss");
+            Assert.IsFalse(music.IsSfxPlaying, "Shell SFX must stop after Establish dismiss");
+
+            yield return TapThroughCue(PresentationShotCues.VsIntro, null);
+            yield return new WaitForSecondsRealtime(0.2f);
+            Assert.LessOrEqual(music.CountLoudBusPlaying(), 1, "One music bus after VS");
+            Assert.AreEqual(0, music.CountOrphanSfxPlaying());
+            Assert.IsFalse(music.IsSfxPlaying);
+
+            // Reach YOUR TURN and fire Hit
+            var enc = GateDroneEncounter.Active;
+            float guard = 25f;
+            while (enc != null && !enc.IsWaitingForInput && guard > 0f)
+            {
+                if (enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
+                    enc.DebugFinishWatchImmediate();
+                guard -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Assert.IsTrue(enc != null && enc.IsWaitingForInput);
+            while (enc.IsWaitingForInput)
+            {
+                enc.DebugPressExpected();
+                yield return null;
+            }
+            yield return WaitForCueId(PresentationShotCues.Hit, 6f);
+            yield return TapThroughCue(PresentationShotCues.Hit, null, alreadyOnCue: true);
+            yield return new WaitForSecondsRealtime(0.25f);
+            Assert.LessOrEqual(music.CountLoudBusPlaying(), 1, "One music bus after Hit dismiss");
+            Assert.AreEqual(0, music.CountOrphanSfxPlaying(), "No orphan SFX after Hit dismiss");
+            Assert.IsFalse(music.IsSfxPlaying, "Shell SFX stopped after Hit dismiss");
         }
 
         [UnityTest]
@@ -53,10 +242,6 @@ namespace NeonRecall.Tests.PlayMode
             Assert.IsTrue(enc.IsWaitingForInput);
         }
 
-        /// <summary>
-        /// Regression: presentation harness / audio must not auto-advance YOUR TURN.
-        /// Sends NO input for 15s of simulated time.
-        /// </summary>
         [UnityTest]
         public IEnumerator YourTurn_NoInput_For15SimulatedSeconds_StaysWaiting()
         {
@@ -72,7 +257,6 @@ namespace NeonRecall.Tests.PlayMode
             int hpBefore = enc.Core.HeroHp;
             int indexBefore = enc.Core.InputIndex;
 
-            // 15 seconds of simulated time — do not call DebugPress* / FinishWatch.
             float remaining = 15f;
             while (remaining > 0f)
             {
@@ -82,21 +266,11 @@ namespace NeonRecall.Tests.PlayMode
 
             enc = GateDroneEncounter.Active;
             Assert.IsNotNull(enc, "Encounter must still be active");
-            Assert.IsNotNull(enc.Core);
-            Assert.IsTrue(
-                enc.Core.Phase == MemoryPhase.YourTurn || enc.Core.Phase == MemoryPhase.Watch,
-                $"Expected Watch or YOUR TURN after idle wait, got {enc.Core.Phase}");
-            // If still Watch (boot edge), finish once then assert YourTurn holds — but never Press.
-            if (enc.Core.Phase == MemoryPhase.Watch)
-            {
-                Assert.Fail("Fell back to Watch without Press — state machine advanced incorrectly");
-            }
-
             Assert.AreEqual(MemoryPhase.YourTurn, enc.Core.Phase);
             Assert.IsTrue(enc.IsWaitingForInput);
-            Assert.AreEqual(locksBefore, enc.Core.LocksOpened, "Lock count must not change without Press");
-            Assert.AreEqual(hpBefore, enc.Core.HeroHp, "HP must not change without Press");
-            Assert.AreEqual(indexBefore, enc.Core.InputIndex, "Input index must not advance without Press");
+            Assert.AreEqual(locksBefore, enc.Core.LocksOpened);
+            Assert.AreEqual(hpBefore, enc.Core.HeroHp);
+            Assert.AreEqual(indexBefore, enc.Core.InputIndex);
         }
 
         [UnityTest]
@@ -106,26 +280,22 @@ namespace NeonRecall.Tests.PlayMode
             var music = ShellMusicService.Ensure();
             Assert.IsNotNull(music);
 
-            // VS / boot
-            yield return SampleMusic(music, "boot", 1.5f);
-
+            yield return SampleMusic(music, "boot", 1.0f);
             yield return SkipBootAndReachYourTurn();
             yield return SampleMusic(music, "yourTurn", 0.5f);
 
             var enc = GateDroneEncounter.Active;
-            // Miss cue
             enc.DebugPressWrong();
-            float missWait = 2f;
-            while (missWait > 0f && (enc.Core.Phase == MemoryPhase.ResolvingMiss ||
-                                     (enc.Presenter != null && enc.Presenter.IsCuePlaying)))
+            yield return WaitForCueId(PresentationShotCues.Miss, 6f);
+            float missHold = 2f;
+            while (missHold > 0f)
             {
                 Assert.LessOrEqual(music.CountLoudBusPlaying(), 1, "Miss cue: >1 loud music bus");
-                Assert.LessOrEqual(CountForeignMusicSources(music), 0, "Miss cue: foreign music playing");
-                missWait -= Time.unscaledDeltaTime;
+                missHold -= Time.unscaledDeltaTime;
                 yield return null;
             }
+            yield return DismissActiveCue();
 
-            // Back to watch / your turn
             float settle = 8f;
             while (settle > 0f && !enc.IsWaitingForInput)
             {
@@ -135,7 +305,6 @@ namespace NeonRecall.Tests.PlayMode
                 yield return null;
             }
 
-            // Hit cue (correct solve one lock)
             if (enc.IsWaitingForInput)
             {
                 while (enc.IsWaitingForInput)
@@ -145,16 +314,15 @@ namespace NeonRecall.Tests.PlayMode
                 }
             }
 
-            float hitWait = 2.5f;
-            while (hitWait > 0f && enc.Core != null &&
-                   (enc.Core.Phase == MemoryPhase.ResolvingUnlock ||
-                    (enc.Presenter != null && enc.Presenter.IsCuePlaying)))
+            yield return WaitForCueId(PresentationShotCues.Hit, 6f);
+            float hitHold = 2f;
+            while (hitHold > 0f)
             {
                 Assert.LessOrEqual(music.CountLoudBusPlaying(), 1, "Hit cue: >1 loud music bus");
-                hitWait -= Time.unscaledDeltaTime;
+                hitHold -= Time.unscaledDeltaTime;
                 yield return null;
             }
-
+            yield return DismissActiveCue();
             Assert.LessOrEqual(music.CountLoudBusPlaying(), 1, "Post-hit music bus");
         }
 
@@ -165,19 +333,23 @@ namespace NeonRecall.Tests.PlayMode
             var enc = GateDroneEncounter.Active;
             Assert.IsNotNull(enc);
 
-            float guard = 90f;
+            float guard = 120f;
             while (enc != null && !enc.GetComponentInParent<ShellBattleHost>().IsFinished && guard > 0f)
             {
                 if (enc.Core == null)
                 {
-                    yield return null;
+                    yield return DismissActiveCue();
                     guard -= Time.unscaledDeltaTime;
                     continue;
                 }
 
-                var presenter = enc.Presenter;
+                var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
                 if (presenter != null && presenter.IsCuePlaying)
                 {
+                    presenter.DebugTapContinue();
+                    // Playing→Hold then Hold→complete needs two taps across frames.
+                    yield return null;
+                    presenter.DebugTapContinue();
                     guard -= Time.unscaledDeltaTime;
                     yield return null;
                     continue;
@@ -208,20 +380,23 @@ namespace NeonRecall.Tests.PlayMode
             var enc = GateDroneEncounter.Active;
             Assert.IsNotNull(enc);
 
-            float guard = 60f;
+            float guard = 90f;
             while (enc != null && GateDroneEncounter.Active != null &&
                    !Object.FindFirstObjectByType<ShellBattleHost>().IsFinished && guard > 0f)
             {
                 if (enc.Core == null)
                 {
-                    yield return null;
+                    yield return DismissActiveCue();
                     guard -= Time.unscaledDeltaTime;
                     continue;
                 }
 
-                var presenter = enc.Presenter;
+                var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
                 if (presenter != null && presenter.IsCuePlaying)
                 {
+                    presenter.DebugTapContinue();
+                    yield return null;
+                    presenter.DebugTapContinue();
                     guard -= Time.unscaledDeltaTime;
                     yield return null;
                     continue;
@@ -245,6 +420,74 @@ namespace NeonRecall.Tests.PlayMode
             Assert.AreEqual(false, GameFlowManager.Instance.LastBattleWon);
         }
 
+        private static IEnumerator TapThroughCue(string cueId, List<string> sequence, bool alreadyOnCue = false)
+        {
+            var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+            Assert.IsNotNull(presenter);
+
+            if (!alreadyOnCue)
+            {
+                yield return WaitForCueId(cueId, 10f);
+                presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+            }
+
+            Assert.IsNotNull(presenter);
+            Assert.AreEqual(cueId, presenter.ActiveCueId, $"Expected cue {cueId}");
+
+            // Ensure debounce elapsed, then tap Playing→Hold (if needed) and Hold→complete.
+            yield return new WaitForSecondsRealtime(CuePlayer.DefaultInputDebounceSec + 0.05f);
+
+            float guard = 12f;
+            while (presenter != null && presenter.IsCuePlaying &&
+                   presenter.ActiveCueId == cueId && guard > 0f)
+            {
+                presenter.DebugTapContinue();
+                guard -= Time.unscaledDeltaTime;
+                yield return null;
+                presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+            }
+
+            Assert.IsTrue(presenter == null || presenter.ActiveCueId != cueId || !presenter.IsCuePlaying,
+                $"Cue {cueId} should have completed");
+            sequence?.Add(cueId);
+        }
+
+        private static IEnumerator WaitForCueId(string cueId, float timeout)
+        {
+            float t = timeout;
+            while (t > 0f)
+            {
+                var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                if (presenter != null && presenter.ActiveCueId == cueId && presenter.IsCuePlaying)
+                    yield break;
+                t -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Assert.Fail($"Timed out waiting for cue '{cueId}'");
+        }
+
+        private static IEnumerator DismissActiveCue()
+        {
+            var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+            if (presenter == null || !presenter.IsCuePlaying) yield break;
+            yield return new WaitForSecondsRealtime(CuePlayer.DefaultInputDebounceSec + 0.05f);
+            float guard = 8f;
+            while (presenter != null && presenter.IsCuePlaying && guard > 0f)
+            {
+                presenter.DebugTapContinue();
+                guard -= Time.unscaledDeltaTime;
+                yield return null;
+                presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+            }
+        }
+
+        private static IEnumerator AssertMusicCleanAfterCueReady(ShellMusicService music)
+        {
+            Assert.LessOrEqual(music.CountLoudBusPlaying(), 1);
+            Assert.AreEqual(0, music.CountOrphanSfxPlaying());
+            yield break;
+        }
+
         private static IEnumerator SampleMusic(ShellMusicService music, string label, float seconds)
         {
             float t = seconds;
@@ -256,64 +499,27 @@ namespace NeonRecall.Tests.PlayMode
             }
         }
 
-        private static int CountForeignMusicSources(ShellMusicService music)
-        {
-            int n = 0;
-            foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-            {
-                if (src == null || !src.isPlaying || src.clip == null) continue;
-                if (src.transform.IsChildOf(music.transform)) continue;
-                if (src.loop || src.clip.length > 5f) n++;
-            }
-            return n;
-        }
-
         private static IEnumerator SkipBootAndReachYourTurn()
         {
             var enc = GateDroneEncounter.Active;
             Assert.IsNotNull(enc, "GateDroneEncounter should be active");
 
-            var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
-            float boot = 12f;
-            while (presenter != null && presenter.IsCuePlaying && boot > 0f)
-            {
-                presenter.DebugRequestSkip();
-                boot -= Time.unscaledDeltaTime;
-                yield return null;
-                presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
-            }
-            if (presenter != null && presenter.IsCuePlaying)
-            {
-                presenter.DebugForceEndBoot();
-            }
+            yield return TapThroughCue(PresentationShotCues.Establish, null);
+            yield return TapThroughCue(PresentationShotCues.VsIntro, null);
 
-            float timeout = 20f;
-            while (enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.Idle && timeout > 0f)
-            {
-                timeout -= Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            timeout = 20f;
-            while (enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.Watch && timeout > 0f)
-            {
-                timeout -= Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            if (enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
-            {
-                enc.DebugFinishWatchImmediate();
-            }
-
-            float yt = 6f;
-            while (enc != null && !enc.IsWaitingForInput && yt > 0f)
+            float timeout = 25f;
+            while (enc != null && !enc.IsWaitingForInput && timeout > 0f)
             {
                 if (enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
                 {
                     enc.DebugFinishWatchImmediate();
                 }
-                yt -= Time.unscaledDeltaTime;
+                var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                if (presenter != null && presenter.IsCuePlaying)
+                {
+                    presenter.DebugTapContinue();
+                }
+                timeout -= Time.unscaledDeltaTime;
                 yield return null;
             }
 

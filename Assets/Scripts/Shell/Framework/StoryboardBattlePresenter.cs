@@ -8,27 +8,24 @@ namespace NeonRecall.Shell.Framework
 {
     /// <summary>
     /// Gate Drone presentation: persistent fighters + storyboard shot cues.
-    /// Does not own win/loss or pattern rules — only reacts to seam events.
+    /// Cutscene cues advance only via CuePlayer tap-to-continue — never on timers.
     /// </summary>
     public sealed class StoryboardBattlePresenter : MonoBehaviour, IEncounterPresenter
     {
-        private const float HitCueDuration = 1.25f;
-        private const float MissCueDuration = 1.25f;
-        private const float FinisherDuration = 2.0f;
-        private const float DefeatDuration = 2.0f;
-        private const float PoseFlashHold = 0.85f;
-
         private ForgeExportLoader _loader;
         private StoryboardPlayer _player;
         private ShellMusicService _music;
-        private Coroutine _cueRoutine;
-        private Coroutine _poseRestore;
+        private CuePlayer _cues;
+        private Coroutine _queuedCue;
         private bool _cuePlaying;
-        private bool _skipRequested;
         private bool _bootDone;
         private bool _lockMusicStarted;
+        private bool _vsMusicStarted;
 
-        public bool IsCuePlaying => _cuePlaying;
+        public bool IsCuePlaying => _cuePlaying || (_cues != null && _cues.IsCueActive);
+        public string ActiveCueId => _cues != null && _cues.IsCueActive ? _cues.Id : null;
+        public CuePhase ActiveCuePhase => _cues != null ? _cues.Phase : CuePhase.Idle;
+        public CuePlayer CuePlayer => _cues;
         public StoryboardPlayer Player => _player;
 
         public static StoryboardBattlePresenter Create(Transform parent, ForgeExportLoader loader)
@@ -43,6 +40,7 @@ namespace NeonRecall.Shell.Framework
             var presenter = go.AddComponent<StoryboardBattlePresenter>();
             presenter._loader = loader;
             presenter._player = StoryboardPlayer.Create(go.transform, loader);
+            presenter._cues = CuePlayer.Create(go.transform);
             presenter._music = ShellMusicService.Ensure();
             presenter._music.SilenceForeignAudio();
             return presenter;
@@ -57,7 +55,6 @@ namespace NeonRecall.Shell.Framework
             _player.SetCharacterPose(_loader.DroneCharacterId, "ready", false);
             _player.LayoutBattleFighters();
             _player.SetFightersVisible(true);
-            // Establish plate so fighters read clearly (no painted crowd).
             _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
             Debug.Log("[StoryboardBattlePresenter] Boot — fighters visible, wide camera");
         }
@@ -66,6 +63,7 @@ namespace NeonRecall.Shell.Framework
         {
             ApplyWatchStyling();
             SetIdlePoses();
+            // World 3 starts at first WATCH (after VS World 2), single bus.
             EnsureLockMusic();
         }
 
@@ -81,24 +79,23 @@ namespace NeonRecall.Shell.Framework
 
         public void OnMiss(int expected, int actual, int heroHpAfter)
         {
-            QueueCue(PlayMissCue());
+            QueueCue(PresentationShotCues.Miss, PlayMissContent());
         }
 
         public void OnLockOpened(int opened, int total)
         {
-            // Final lock is owned by OnWin (Finisher KO) — skip Hit so cues don't stack.
             if (opened >= total) return;
-            QueueCue(PlayHitCue());
+            QueueCue(PresentationShotCues.Hit, PlayHitContent());
         }
 
         public void OnWin()
         {
-            QueueCue(PlayWinCue());
+            QueueCue(PresentationShotCues.FinisherKo, PlayWinContent());
         }
 
         public void OnLose()
         {
-            QueueCue(PlayLoseCue());
+            QueueCue(PresentationShotCues.Defeat, PlayLoseContent());
         }
 
         public void OnPausedChanged(bool paused) { }
@@ -109,7 +106,7 @@ namespace NeonRecall.Shell.Framework
             try
             {
                 var shot = _loader.GetShotByNameOrThrow(refId);
-                QueueCue(_player.PlayShot(shot, honorDuration: true, ignoreAuthoredCamera: true));
+                QueueCue(refId, PlayShotContent(shot, versusLayout: false));
             }
             catch (System.Exception ex)
             {
@@ -126,62 +123,56 @@ namespace NeonRecall.Shell.Framework
             if (_bootDone) yield break;
             _bootDone = true;
             _cuePlaying = true;
-            _skipRequested = false;
 
             try
             {
-                // Cues from storyboard d43c1c66 — skippable; logic starts after hand-off to WATCH.
-                yield return PlaySkippableShot(PresentationShotCues.Establish, 2.2f, showVersusLayout: false);
-                if (!_skipRequested)
-                {
-                    yield return StartCoroutine(StartVsMusicSkippable());
-                }
-                if (!_skipRequested)
-                {
-                    yield return PlaySkippableShot(PresentationShotCues.VsIntro, 2.6f, showVersusLayout: true);
-                }
+                // Establish → tap → VS (World 2) → tap. No duration auto-advance.
+                yield return _cues.PlayAndHold(
+                    PresentationShotCues.Establish,
+                    PlayEstablishContent(),
+                    CuePlayer.DefaultInputDebounceSec,
+                    onEnterHold: () => _player.FreezeVideoAtCurrentFrame(),
+                    onDismiss: () => DismissCueAudio());
+
+                StartVsMusic();
+
+                yield return _cues.PlayAndHold(
+                    PresentationShotCues.VsIntro,
+                    PlayVsContent(),
+                    CuePlayer.DefaultInputDebounceSec,
+                    onEnterHold: () => _player.FreezeVideoAtCurrentFrame(),
+                    onDismiss: () => DismissCueAudio());
             }
             finally
             {
-                // Hand off to battle staging — fighters stay visible.
-                _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
-                _player.LayoutBattleFighters();
-                SetIdlePoses();
-                _player.SetFightersVisible(true);
-                _player.ResetCameraWide();
-                EnsureLockMusic();
+                RestageBattleAfterBoot();
+                // World 3 waits for first OnWatchStart — do not swap music here.
                 _cuePlaying = false;
             }
         }
 
         public IEnumerator CoAwaitPendingCue()
         {
-            while (_cuePlaying) yield return null;
+            while (IsCuePlaying) yield return null;
         }
 
-        /// <summary>Test/automation: request skip of the current boot shot.</summary>
-        public void DebugRequestSkip() => _skipRequested = true;
+        /// <summary>Test/automation: tap continue (Playing→Hold, Holding→complete).</summary>
+        public void DebugRequestSkip() => _cues?.DebugTapContinue();
 
-        /// <summary>
-        /// Test/automation: hard-stop boot/cues and restore battle staging.
-        /// Used when a PlayMode harness cannot rely on soft skip alone.
-        /// </summary>
+        public void DebugTapContinue() => _cues?.DebugTapContinue();
+
         public void DebugForceEndBoot()
         {
-            _skipRequested = true;
             _bootDone = true;
-            if (_cueRoutine != null)
+            _cues?.ForceComplete();
+            if (_queuedCue != null)
             {
-                StopCoroutine(_cueRoutine);
-                _cueRoutine = null;
+                StopCoroutine(_queuedCue);
+                _queuedCue = null;
             }
             StopAllCoroutines();
             _player?.StopAll();
-            _player?.SetStillBackground("backgrounds/1793895282747-01_establish.png");
-            _player?.LayoutBattleFighters();
-            SetIdlePoses();
-            _player?.SetFightersVisible(true);
-            _player?.ResetCameraWide();
+            RestageBattleAfterBoot();
             EnsureLockMusic();
             _cuePlaying = false;
         }
@@ -194,83 +185,84 @@ namespace NeonRecall.Shell.Framework
                    _player.HeroImage.color.a > 0.9f;
         }
 
-        private void QueueCue(IEnumerator routine)
+        private void QueueCue(string cueId, IEnumerator content)
         {
-            if (_cueRoutine != null) StopCoroutine(_cueRoutine);
-            _cueRoutine = StartCoroutine(RunCue(routine));
+            if (_queuedCue != null) StopCoroutine(_queuedCue);
+            _queuedCue = StartCoroutine(RunQueuedCue(cueId, content));
         }
 
-        private IEnumerator RunCue(IEnumerator routine)
+        private IEnumerator RunQueuedCue(string cueId, IEnumerator content)
         {
             _cuePlaying = true;
-            yield return routine;
+            // Stop prior cue audio before the next cue starts.
+            _music.StopSfxImmediate();
+            yield return _cues.PlayAndHold(
+                cueId,
+                content,
+                CuePlayer.DefaultInputDebounceSec,
+                onEnterHold: () =>
+                {
+                    _player.StopTimelinesKeepFrame();
+                    _player.FreezeVideoAtCurrentFrame();
+                },
+                onDismiss: () =>
+                {
+                    DismissCueAudio();
+                    if (cueId == PresentationShotCues.Hit || cueId == PresentationShotCues.Miss)
+                    {
+                        LayoutBattleStaging();
+                    }
+                });
             _cuePlaying = false;
-            _cueRoutine = null;
+            _queuedCue = null;
         }
 
-        private IEnumerator PlaySkippableShot(string shotName, float duration, bool showVersusLayout)
+        private IEnumerator PlayEstablishContent()
         {
-            StoryboardShot shot = null;
-            try { shot = _loader.GetShotByNameOrThrow(shotName); }
-            catch (System.Exception ex)
+            var shot = TryGetShot(PresentationShotCues.Establish);
+            _player.SetFightersVisible(true);
+            SetIdlePoses();
+            if (shot != null)
             {
-                Debug.LogWarning($"[StoryboardBattlePresenter] missing shot {shotName}: {ex.Message}");
-                yield break;
-            }
-
-            if (showVersusLayout)
-            {
-                _player.LayoutVersusFighters();
-                SetIdlePoses();
-                _player.SetFightersVisible(true);
-                StoryboardPlayer.EnsureEffect(shot, _loader.FindPresetByType("versus"), 0.05f);
+                yield return _player.PlayCueContent(shot, ignoreAuthoredCamera: true);
             }
             else
             {
-                _player.SetFightersVisible(true);
-                SetIdlePoses();
+                _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+                yield return new WaitForSecondsRealtime(0.15f);
             }
-
-            _skipRequested = false;
-            var play = StartCoroutine(_player.PlayShot(shot, honorDuration: true, durationOverride: duration, ignoreAuthoredCamera: true));
-            float t = 0f;
-            while (t < duration)
-            {
-                if (_skipRequested || WasSkipPressed())
-                {
-                    _skipRequested = true;
-                    _player.StopAll();
-                    break;
-                }
-                t += Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            if (play != null) StopCoroutine(play);
-            _player.ResetCameraWide();
         }
 
-        private IEnumerator PlayHitCue()
+        private IEnumerator PlayVsContent()
+        {
+            var shot = TryGetShot(PresentationShotCues.VsIntro);
+            _player.LayoutVersusFighters();
+            SetIdlePoses();
+            _player.SetFightersVisible(true);
+            if (shot != null)
+            {
+                StoryboardPlayer.EnsureEffect(shot, _loader.FindPresetByType("versus"), 0.05f);
+                yield return _player.PlayCueContent(shot, ignoreAuthoredCamera: true);
+            }
+            else
+            {
+                yield return _player.PlayVersusIntro(0.8f);
+            }
+        }
+
+        private IEnumerator PlayHitContent()
         {
             ApplyPosePair(heroSlot: "success", droneSlot: "hurt");
             _player.LayoutBattleFighters();
 
-            StoryboardShot shot = TryGetShot(PresentationShotCues.Hit);
+            var shot = TryGetShot(PresentationShotCues.Hit);
             if (shot != null)
             {
                 StoryboardPlayer.EnsureEffect(shot, _loader.FindPresetByType("flash"), 0.08f);
-                bool hasClip = shot.background != null && !string.IsNullOrEmpty(shot.background.clipId);
-                if (!hasClip)
-                {
-                    Debug.LogWarning("[StoryboardBattlePresenter] Hit shot has no clip — pose+flash fallback");
-                }
-                else if (shot.background.clipId != PresentationShotCues.HitClipId)
-                {
-                    Debug.Log($"[StoryboardBattlePresenter] Hit clip {shot.background.clipId} (Forge re-export)");
-                }
-
-                // Cap punch at 1.1x / 0.3s (ignore authored zoom keys).
-                yield return StartCoroutine(PlayShotWithCameraFx(shot, HitCueDuration, punch: true, shake: false));
+                StartCoroutine(_player.PlayZoomPunch(
+                    PresentationCameraTuning.HitPunchScale,
+                    PresentationCameraTuning.HitPunchDurationSec));
+                yield return _player.PlayCueContent(shot, ignoreAuthoredCamera: true);
             }
             else
             {
@@ -278,124 +270,98 @@ namespace NeonRecall.Shell.Framework
                 yield return _player.PlayZoomPunch(
                     PresentationCameraTuning.HitPunchScale,
                     PresentationCameraTuning.HitPunchDurationSec);
-                yield return new WaitForSecondsRealtime(PoseFlashHold);
+                yield return new WaitForSecondsRealtime(0.15f);
             }
-
-            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
-            SetIdlePoses();
-            _player.LayoutBattleFighters();
-            _player.ResetCameraWide();
         }
 
-        private IEnumerator PlayMissCue()
+        private IEnumerator PlayMissContent()
         {
             ApplyPosePair(heroSlot: "hurt", droneSlot: "success");
             _player.LayoutBattleFighters();
 
-            StoryboardShot shot = TryGetShot(PresentationShotCues.Miss);
+            var shot = TryGetShot(PresentationShotCues.Miss);
             if (shot != null)
             {
-                bool hasClip = shot.background != null && !string.IsNullOrEmpty(shot.background.clipId);
-                if (!hasClip)
-                {
-                    Debug.LogWarning("[StoryboardBattlePresenter] Miss shot has no clip — pose+shake fallback");
-                }
-                else if (shot.background.clipId == PresentationShotCues.MissUsesIntroClipId)
-                {
-                    Debug.Log("[StoryboardBattlePresenter] Miss currently uses intro clip e98b0a86 (Forge authoring)");
-                }
-
-                // Light shake driven here so intensity stays within Matt's cap.
-                yield return StartCoroutine(PlayShotWithCameraFx(shot, MissCueDuration, punch: false, shake: true));
+                StartCoroutine(_player.PlayShake(
+                    PresentationCameraTuning.MissShakeIntensity,
+                    PresentationCameraTuning.MissShakeDurationSec));
+                yield return _player.PlayCueContent(shot, ignoreAuthoredCamera: true);
             }
             else
             {
                 yield return _player.PlayShake(
                     PresentationCameraTuning.MissShakeIntensity,
                     PresentationCameraTuning.MissShakeDurationSec);
-                yield return new WaitForSecondsRealtime(PoseFlashHold);
+                yield return new WaitForSecondsRealtime(0.15f);
             }
-
-            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
-            SetIdlePoses();
-            _player.LayoutBattleFighters();
-            _player.ResetCameraWide();
         }
 
-        private IEnumerator PlayWinCue()
+        private IEnumerator PlayWinContent()
         {
             ApplyPosePair(heroSlot: "win", droneSlot: "defeat");
             _player.LayoutBattleFighters();
 
-            StoryboardShot shot = TryGetShot(PresentationShotCues.FinisherKo);
+            var shot = TryGetShot(PresentationShotCues.FinisherKo);
             if (shot != null)
             {
-                bool hasClip = shot.background != null && !string.IsNullOrEmpty(shot.background.clipId);
-                if (!hasClip)
-                {
-                    Debug.LogWarning("[StoryboardBattlePresenter] Finisher KO has no clip in Forge — using still + poses until re-export");
-                }
-
                 StoryboardPlayer.EnsureEffect(shot, _loader.FindPresetByType("freeze"), 0.05f);
                 StoryboardPlayer.EnsureEffect(shot, _loader.FindPresetByType("shake"), 0.1f);
-                yield return _player.PlayShot(shot, honorDuration: true, durationOverride: FinisherDuration, ignoreAuthoredCamera: true);
+                yield return _player.PlayCueContent(shot, ignoreAuthoredCamera: true);
             }
             else
             {
-                yield return new WaitForSecondsRealtime(FinisherDuration);
+                yield return new WaitForSecondsRealtime(0.15f);
             }
-
-            SetIdlePoses();
         }
 
-        private IEnumerator PlayLoseCue()
+        private IEnumerator PlayLoseContent()
         {
             ApplyPosePair(heroSlot: "defeat", droneSlot: "win");
             _player.LayoutBattleFighters();
 
-            StoryboardShot shot = TryGetShot(PresentationShotCues.Defeat);
+            var shot = TryGetShot(PresentationShotCues.Defeat);
             if (shot != null)
             {
-                bool hasClip = shot.background != null && !string.IsNullOrEmpty(shot.background.clipId);
-                if (!hasClip)
-                {
-                    Debug.LogWarning("[StoryboardBattlePresenter] Defeat has no clip in Forge — using still + poses until re-export");
-                }
-
-                yield return _player.PlayShot(shot, honorDuration: true, durationOverride: DefeatDuration, ignoreAuthoredCamera: true);
+                yield return _player.PlayCueContent(shot, ignoreAuthoredCamera: true);
             }
             else
             {
-                yield return new WaitForSecondsRealtime(DefeatDuration);
+                yield return new WaitForSecondsRealtime(0.15f);
             }
         }
 
-        private IEnumerator PlayShotWithCameraFx(StoryboardShot shot, float duration, bool punch, bool shake)
+        private IEnumerator PlayShotContent(StoryboardShot shot, bool versusLayout)
         {
-            // Play shot layers/clip/sfx; drive camera ourselves to Matt's caps.
-            // honorDuration false — we own the wall-clock; StopAll clears orphaned RunAudio children.
-            var shotPlay = StartCoroutine(_player.PlayShot(shot, honorDuration: false, ignoreAuthoredCamera: true));
-            if (punch)
+            if (versusLayout)
             {
-                StartCoroutine(_player.PlayZoomPunch(
-                    PresentationCameraTuning.HitPunchScale,
-                    PresentationCameraTuning.HitPunchDurationSec));
+                _player.LayoutVersusFighters();
+                SetIdlePoses();
             }
-            if (shake)
+            yield return _player.PlayCueContent(shot, ignoreAuthoredCamera: true);
+        }
+
+        private void DismissCueAudio()
+        {
+            // Short fade then hard stop so the next cue never stacks stingers.
+            if (_music != null)
             {
-                StartCoroutine(_player.PlayShake(
-                    PresentationCameraTuning.MissShakeIntensity,
-                    PresentationCameraTuning.MissShakeDurationSec));
+                StartCoroutine(_music.StopSfxFade(0.12f));
             }
-            yield return new WaitForSecondsRealtime(duration);
-            if (shotPlay != null) StopCoroutine(shotPlay);
+        }
+
+        private void RestageBattleAfterBoot()
+        {
             _player.StopAll();
-            // StopAll clears transient layers/video; restore persistent fighters + wide cam.
-            LayoutBattleStaging();
+            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+            _player.LayoutBattleFighters();
+            SetIdlePoses();
+            _player.SetFightersVisible(true);
+            _player.ResetCameraWide();
         }
 
         private void LayoutBattleStaging()
         {
+            _player.StopAll();
             _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
             _player.LayoutBattleFighters();
             SetIdlePoses();
@@ -405,23 +371,10 @@ namespace NeonRecall.Shell.Framework
 
         private void ApplyWatchStyling()
         {
-            // Background / layer styling only — never blocks input or advances the core.
             var shot = TryGetShot(PresentationShotCues.WatchPattern);
-            if (shot?.background != null)
+            if (shot?.background != null && !string.IsNullOrEmpty(shot.background.image))
             {
-                if (!string.IsNullOrEmpty(shot.background.image))
-                {
-                    _player.SetStillBackground(shot.background.image);
-                }
-                else if (!string.IsNullOrEmpty(shot.background.visualAssetId))
-                {
-                    try
-                    {
-                        // Fall back to establish plate; Watch asset is pad-ish and already shown in GatePadView.
-                        _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
-                    }
-                    catch { /* keep current */ }
-                }
+                _player.SetStillBackground(shot.background.image);
             }
             else
             {
@@ -466,9 +419,10 @@ namespace NeonRecall.Shell.Framework
             catch { return null; }
         }
 
-        private IEnumerator StartVsMusicSkippable()
+        private void StartVsMusic()
         {
-            // One music bus: World 2 for VS intro. Stingers stay on SFX via StoryboardPlayer.
+            if (_vsMusicStarted) return;
+            _vsMusicStarted = true;
             _music.ApplyVolumes();
             var world2 = _loader.LoadProjectAudio("Audio/Music/Cyberpunk_World_2_loop");
             if (world2 == null) world2 = _loader.FindAudioByNameContains("World_2");
@@ -476,19 +430,11 @@ namespace NeonRecall.Shell.Framework
             if (world2 != null)
             {
                 Debug.Log($"[StoryboardBattlePresenter] Music bus → World 2 ({world2.name})");
-                // Immediate swap keeps a single loud bus; skip must not leave a dangling crossfade.
                 _music.PlayMusicImmediate(world2, true);
             }
             else
             {
                 Debug.LogWarning("[StoryboardBattlePresenter] World 2 music clip missing");
-            }
-
-            float t = 0f;
-            while (t < 0.15f && !_skipRequested && !WasSkipPressed())
-            {
-                t += Time.unscaledDeltaTime;
-                yield return null;
             }
         }
 
@@ -501,7 +447,6 @@ namespace NeonRecall.Shell.Framework
 
         private IEnumerator StartLockMusic()
         {
-            // One music bus: World 3 for the lock / pad phase.
             _music.ApplyVolumes();
             var world3 = _loader.LoadProjectAudio("Audio/Music/Synth_Sunset_World_3_loop");
             if (world3 == null)
@@ -513,14 +458,13 @@ namespace NeonRecall.Shell.Framework
             if (world3 != null)
             {
                 Debug.Log($"[StoryboardBattlePresenter] Music bus → World 3 ({world3.name})");
-                // Immediate bus swap — avoids overlapping World 2 crossfade remnants.
-                _music.PlayMusicImmediate(world3, true);
+                // Crossfade World 2 → World 3; single loud bus after fade.
+                yield return _music.CrossfadeTo(world3, 0.6f, true);
             }
             else
             {
                 Debug.LogWarning("[StoryboardBattlePresenter] World 3 music clip missing");
             }
-            yield break;
         }
 
         private static void FixWideWorldCamera()
@@ -531,22 +475,10 @@ namespace NeonRecall.Shell.Framework
             if (cam.orthographicSize < 5.5f) cam.orthographicSize = 5.5f;
         }
 
-        private static bool WasSkipPressed()
-        {
-#if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
-            return false;
-#else
-            if (Input.GetMouseButtonDown(0)) return true;
-            if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began) return true;
-            if (Input.anyKeyDown && !Input.GetKeyDown(KeyCode.Escape) && !Input.GetKeyDown(KeyCode.P)) return true;
-            return false;
-#endif
-        }
-
         private void OnDestroy()
         {
-            if (_cueRoutine != null) StopCoroutine(_cueRoutine);
-            if (_poseRestore != null) StopCoroutine(_poseRestore);
+            if (_queuedCue != null) StopCoroutine(_queuedCue);
+            _cues?.ForceComplete();
             _player?.StopAll();
         }
     }

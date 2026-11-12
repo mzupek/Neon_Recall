@@ -23,18 +23,22 @@ namespace NeonRecall.Shell.Framework
         void PlayCutscene(string clipRef);
         void SetCamera(string presetRef);
 
-        /// <summary>Establish + VS Intro once at battle start (skippable). Null = no-op.</summary>
+        /// <summary>Establish + VS Intro once at battle start (tap-to-continue). Null = no-op.</summary>
         IEnumerator CoPlayBootIntro();
 
-        /// <summary>Wait while a Hit/Miss/Win/Lose cue is playing.</summary>
+        /// <summary>Wait while a Hit/Miss/Win/Lose cue is active (playing or holding).</summary>
         IEnumerator CoAwaitPendingCue();
 
         bool IsCuePlaying { get; }
+
+        /// <summary>Active cue id while playing/holding; null when idle.</summary>
+        string ActiveCueId { get; }
     }
 
     public sealed class NullEncounterPresenter : IEncounterPresenter
     {
         public bool IsCuePlaying => false;
+        public string ActiveCueId => null;
         public void OnEncounterBoot(EncounterConfig config) { }
         public void OnWatchStart(IReadOnlyList<int> pattern, int lockIndex) { }
         public void OnTilePlayed(int tile, int index) { }
