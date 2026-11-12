@@ -246,16 +246,24 @@ namespace NeonRecall.Editor
         {
             yield return new WaitForEndOfFrame();
             string path = Path.Combine(_dir, name + ".png");
+            bool ok = false;
+            string err = null;
             try
             {
                 var tex = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(path, tex.EncodeToPNG());
                 Object.Destroy(tex);
-                _log.AppendLine($"shot={path} bytes={(File.Exists(path) ? new FileInfo(path).Length : 0)}");
+                ok = File.Exists(path);
+                _log.AppendLine($"shot={path} bytes={(ok ? new FileInfo(path).Length : 0)}");
             }
             catch (System.Exception ex)
             {
-                _log.AppendLine($"shotFail={name} {ex.Message}");
+                err = ex.Message;
+            }
+
+            if (!ok)
+            {
+                _log.AppendLine($"shotFail={name} {err}");
                 ScreenCapture.CaptureScreenshot(path);
                 yield return new WaitForEndOfFrame();
                 yield return null;
