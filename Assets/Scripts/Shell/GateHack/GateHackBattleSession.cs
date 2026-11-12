@@ -8,6 +8,7 @@ namespace NeonRecall.Shell.GateHack
     /// <summary>
     /// Adventure-only Gate Drone lock-hack battle.
     /// Intro → for each lock: Watch → Input → Hit/Miss → Finisher/Defeat → Results.
+    /// Moments prefer Forge storyboard/export assets; code only fills true gaps.
     /// </summary>
     public class GateHackBattleSession : MonoBehaviour, IBattleSession
     {
@@ -50,8 +51,7 @@ namespace NeonRecall.Shell.GateHack
             EnsureUiRoot();
             _player = StoryboardPlayer.Create(_uiRoot, _loader);
             _locks = LockStripView.Create(_uiRoot, _loader);
-            var keypadPress = ResolveKeypadPress();
-            _pad = GatePadView.Create(_uiRoot, _loader, keypadPress);
+            _pad = GatePadView.Create(_uiRoot, _loader);
             _pad.OnButtonPressed += OnPadButton;
             _pad.SetInputEnabled(false);
 
@@ -77,14 +77,16 @@ namespace NeonRecall.Shell.GateHack
 
         private IEnumerator RunBattle()
         {
-            // Intro: Establish then VS (with filled gaps).
             _hud.ShowCallout("BATTLE AT THE GATE");
             yield return PlayNamedShot("Establish");
+            yield return PlayVsIntro();
 
-            yield return PlayVsIntroFilled();
-
-            // World 3 loop for the lock-hack phase (not packed in Forge export).
-            var world3 = _loader.LoadProjectAudio("Assets/Audio/Music/Worlds/Synth Sunset_World_3_loop.mp3");
+            // World 3 loop for the lock-hack phase (Resources mirror for device-safe load).
+            var world3 = _loader.LoadProjectAudio("Audio/Music/Synth_Sunset_World_3_loop");
+            if (world3 == null)
+            {
+                world3 = _loader.LoadProjectAudio("Assets/Audio/Music/Worlds/Synth Sunset_World_3_loop.mp3");
+            }
             if (world3 != null) _player.PlayMusic(world3, true);
 
             while (_locksOpened < _tuning.lockCount && _heroHp > 0)
@@ -119,41 +121,19 @@ namespace NeonRecall.Shell.GateHack
             _host.ReportWin();
         }
 
-        private IEnumerator PlayNamedShot(string name)
+        private IEnumerator PlayNamedShot(string name, bool preserveFighters = false)
         {
             var shot = _loader.GetShotByNameOrThrow(name);
-            yield return _player.PlayShot(shot, honorDuration: true);
+            yield return _player.PlayShot(shot, honorDuration: true, preserveFighters: preserveFighters);
         }
 
-        private IEnumerator PlayVsIntroFilled()
+        private IEnumerator PlayVsIntro()
         {
-            // Fill storyboard gap: intro clip + versus slide-in/flash + fighter poses.
-            if (!_loader.ShotsByName.TryGetValue("VS Intro", out var vs) || vs == null)
-            {
-                Debug.LogWarning("[GateHack] VS Intro missing");
-                yield return new WaitForSeconds(1f);
-                yield break;
-            }
-
-            foreach (var clip in _loader.Clips.Values)
-            {
-                if (clip.moment == "intro")
-                {
-                    vs.background = vs.background ?? new StoryboardBackground();
-                    vs.background.clipId = clip.id;
-                    break;
-                }
-            }
-
-            _player.SetCharacterPose(_loader.HeroCharacterId, "ready", true);
-            _player.SetCharacterPose(_loader.DroneCharacterId, "ready", false);
-            StartCoroutine(_player.PlayVersusIntro(1.0f));
-            var world2 = _loader.FindAudioByNameContains("World_2");
-            if (world2 != null) _player.PlayMusic(world2, true);
+            // Authored: vs_intro.png bg, hero/drone ready poses, VS text, World_2 music, shake.
+            // Gap fill: versus preset exists in sidecar but is not keyed on the shot — inject at runtime.
+            var vs = _loader.GetShotByNameOrThrow("VS Intro");
+            StoryboardPlayer.EnsureEffect(vs, _loader.FindPresetByType("versus"), 0.05f);
             yield return _player.PlayShot(vs, honorDuration: true);
-            _player.SetCharacterPose(_loader.HeroCharacterId, "success", true);
-            _player.SetCharacterPose(_loader.DroneCharacterId, "success", false);
-            yield return _player.PlayShake(12f, 0.35f);
         }
 
         private void BuildPatternForLock(int lockIndex)
@@ -168,7 +148,6 @@ namespace NeonRecall.Shell.GateHack
                 }
                 else
                 {
-                    // Grow beyond seed with deterministic extras for lock 2/3.
                     int[] extras = { 3, 9, 2, 8, 4 };
                     _currentPattern.Add(extras[(i - _tuning.authoredPatternSeed.Length) % extras.Length]);
                 }
@@ -188,7 +167,6 @@ namespace NeonRecall.Shell.GateHack
                 yield return _player.PlayShot(watch, honorDuration: false);
             }
 
-            // Live pattern playback with correct tones (button 5 = Tone 05).
             foreach (var step in _currentPattern)
             {
                 _pad.FlashLit(step, _tuning.watchStepDelay * 0.8f);
@@ -238,29 +216,21 @@ namespace NeonRecall.Shell.GateHack
 
         private IEnumerator PlayHitUnlock()
         {
+            // Authored Hit shot already carries hit clip + Arcade_Pulse SFX. Do not reassign clip.
+            // Gap: Hit has no character layers / FX keys — apply export poses + authored presets.
             _locks.SetUnlocking(_locksOpened);
             _player.SetCharacterPose(_loader.HeroCharacterId, "success", true);
             _player.SetCharacterPose(_loader.DroneCharacterId, "hurt", false);
-            StartCoroutine(_player.PlayZoomPunch(1.15f, 0.18f));
-            StartCoroutine(_player.PlayFlash(0.18f, 0.75f));
+            StoryboardPlayer.EnsureEffect(
+                _loader.GetShotByNameOrThrow("Hit"),
+                _loader.FindPresetByType("zoom_punch"),
+                0.05f);
+            StoryboardPlayer.EnsureEffect(
+                _loader.GetShotByNameOrThrow("Hit"),
+                _loader.FindPresetByType("flash"),
+                0.08f);
 
-            if (_loader.ShotsByName.TryGetValue("Hit", out var hit) && hit != null)
-            {
-                foreach (var clip in _loader.Clips.Values)
-                {
-                    if (clip.moment == "hit")
-                    {
-                        hit.background = hit.background ?? new StoryboardBackground();
-                        hit.background.clipId = clip.id;
-                        break;
-                    }
-                }
-                yield return _player.PlayShot(hit, honorDuration: true);
-            }
-            else
-            {
-                yield return new WaitForSeconds(0.8f);
-            }
+            yield return PlayNamedShot("Hit", preserveFighters: true);
 
             _locksOpened++;
             _locks.SetOpened(_locksOpened);
@@ -271,15 +241,16 @@ namespace NeonRecall.Shell.GateHack
 
         private IEnumerator PlayMiss()
         {
+            // Authored Miss shot: intro-tagged clip, shake preset, Ethereal audio.
             _hud.ShowCallout("MISS");
             _heroHp = Mathf.Max(0, _heroHp - _tuning.missDamage);
             SyncHud();
             _locks.ShowFault(true);
             _player.SetCharacterPose(_loader.HeroCharacterId, "hurt", true);
             _player.SetCharacterPose(_loader.DroneCharacterId, "success", false);
-            yield return _player.PlayShake(18f, 0.45f);
 
-            // Opened locks stay open; only current lock input resets.
+            yield return PlayNamedShot("Miss", preserveFighters: true);
+
             _inputIndex = 0;
             _pad.ResetAllIdle();
             yield return new WaitForSeconds(0.4f);
@@ -288,34 +259,20 @@ namespace NeonRecall.Shell.GateHack
 
         private IEnumerator PlayFinisher()
         {
+            // Authored: finisher_ko.png, freeze+shake presets, Arcade_Pulse, victory text.
             _player.SetCharacterPose(_loader.HeroCharacterId, "win", true);
             _player.SetCharacterPose(_loader.DroneCharacterId, "defeat", false);
             _hud.ShowCallout("GATE OPEN");
-            if (_loader.ShotsByName.TryGetValue("Finisher KO", out var finisher) && finisher != null)
-            {
-                yield return _player.PlayShot(finisher, true);
-            }
-            else
-            {
-                yield return _player.PlayShake(28f, 0.5f);
-                yield return new WaitForSeconds(1f);
-            }
+            yield return PlayNamedShot("Finisher KO", preserveFighters: true);
         }
 
         private IEnumerator PlayDefeat()
         {
+            // Authored: defeat.png, shake, Ethereal audio, "Mission Failed" text.
             _player.SetCharacterPose(_loader.HeroCharacterId, "defeat", true);
             _player.SetCharacterPose(_loader.DroneCharacterId, "win", false);
             _hud.ShowCallout("MISSION FAILED");
-            if (_loader.ShotsByName.TryGetValue("Defeat", out var defeat) && defeat != null)
-            {
-                yield return _player.PlayShot(defeat, true);
-            }
-            else
-            {
-                yield return _player.PlayShake(16f, 0.5f);
-                yield return new WaitForSeconds(1f);
-            }
+            yield return PlayNamedShot("Defeat", preserveFighters: true);
         }
 
         private void SyncHud()
@@ -324,14 +281,6 @@ namespace NeonRecall.Shell.GateHack
             _hud.SetLocksOpened(_locksOpened);
             _hud.SetRound(Mathf.Min(_locksOpened + 1, _tuning.lockCount), _tuning.lockCount);
             Game.Modes.GameFlowManager.Instance.SetPlayerHp(_heroHp);
-        }
-
-        private AudioClip ResolveKeypadPress()
-        {
-            // Not packed in Forge export — use project SFX.
-            var clip = _loader.LoadProjectAudio("Assets/Audio/SFX/PowerUps/SFX_UnlockNotification.mp3");
-            if (clip == null) clip = _loader.LoadProjectAudio("Assets/Audio/SFX/PowerUps/SFX_ThemeTransition.mp3");
-            return clip;
         }
 
         private void EnsureUiRoot()

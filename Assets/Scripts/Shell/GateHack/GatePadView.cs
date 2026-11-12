@@ -21,13 +21,13 @@ namespace NeonRecall.Shell.GateHack
         private AudioClip _keypadPress;
         private bool _inputEnabled;
 
-        public static GatePadView Create(Transform parent, ForgeExportLoader loader, AudioClip keypadPress)
+        public static GatePadView Create(Transform parent, ForgeExportLoader loader, AudioClip keypadPress = null)
         {
             var go = new GameObject("GatePadView");
             go.transform.SetParent(parent, false);
             var view = go.AddComponent<GatePadView>();
             view._loader = loader;
-            view._keypadPress = keypadPress;
+            view._keypadPress = keypadPress != null ? keypadPress : GateKeypadAudio.LoadPressOrThrow();
             view.Build();
             return view;
         }
@@ -80,12 +80,10 @@ namespace NeonRecall.Shell.GateHack
 
         private AudioClip ResolveTone(int buttonNumber)
         {
-            // Matt override: button 5 must use Tone 05 (A5), not Tone 02.
-            string needle = $"Tone 0{buttonNumber}";
-            var clip = _loader.FindAudioByNameContains(needle);
-            if (clip != null) return clip;
-            // Missing tones in packed export: fall back to Tone 01.
-            return _loader.FindAudioByNameContains("Tone 01");
+            // Button N → Tone 0N (button 5 = Tone 05 / A5). Resources first (device-safe),
+            // then Forge export sidecar names if present.
+            var clip = GateKeypadAudio.LoadToneOrThrow(buttonNumber);
+            return clip;
         }
 
         public void HandlePress(int buttonNumber)

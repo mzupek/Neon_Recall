@@ -426,6 +426,15 @@ namespace NeonRecall.IndieForge
         {
             if (_audioCache.TryGetValue(audioId, out var cached) && cached != null) return cached;
             if (!_audio.TryGetValue(audioId, out var audio)) throw new InvalidDataException($"Audio missing: {audioId}");
+
+            // Device-safe: Resources mirror under Audio/Forge/{id} (imported AudioClip).
+            var resourcesClip = Resources.Load<AudioClip>("Audio/Forge/" + audioId);
+            if (resourcesClip != null)
+            {
+                _audioCache[audioId] = resourcesClip;
+                return resourcesClip;
+            }
+
             string path = Path.Combine(Root, audio.file.Replace('/', Path.DirectorySeparatorChar));
             var clip = LoadAudioAtPath(path);
             _audioCache[audioId] = clip;
@@ -521,9 +530,49 @@ namespace NeonRecall.IndieForge
 
         public AudioClip LoadProjectAudio(string resourcesOrAssetPath)
         {
+            // Prefer Resources paths (device-safe). Accept "Audio/..." or full Assets/... paths.
+            if (!string.IsNullOrEmpty(resourcesOrAssetPath))
+            {
+                string resourcesKey = resourcesOrAssetPath;
+                if (resourcesKey.StartsWith("Assets/Resources/", StringComparison.OrdinalIgnoreCase))
+                {
+                    resourcesKey = resourcesKey.Substring("Assets/Resources/".Length);
+                }
+                else if (resourcesKey.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Non-Resources asset path — try AssetDatabase in Editor only below.
+                    resourcesKey = null;
+                }
+
+                if (resourcesKey != null)
+                {
+                    if (resourcesKey.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase) ||
+                        resourcesKey.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) ||
+                        resourcesKey.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
+                    {
+                        resourcesKey = resourcesKey.Substring(0, resourcesKey.LastIndexOf('.'));
+                    }
+                    var fromResources = Resources.Load<AudioClip>(resourcesKey);
+                    if (fromResources != null) return fromResources;
+                }
+            }
+
             var clip = LoadAudioClipAsset(resourcesOrAssetPath);
             if (clip != null) return clip;
             return Resources.Load<AudioClip>(resourcesOrAssetPath);
+        }
+
+        /// <summary>Find first storyboard preset of the given type, or null.</summary>
+        public StoryboardPreset FindPresetByType(string type)
+        {
+            foreach (var preset in _presets.Values)
+            {
+                if (string.Equals(preset.type, type, StringComparison.OrdinalIgnoreCase))
+                {
+                    return preset;
+                }
+            }
+            return null;
         }
 
         private static AudioClip LoadAudioClipAsset(string assetPath)

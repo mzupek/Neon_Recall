@@ -2145,6 +2145,66 @@
       "file": "audio/7c8ada05-fb84-4ba8-96b4-4db92028a175/audio.wav",
       "durationSec": 0.32,
       "engineNotes": "Keypad button 5: A5 (880.0 Hz). 0.32s rounded synth pluck for Watch Pattern/Player Input; locally synthesized (not Runway)."
+    },
+    {
+      "id": "f23c6bad-5416-4b73-9c2f-09b127bad8e4",
+      "name": "Gate Security Keypad Tone 03 - E5",
+      "file": "audio/f23c6bad-5416-4b73-9c2f-09b127bad8e4/audio.wav",
+      "durationSec": 0.3,
+      "tags": [
+        "gate-drone",
+        "keypad"
+      ]
+    },
+    {
+      "id": "acaeaaa4-fd44-4a4b-b24c-32c72d5898bb",
+      "name": "Gate Security Keypad Tone 04 - G5",
+      "file": "audio/acaeaaa4-fd44-4a4b-b24c-32c72d5898bb/audio.wav",
+      "durationSec": 0.3,
+      "tags": [
+        "gate-drone",
+        "keypad"
+      ]
+    },
+    {
+      "id": "ba9c2c77-d9d4-40c7-9146-008d80e34801",
+      "name": "Gate Security Keypad Tone 06 - C6",
+      "file": "audio/ba9c2c77-d9d4-40c7-9146-008d80e34801/audio.wav",
+      "durationSec": 0.3,
+      "tags": [
+        "gate-drone",
+        "keypad"
+      ]
+    },
+    {
+      "id": "e1b7d1c8-9578-4a70-b9da-18c288240c99",
+      "name": "Gate Security Keypad Tone 08 - E6",
+      "file": "audio/e1b7d1c8-9578-4a70-b9da-18c288240c99/audio.wav",
+      "durationSec": 0.3,
+      "tags": [
+        "gate-drone",
+        "keypad"
+      ]
+    },
+    {
+      "id": "cfc5af32-da8d-4547-ad54-151ccd17e985",
+      "name": "Gate Security Keypad Tone 09 - G6",
+      "file": "audio/cfc5af32-da8d-4547-ad54-151ccd17e985/audio.wav",
+      "durationSec": 0.3,
+      "tags": [
+        "gate-drone",
+        "keypad"
+      ]
+    },
+    {
+      "id": "5d8009ac-27d1-4aed-b9e0-a92c180802fd",
+      "name": "Gate Security Keypad Press",
+      "file": "audio/5d8009ac-27d1-4aed-b9e0-a92c180802fd/audio.wav",
+      "durationSec": 0.2,
+      "tags": [
+        "gate-drone",
+        "keypad"
+      ]
     }
   ],
   "clips": [

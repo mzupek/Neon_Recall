@@ -84,11 +84,29 @@ namespace NeonRecall.Shell.GateHack
             _sfx.playOnAwake = false;
         }
 
-        public IEnumerator PlayShot(StoryboardShot shot, bool honorDuration = true)
+        public IEnumerator PlayShot(StoryboardShot shot, bool honorDuration = true, bool preserveFighters = false)
         {
+            Sprite heroSprite = preserveFighters && HeroImage != null ? HeroImage.sprite : null;
+            Sprite droneSprite = preserveFighters && DroneImage != null ? DroneImage.sprite : null;
+
             ClearLayers();
             ApplyBackground(shot);
             BuildLayers(shot);
+
+            if (preserveFighters)
+            {
+                if (HeroImage == null && heroSprite != null)
+                {
+                    HeroImage = CreateFighter("Hero", true);
+                    HeroImage.sprite = heroSprite;
+                }
+                if (DroneImage == null && droneSprite != null)
+                {
+                    DroneImage = CreateFighter("Drone", false);
+                    DroneImage.sprite = droneSprite;
+                }
+            }
+
             ApplyCamera(shot, 0f);
             StartCoroutine(RunAudio(shot));
             StartCoroutine(RunEffects(shot));
@@ -99,6 +117,20 @@ namespace NeonRecall.Shell.GateHack
             {
                 yield return new WaitForSeconds(Mathf.Max(0.1f, shot.durationSec));
             }
+        }
+
+        /// <summary>
+        /// Inject an authored effect preset onto a shot at runtime without rewriting sidecar JSON.
+        /// </summary>
+        public static void EnsureEffect(StoryboardShot shot, StoryboardPreset preset, float t = 0.05f)
+        {
+            if (shot == null || preset == null) return;
+            if (shot.effects == null) shot.effects = new List<StoryboardEffectKey>();
+            foreach (var fx in shot.effects)
+            {
+                if (fx.presetId == preset.id) return;
+            }
+            shot.effects.Add(new StoryboardEffectKey { t = t, presetId = preset.id });
         }
 
         public void StopAll()
