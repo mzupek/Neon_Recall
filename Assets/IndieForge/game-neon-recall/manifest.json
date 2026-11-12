@@ -1,0 +1,878 @@
+{
+  "schemaVersion": 2,
+  "exportedAt": "2026-11-12T05:01:21.134Z",
+  "game": {
+    "id": "game-neon-recall",
+    "name": "Neon Recall",
+    "engine": "unity"
+  },
+  "characters": [
+    {
+      "id": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+      "name": "Hero",
+      "role": "hero",
+      "styleNotes": "Flat neon hacker hero on a hover-board, same style as hero_ride",
+      "tags": [
+        "hero",
+        "player"
+      ],
+      "poses": [
+        {
+          "slot": "defeat",
+          "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_defeat.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved"
+        },
+        {
+          "slot": "hurt",
+          "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_hurt.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved"
+        },
+        {
+          "slot": "ready",
+          "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_ready.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved"
+        },
+        {
+          "slot": "success",
+          "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_success.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved"
+        },
+        {
+          "slot": "win",
+          "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_win.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved"
+        }
+      ]
+    },
+    {
+      "id": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "name": "Gate Drone",
+      "role": "enemy",
+      "styleNotes": "First Adventure enemy, flat neon drone. The success slot uses the attack pose",
+      "tags": [
+        "enemy",
+        "drone",
+        "chapter1"
+      ],
+      "poses": [
+        {
+          "slot": "defeat",
+          "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_defeat.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved"
+        },
+        {
+          "slot": "hurt",
+          "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_hurt.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved"
+        },
+        {
+          "slot": "ready",
+          "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_ready.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved"
+        },
+        {
+          "slot": "success",
+          "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_success.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved"
+        },
+        {
+          "slot": "win",
+          "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_win.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved"
+        }
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "id": "ef59207f-d87d-463b-abcb-7276bb7f9599",
+      "moment": "hit",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "durationSec": 2,
+      "file": "clips/ef59207f-d87d-463b-abcb-7276bb7f9599_clip.mp4",
+      "thumbnail": "clips/ef59207f-d87d-463b-abcb-7276bb7f9599_thumb.png",
+      "tags": [
+        "gate-drone",
+        "test"
+      ]
+    },
+    {
+      "id": "e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f",
+      "moment": "intro",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "durationSec": 2,
+      "file": "clips/e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f_clip.mp4",
+      "thumbnail": "clips/e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f_thumb.png",
+      "tags": [
+        "gate-drone",
+        "test"
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "da064e69-2763-494a-a29b-362551ddfac8",
+      "type": "versus",
+      "params": {
+        "cameraAngle": "front",
+        "zoom": 1,
+        "framingPadding": 50,
+        "leftCharacterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+        "rightCharacterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8"
+      },
+      "tags": [
+        "gate-drone",
+        "intro"
+      ]
+    },
+    {
+      "id": "0e3a2ec1-285b-43c6-9ed3-2a5a51294ebe",
+      "type": "zoom_punch",
+      "params": {
+        "target": "center",
+        "zoomAmount": 1.15,
+        "durationMs": 180,
+        "ease": "easeOut",
+        "cameraAngle": "low",
+        "zoom": 0.8,
+        "framingPadding": 30,
+        "leftCharacterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+        "rightCharacterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8"
+      },
+      "tags": [
+        "gate-drone",
+        "intro"
+      ]
+    },
+    {
+      "id": "93086927-27ad-48a9-912d-a312a1328a30",
+      "type": "shake",
+      "params": {
+        "intensity": 10,
+        "durationMs": 500,
+        "frequency": 20
+      },
+      "tags": [
+        "gate-drone",
+        "miss"
+      ]
+    },
+    {
+      "id": "8fed5dbb-1bf2-47bf-97a5-2edad8ac7d05",
+      "type": "flash",
+      "params": {
+        "color": "#ffffff",
+        "durationMs": 200,
+        "opacity": 0.8
+      },
+      "tags": [
+        "gate-drone",
+        "hit"
+      ]
+    },
+    {
+      "id": "09e2ee63-392f-4c34-93f9-5c3e14126f6a",
+      "type": "freeze",
+      "params": {
+        "durationMs": 250
+      },
+      "tags": [
+        "gate-drone",
+        "ko"
+      ]
+    },
+    {
+      "id": "dbe07609-5784-46ba-80d7-919cd8ee2e98",
+      "type": "shake",
+      "params": {
+        "intensity": 20,
+        "durationMs": 700,
+        "frequency": 25
+      },
+      "tags": [
+        "gate-drone",
+        "ko"
+      ]
+    },
+    {
+      "id": "f044073f-2527-4102-b209-4fc984717197",
+      "type": "shake",
+      "params": {
+        "intensity": 10,
+        "durationMs": 500,
+        "frequency": 20
+      },
+      "tags": []
+    },
+    {
+      "id": "0e1c951b-66c1-4d5d-9f94-36e33064fbcf",
+      "type": "zoom_punch",
+      "params": {
+        "target": "center",
+        "zoomAmount": 1.5,
+        "durationMs": 500,
+        "ease": "easeOut",
+        "intensity": 15,
+        "frequency": 20,
+        "scale": 1.9
+      },
+      "tags": []
+    },
+    {
+      "id": "30af0ee6-cfde-4917-9320-7532ecb9e046",
+      "type": "shake",
+      "params": {
+        "intensity": 30,
+        "durationMs": 500,
+        "frequency": 20,
+        "scale": 1.9
+      },
+      "tags": []
+    },
+    {
+      "id": "2346151f-0e74-4633-8d66-54d838988746",
+      "type": "shake",
+      "params": {
+        "intensity": 30,
+        "durationMs": 500,
+        "frequency": 20
+      },
+      "tags": []
+    },
+    {
+      "id": "dc783f37-75ed-48ed-9512-605ac262cf42",
+      "type": "flash",
+      "params": {
+        "color": "#ffffff",
+        "durationMs": 200,
+        "opacity": 0.8
+      },
+      "tags": []
+    },
+    {
+      "id": "c6965eaa-a180-4280-97b5-80f02be7e59c",
+      "type": "zoom_punch",
+      "params": {
+        "target": "center",
+        "zoomAmount": 1.5,
+        "durationMs": 300,
+        "ease": "easeOut"
+      },
+      "tags": []
+    },
+    {
+      "id": "4dd47915-4fba-4f2b-a571-028e4d26e96d",
+      "type": "freeze",
+      "params": {
+        "durationMs": 1000
+      },
+      "tags": []
+    },
+    {
+      "id": "a162b08f-c74c-4b6a-aa80-4eca48273a93",
+      "type": "versus",
+      "params": {
+        "cameraAngle": "front",
+        "zoom": 1,
+        "framingPadding": 50
+      },
+      "tags": []
+    },
+    {
+      "id": "b20274e7-0e67-402d-8da4-d6506c5a9f58",
+      "type": "versus",
+      "params": {
+        "cameraAngle": "front",
+        "zoom": 1,
+        "framingPadding": 50
+      },
+      "tags": []
+    },
+    {
+      "id": "fa47e334-9eab-4209-864e-8c99e63dd16d",
+      "type": "shake",
+      "params": {
+        "intensity": 10,
+        "durationMs": 500,
+        "frequency": 20
+      },
+      "tags": []
+    },
+    {
+      "id": "782c6dec-2d11-4ec3-8443-196b1e88d7a6",
+      "type": "flash",
+      "params": {
+        "color": "#ffffff",
+        "durationMs": 200,
+        "opacity": 0.8
+      },
+      "tags": []
+    }
+  ],
+  "storyboards": [
+    {
+      "id": "d43c1c66-d399-4617-ac08-b786a3076c04",
+      "name": "Gate Drone Battle Animatic",
+      "shots": [
+        {
+          "id": "4e28044c-4a0b-4c63-860c-c135ae01f118",
+          "name": "Establish",
+          "durationSec": 4.824,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundImage": "backgrounds/1793895282747-01_establish.png",
+          "backgroundFile": "backgrounds/1793895282747-01_establish.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "4b22ffbb-4068-48d5-beae-47c9c7609522",
+              "zOrder": 3,
+              "x": 0.5164537126325945,
+              "y": 0.21994845636149984,
+              "scale": 1.5,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "visibleFromSec": 0.2,
+              "visibleToSec": 4.824
+            },
+            {
+              "id": "19494ede-1b8d-4553-8d62-cdc9177e6372",
+              "zOrder": 4,
+              "x": 0.5084453351012539,
+              "y": 0.6265690097211837,
+              "scale": 1.4,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "visibleFromSec": 0.14693307522123894
+            }
+          ],
+          "cameraTrack": [
+            {
+              "t": 0.016953816371681415,
+              "zoom": 4,
+              "target": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            },
+            {
+              "t": 0.4154333517699115,
+              "zoom": 0.9,
+              "target": {
+                "x": 0.5,
+                "y": 0.5
+              }
+            }
+          ],
+          "effectsTrack": [
+            {
+              "t": 1.7332524710703954,
+              "presetId": "2346151f-0e74-4633-8d66-54d838988746"
+            }
+          ],
+          "notes": "City gate checkpoint establishing shot; Hero and Gate Drone (MVC-style big fighters)."
+        },
+        {
+          "id": "cac49ddb-f2cd-44af-ba29-7d17d6fcedd5",
+          "name": "VS Intro",
+          "durationSec": 5,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundImage": "backgrounds/1793895282754-02_vs_intro.png",
+          "backgroundFile": "backgrounds/1793895282754-02_vs_intro.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "8e712625-14a7-42b6-bcd1-263e8430f2f9",
+              "zOrder": 1,
+              "x": 0.21008241923818716,
+              "y": 0.5649369725456684,
+              "scale": 1.5,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "characterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+              "poseId": "98b4c243-3991-4fbc-be1d-1f0ec7026717",
+              "poseFile": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_ready.png"
+            },
+            {
+              "id": "4c48ef69-009f-495d-a756-02957e14bbf1",
+              "zOrder": 2,
+              "x": 0.7865951964802314,
+              "y": 0.5178600042730481,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+              "poseId": "6c47c7e1-fa39-4a40-a4a5-d06cf92d7734",
+              "poseFile": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_ready.png"
+            },
+            {
+              "id": "446db038-cf9b-41d1-af3f-3904657258bd",
+              "zOrder": 3,
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 2.1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": [
+            {
+              "t": 1.7222305930568949,
+              "presetId": "fa47e334-9eab-4209-864e-8c99e63dd16d"
+            }
+          ],
+          "notes": "Intro clip e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f + versus preset da064e69-2763-494a-a29b-362551ddfac8."
+        },
+        {
+          "id": "c22c3f9a-3428-460c-8f53-634060b557d0",
+          "name": "Watch Pattern",
+          "durationSec": 3,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "ed0282b1-ea02-4767-a412-ca9f845d1c34",
+          "backgroundFile": "assets/ed0282b1-ea02-4767-a412-ca9f845d1c34/image.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "db985509-e58c-40af-8cef-ce95ad2d9631",
+              "zOrder": 1,
+              "x": 0.4995253736740598,
+              "y": 0.48156580493537,
+              "scale": 2,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "823f5512-83d3-4d24-8227-020583f13ea1",
+              "zOrder": 2,
+              "x": 0.3591527543394406,
+              "y": 0.21783863903429138,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "0e313573-50be-4289-848f-9fea56fdd53b",
+              "zOrder": 3,
+              "x": 0.5040418575216975,
+              "y": 0.22011537228928538,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "a51f53d7-a7b3-48f3-8bf5-a977e7ed03f3",
+              "zOrder": 4,
+              "x": 0.6439323167791707,
+              "y": 0.2209966883879927,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "8a293945-634e-4c0b-9d79-c329841a7638",
+              "zOrder": 5,
+              "x": 0.35770250723240116,
+              "y": 0.46061451767973505,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "efce5f11-6c89-4493-9d53-1fca77f3c1cb",
+              "zOrder": 6,
+              "x": 0.5040644587753135,
+              "y": 0.4627310116440551,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "493ea523-446a-47e9-a881-dd8bda48413b",
+              "zOrder": 7,
+              "x": 0.6417249276759883,
+              "y": 0.46142906740732825,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "3c44c5e6-813d-4e09-9ebb-8346fb97cebf",
+              "zOrder": 8,
+              "x": 0.35879113428158155,
+              "y": 0.6979956735391516,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "e5dd40fc-82c6-4017-b1e3-11465954ccf5",
+              "zOrder": 9,
+              "x": 0.5039891212632597,
+              "y": 0.6986032475162909,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "bf45b5f1-4744-4799-bb44-9a8395a21745",
+              "zOrder": 10,
+              "x": 0.6420375783510126,
+              "y": 0.6964533703664141,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "23c46549-5a17-4962-85e7-72f26db9d658",
+              "zOrder": 12,
+              "x": 0.5043545081967213,
+              "y": 0.9090041128084608,
+              "scale": 1.3,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "119c4db5-d07d-4e2e-9a4d-e79ba36b0aa8",
+              "zOrder": 13,
+              "x": 0.09258226856316298,
+              "y": 0.7146805896805898,
+              "scale": 2,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "characterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+              "poseId": "443eeec9-06d0-4d0a-bf74-b251020b2700",
+              "poseFile": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_defeat.png"
+            },
+            {
+              "id": "8bff5e09-aa27-4385-a182-df8acc8925f2",
+              "zOrder": 14,
+              "x": 0.8816711366923815,
+              "y": 0.07826354022006204,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+              "poseId": "221f6781-b435-44b5-b47d-e4e9774ad56b",
+              "poseFile": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_win.png"
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": [],
+          "notes": "Gate Drone shows access pattern. Pose needed: enemy success."
+        },
+        {
+          "id": "cb4c799c-71be-4ee5-ba71-10e8d066df84",
+          "name": "Player Input",
+          "durationSec": 3,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "ed0282b1-ea02-4767-a412-ca9f845d1c34",
+          "backgroundFile": "assets/ed0282b1-ea02-4767-a412-ca9f845d1c34/image.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "1606c679-58b3-44fd-9049-d72533cb715c",
+              "zOrder": 1,
+              "x": 0.10477187801350059,
+              "y": 0.8767960153829719,
+              "scale": 2,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "characterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+              "poseId": "98b4c243-3991-4fbc-be1d-1f0ec7026717",
+              "poseFile": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_ready.png"
+            },
+            {
+              "id": "1f9337b9-7896-4eb4-b43e-787d65f13499",
+              "zOrder": 2,
+              "x": 0.9043590284474445,
+              "y": 0.08889942313855377,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+              "poseId": "6c47c7e1-fa39-4a40-a4a5-d06cf92d7734",
+              "poseFile": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_ready.png"
+            },
+            {
+              "id": "ed56e8d7-b362-4e2f-82be-7102025f8cb8",
+              "zOrder": 3,
+              "x": 0.5071532967695275,
+              "y": 0.49834419399636787,
+              "scale": 2.2,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "4580045c-1917-49bf-bbaa-db1ae9abdd42",
+              "zOrder": 4,
+              "x": 0.3573898565573771,
+              "y": 0.21709753231492354,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "088810aa-61aa-447f-87f4-305853a9a918",
+              "zOrder": 5,
+              "x": 0.5042904713114756,
+              "y": 0.2162228928533275,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "562716f9-1c57-4679-8687-cfcb0ed1acfa",
+              "zOrder": 6,
+              "x": 0.6539785740115718,
+              "y": 0.21950112167503466,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "a90d9fdb-0891-4f8a-8033-286f7c9d6293",
+              "zOrder": 7,
+              "x": 0.35534067622950816,
+              "y": 0.4660960367482107,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "6c238bba-4a46-44fe-8169-5a2787bca911",
+              "zOrder": 8,
+              "x": 0.5048103001446479,
+              "y": 0.46827262044653356,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "8298aafa-df99-4f4d-8b9a-fffab4ee9988",
+              "zOrder": 9,
+              "x": 0.6557264042912245,
+              "y": 0.4711969875013357,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "c721734b-61a0-4dc4-9263-ee4e0f5f3515",
+              "zOrder": 10,
+              "x": 0.357013168997107,
+              "y": 0.7108281700673005,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "1f2773d0-d14f-4918-a2db-961d670b6f51",
+              "zOrder": 11,
+              "x": 0.5051493189488911,
+              "y": 0.7107480504219637,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "b667d46c-f6ca-436b-8b6a-e1e00516c6b9",
+              "zOrder": 12,
+              "x": 0.6540878134040502,
+              "y": 0.7099802371541504,
+              "scale": 0.7,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "08c2fce2-1e75-48f4-85be-febbf92eacc6",
+              "zOrder": 13,
+              "x": 0.5035107280617164,
+              "y": 0.9002844247409466,
+              "scale": 1.3,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": [
+            {
+              "t": 1.855958443828351,
+              "presetId": "782c6dec-2d11-4ec3-8443-196b1e88d7a6"
+            }
+          ],
+          "notes": "Player repeats the pattern (Simon Says input)."
+        },
+        {
+          "id": "bbf800f3-2995-4d73-a5f5-4233c298e800",
+          "name": "Hit",
+          "durationSec": 1.5,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundClipId": "ef59207f-d87d-463b-abcb-7276bb7f9599",
+          "backgroundKeys": [],
+          "layers": [],
+          "cameraTrack": [],
+          "effectsTrack": [],
+          "notes": "Poses needed: hero success / enemy hurt. Hit clip ef59207f-d87d-463b-abcb-7276bb7f9599; zoom_punch 0e3a2ec1-285b-43c6-9ed3-2a5a51294ebe + flash 8fed5dbb-1bf2-47bf-97a5-2edad8ac7d05."
+        },
+        {
+          "id": "ff6f4071-0586-428f-a05b-2e98964f0969",
+          "name": "Miss",
+          "durationSec": 1.5,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundClipId": "e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f",
+          "backgroundKeys": [],
+          "layers": [],
+          "cameraTrack": [],
+          "effectsTrack": [
+            {
+              "t": 0.7425331858407079,
+              "presetId": "93086927-27ad-48a9-912d-a312a1328a30"
+            }
+          ],
+          "notes": "Poses needed: hero hurt / enemy success. Miss shake 93086927-27ad-48a9-912d-a312a1328a30."
+        },
+        {
+          "id": "84cc5b05-552c-4872-967d-1645405d5de5",
+          "name": "Finisher KO",
+          "durationSec": 2,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundImage": "backgrounds/1793895282784-07_finisher_ko.png",
+          "backgroundFile": "backgrounds/1793895282784-07_finisher_ko.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "ef7ead1c-05d2-4c63-aee7-3add23cc9691",
+              "zOrder": 1,
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1.5,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "visibleFromSec": 0.22121589233038347
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": [
+            {
+              "t": 0.05149182645034415,
+              "moment": "finisher",
+              "presetId": "09e2ee63-392f-4c34-93f9-5c3e14126f6a"
+            },
+            {
+              "t": 0.25,
+              "moment": "finisher",
+              "presetId": "dbe07609-5784-46ba-80d7-919cd8ee2e98"
+            }
+          ],
+          "notes": "Poses needed: enemy defeat / hero win. Freeze 09e2ee63-392f-4c34-93f9-5c3e14126f6a + KO shake dbe07609-5784-46ba-80d7-919cd8ee2e98. TODO: finisher clip still needed."
+        },
+        {
+          "id": "7cfd96a6-461e-48dd-8969-f49d3df6e4d5",
+          "name": "Defeat",
+          "durationSec": 2,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundImage": "backgrounds/1793895282790-08_defeat.png",
+          "backgroundFile": "backgrounds/1793895282790-08_defeat.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "b059f462-ea96-4a5b-a12c-8cb25f8ca647",
+              "zOrder": 1,
+              "x": 0.5067984882005897,
+              "y": 0.5028455505936171,
+              "scale": 2.5,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "visibleFromSec": 0.18448101032448377
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": [
+            {
+              "t": 0.18183075221238937,
+              "presetId": "93086927-27ad-48a9-912d-a312a1328a30"
+            }
+          ],
+          "notes": "Poses needed: enemy win / hero defeat."
+        }
+      ]
+    }
+  ]
+}

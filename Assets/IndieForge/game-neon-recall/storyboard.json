@@ -1,0 +1,2342 @@
+{
+  "schemaVersion": 1,
+  "gameId": "game-neon-recall",
+  "scene": {
+    "id": "9272113e-6dd2-48cd-a437-35c5a2659720",
+    "name": "Gate Drone Encounter",
+    "description": "Hero confronts the Gate Drone at the city gate checkpoint; memory-recall (Simon Says) battle, MVC-style big fighters.",
+    "cast": [
+      "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+      "a2366477-6dbf-430b-83d3-51acb78e0fb8"
+    ],
+    "storyText": "Warning: Gate Drone detected. Repeat the access pattern to break through.",
+    "attachedPresets": [
+      "da064e69-2763-494a-a29b-362551ddfac8",
+      "0e3a2ec1-285b-43c6-9ed3-2a5a51294ebe",
+      "8fed5dbb-1bf2-47bf-97a5-2edad8ac7d05",
+      "93086927-27ad-48a9-912d-a312a1328a30",
+      "dbe07609-5784-46ba-80d7-919cd8ee2e98",
+      "09e2ee63-392f-4c34-93f9-5c3e14126f6a"
+    ]
+  },
+  "storyboard": {
+    "id": "d43c1c66-d399-4617-ac08-b786a3076c04",
+    "name": "Gate Drone Battle Animatic",
+    "shotIds": [
+      "4e28044c-4a0b-4c63-860c-c135ae01f118",
+      "cac49ddb-f2cd-44af-ba29-7d17d6fcedd5",
+      "c22c3f9a-3428-460c-8f53-634060b557d0",
+      "cb4c799c-71be-4ee5-ba71-10e8d066df84",
+      "bbf800f3-2995-4d73-a5f5-4233c298e800",
+      "ff6f4071-0586-428f-a05b-2e98964f0969",
+      "84cc5b05-552c-4872-967d-1645405d5de5",
+      "7cfd96a6-461e-48dd-8969-f49d3df6e4d5"
+    ]
+  },
+  "shots": [
+    {
+      "id": "4e28044c-4a0b-4c63-860c-c135ae01f118",
+      "name": "Establish",
+      "startSec": 0,
+      "durationSec": 4.824,
+      "aspect": "16:9",
+      "notes": "City gate checkpoint establishing shot; Hero and Gate Drone (MVC-style big fighters).",
+      "background": {
+        "image": "backgrounds/1793895282747-01_establish.png",
+        "visualAssetId": null,
+        "clipId": null
+      },
+      "stageTreatment": {
+        "bgDim": 0.55,
+        "vignette": 0.96
+      },
+      "layers": [
+        {
+          "id": "4b22ffbb-4068-48d5-beae-47c9c7609522",
+          "z": 3,
+          "x": 0.5164537126325945,
+          "y": 0.21994845636149984,
+          "scale": 1.5,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": 0.2,
+          "visibleToSec": 4.824,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "66194a46-a264-468c-a400-220f1c5bb5cc",
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": [
+            {
+              "id": "076af81d-f491-4c4d-9bae-24c6a59b7d7b",
+              "t": 0.9008953863307618,
+              "action": {
+                "type": "setState",
+                "stateId": "b140b27e-f116-498e-a4c4-1df52fbc4644"
+              }
+            },
+            {
+              "id": "05511612-5e7a-442d-94e2-65bd1a79e9fe",
+              "t": 1.2105513952507232,
+              "action": {
+                "type": "setState",
+                "stateId": "eea90cbd-0d18-44d3-9b19-c50bd4618c2e"
+              }
+            },
+            {
+              "id": "45a12a3f-23ff-4ba7-8d6a-da1e1dea1063",
+              "t": 1.5054412518081004,
+              "action": {
+                "type": "setState",
+                "stateId": "b140b27e-f116-498e-a4c4-1df52fbc4644"
+              }
+            }
+          ]
+        },
+        {
+          "id": "19494ede-1b8d-4553-8d62-cdc9177e6372",
+          "z": 4,
+          "x": 0.5084453351012539,
+          "y": 0.6265690097211837,
+          "scale": 1.4,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": 0.14693307522123894,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": "BATTLE AT THE GATE",
+          "clipId": null,
+          "fx": null,
+          "keys": [],
+          "fontRef": "default",
+          "paletteRef": "default"
+        }
+      ],
+      "clipBlocks": [],
+      "audioBlocks": [
+        {
+          "id": "bb8349e9-6e3a-47ee-a9e3-fc86fe7e8040",
+          "audioId": "bb983f0c-8cda-4961-bc4a-e1a949383dfc",
+          "role": "music",
+          "t": 0,
+          "durationSec": 4.824,
+          "sourceInSec": 0,
+          "sourceOutSec": 4.824,
+          "loop": true,
+          "volume": 1,
+          "fadeInSec": 0,
+          "fadeOutSec": 0,
+          "schemaVersion": 1
+        }
+      ],
+      "eventCues": [],
+      "backgroundKeys": [],
+      "camera": [
+        {
+          "t": 0.016953816371681415,
+          "zoom": 4,
+          "target": {
+            "x": 0.5,
+            "y": 0.5
+          }
+        },
+        {
+          "t": 0.4154333517699115,
+          "zoom": 0.9,
+          "target": {
+            "x": 0.5,
+            "y": 0.5
+          }
+        }
+      ],
+      "effects": [
+        {
+          "t": 1.7332524710703954,
+          "presetId": "2346151f-0e74-4633-8d66-54d838988746",
+          "moment": null
+        }
+      ]
+    },
+    {
+      "id": "cac49ddb-f2cd-44af-ba29-7d17d6fcedd5",
+      "name": "VS Intro",
+      "startSec": 0,
+      "durationSec": 5,
+      "aspect": "16:9",
+      "notes": "Intro clip e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f + versus preset da064e69-2763-494a-a29b-362551ddfac8.",
+      "background": {
+        "image": "backgrounds/1793895282754-02_vs_intro.png",
+        "visualAssetId": null,
+        "clipId": null
+      },
+      "stageTreatment": {
+        "bgDim": 0.57,
+        "vignette": 0.97
+      },
+      "layers": [
+        {
+          "id": "8e712625-14a7-42b6-bcd1-263e8430f2f9",
+          "z": 1,
+          "x": 0.21008241923818716,
+          "y": 0.5649369725456684,
+          "scale": 1.5,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+          "poseId": "98b4c243-3991-4fbc-be1d-1f0ec7026717",
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": {
+            "dropShadow": {
+              "offsetX": 4,
+              "offsetY": 6,
+              "blur": 10,
+              "color": "#000000",
+              "alpha": 0.92
+            },
+            "outerGlow": {
+              "blur": 12,
+              "color": "#00ffff",
+              "alpha": 1,
+              "strength": 1
+            }
+          },
+          "keys": [
+            {
+              "id": "df7eb709-fff8-48bd-8a67-70d6adf01ff4",
+              "t": 0.44729387656702024,
+              "action": {
+                "type": "setPose",
+                "poseId": "05847263-3edb-4301-a3a2-c7870b87aad4"
+              }
+            }
+          ]
+        },
+        {
+          "id": "4c48ef69-009f-495d-a756-02957e14bbf1",
+          "z": 2,
+          "x": 0.7865951964802314,
+          "y": 0.5178600042730481,
+          "scale": 1,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+          "poseId": "6c47c7e1-fa39-4a40-a4a5-d06cf92d7734",
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": {
+            "outerGlow": {
+              "blur": 12,
+              "color": "#ff00ff",
+              "alpha": 1,
+              "strength": 1
+            },
+            "dropShadow": {
+              "offsetX": 4,
+              "offsetY": 6,
+              "blur": 10,
+              "color": "#000000",
+              "alpha": 0.09
+            }
+          },
+          "keys": [
+            {
+              "id": "5068620b-2b56-4890-b330-538dc9745f5b",
+              "t": 0.8858938042430087,
+              "action": {
+                "type": "setPose",
+                "poseId": "9499bf96-6fcd-494f-a36e-51921b4e627c"
+              }
+            }
+          ]
+        },
+        {
+          "id": "446db038-cf9b-41d1-af3f-3904657258bd",
+          "z": 3,
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 2.1,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": "VS",
+          "clipId": null,
+          "fx": null,
+          "keys": [],
+          "fontRef": "default",
+          "paletteRef": "default"
+        }
+      ],
+      "clipBlocks": [],
+      "audioBlocks": [
+        {
+          "id": "d1fa1d26-fb4e-4119-b0d8-7353aa731ea8",
+          "audioId": "9b8b6b5e-4f5d-4c0f-b03b-27cf35793cc7",
+          "role": "music",
+          "t": 0,
+          "durationSec": 5,
+          "sourceInSec": 0,
+          "sourceOutSec": 20.904,
+          "loop": true,
+          "volume": 1,
+          "fadeInSec": 0,
+          "fadeOutSec": 0,
+          "schemaVersion": 1
+        }
+      ],
+      "eventCues": [],
+      "backgroundKeys": [],
+      "camera": [],
+      "effects": [
+        {
+          "t": 1.7222305930568949,
+          "presetId": "fa47e334-9eab-4209-864e-8c99e63dd16d",
+          "moment": null
+        }
+      ]
+    },
+    {
+      "id": "c22c3f9a-3428-460c-8f53-634060b557d0",
+      "name": "Watch Pattern",
+      "startSec": 0,
+      "durationSec": 3,
+      "aspect": "16:9",
+      "notes": "Gate Drone shows access pattern. Pose needed: enemy success.",
+      "background": {
+        "image": null,
+        "visualAssetId": "ed0282b1-ea02-4767-a412-ca9f845d1c34",
+        "clipId": null
+      },
+      "stageTreatment": {
+        "bgDim": 0.38,
+        "vignette": 0.48
+      },
+      "layers": [
+        {
+          "id": "db985509-e58c-40af-8cef-ce95ad2d9631",
+          "z": 1,
+          "x": 0.4995253736740598,
+          "y": 0.48156580493537,
+          "scale": 2,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "57c10978-c289-4f61-b7e1-fe5fba6dcfbc",
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "823f5512-83d3-4d24-8227-020583f13ea1",
+          "z": 2,
+          "x": 0.3591527543394406,
+          "y": 0.21783863903429138,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "d5420074-afb9-4775-9d42-df11a918048c",
+          "assetStateId": "b28660cb-8c5d-4f09-b4f5-593e827ce4f9",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": [
+            {
+              "id": "a632bd9f-5110-4c72-854c-726c42dd1bff",
+              "t": 0.3330068707810993,
+              "action": {
+                "type": "setState",
+                "stateId": "4b31ef8e-15e8-45b7-b753-05288bcac3fd"
+              }
+            },
+            {
+              "id": "2989d068-5180-4ed7-adc5-aa24d16c52fc",
+              "t": 0.6121323529411764,
+              "action": {
+                "type": "setState",
+                "stateId": "b28660cb-8c5d-4f09-b4f5-593e827ce4f9"
+              }
+            }
+          ]
+        },
+        {
+          "id": "0e313573-50be-4289-848f-9fea56fdd53b",
+          "z": 3,
+          "x": 0.5040418575216975,
+          "y": 0.22011537228928538,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "d2993adb-38ae-4a1a-8f79-fd604fe8fb49",
+          "assetStateId": "742dd0c9-86b1-4fa0-8b35-36ce4aa6b018",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "a51f53d7-a7b3-48f3-8bf5-a977e7ed03f3",
+          "z": 4,
+          "x": 0.6439323167791707,
+          "y": 0.2209966883879927,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "c595556e-b872-49b7-bf38-390debdcf795",
+          "assetStateId": "a9b51435-e113-44be-adb7-fadd645e00a1",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "8a293945-634e-4c0b-9d79-c329841a7638",
+          "z": 5,
+          "x": 0.35770250723240116,
+          "y": 0.46061451767973505,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "9f0561e5-d818-4aef-9322-e919c25ca521",
+          "assetStateId": "c06fee56-e81d-47e0-b083-ee5232472d93",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "efce5f11-6c89-4493-9d53-1fca77f3c1cb",
+          "z": 6,
+          "x": 0.5040644587753135,
+          "y": 0.4627310116440551,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "4d9423b2-eebf-4661-939d-15848c3c22f8",
+          "assetStateId": "9c76d267-f9ae-4e67-b4d6-8cf7ee61dd5b",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": [
+            {
+              "id": "4b5c6bb2-fb14-4e41-910c-5fb0fce6fee9",
+              "t": 0.9368558642719382,
+              "action": {
+                "type": "setState",
+                "stateId": "14755feb-6c46-43a4-a66c-98d53ffb45fc"
+              }
+            },
+            {
+              "id": "b841db6e-a5a5-4bc9-8da2-cb84b6b4ef19",
+              "t": 1.251103694551591,
+              "action": {
+                "type": "setState",
+                "stateId": "9c76d267-f9ae-4e67-b4d6-8cf7ee61dd5b"
+              }
+            }
+          ]
+        },
+        {
+          "id": "493ea523-446a-47e9-a881-dd8bda48413b",
+          "z": 7,
+          "x": 0.6417249276759883,
+          "y": 0.46142906740732825,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "3d09e12a-6945-4f00-aeec-24c4bcb80d78",
+          "assetStateId": "df1b759c-c82d-4867-a251-a11b8b490ce5",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "3c44c5e6-813d-4e09-9ebb-8346fb97cebf",
+          "z": 8,
+          "x": 0.35879113428158155,
+          "y": 0.6979956735391516,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "527861f4-b136-4b86-b1e2-1830c56c998d",
+          "assetStateId": "460c2b1f-5b09-4e9f-8f04-6d7d493a29ae",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": [
+            {
+              "id": "62f2d612-fdac-4f7f-ac45-3115143aee5a",
+              "t": 1.5735218780135005,
+              "action": {
+                "type": "setState",
+                "stateId": "3bcb8179-f143-436d-a857-b19cf08e8ede"
+              }
+            },
+            {
+              "id": "192bb597-9177-4994-877c-0d8c52c5b219",
+              "t": 1.8721522420443588,
+              "action": {
+                "type": "setState",
+                "stateId": "460c2b1f-5b09-4e9f-8f04-6d7d493a29ae"
+              }
+            }
+          ]
+        },
+        {
+          "id": "e5dd40fc-82c6-4017-b1e3-11465954ccf5",
+          "z": 9,
+          "x": 0.5039891212632597,
+          "y": 0.6986032475162909,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "b64dab7f-f809-4f79-bd1d-bb545a5ee82d",
+          "assetStateId": "a5b1265d-3603-4464-bb20-2233be17c1ef",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "bf45b5f1-4744-4799-bb44-9a8395a21745",
+          "z": 10,
+          "x": 0.6420375783510126,
+          "y": 0.6964533703664141,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "e98ff7c2-c4d7-4f61-b5b7-d190f7889c8f",
+          "assetStateId": "570a18ab-3ae4-4b2a-b315-d4a336801529",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "23c46549-5a17-4962-85e7-72f26db9d658",
+          "z": 12,
+          "x": 0.5043545081967213,
+          "y": 0.9090041128084608,
+          "scale": 1.3,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "088c4235-4c6c-449f-a0ff-41b330448273",
+          "assetStateId": "21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "119c4db5-d07d-4e2e-9a4d-e79ba36b0aa8",
+          "z": 13,
+          "x": 0.09258226856316298,
+          "y": 0.7146805896805898,
+          "scale": 2,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+          "poseId": "443eeec9-06d0-4d0a-bf74-b251020b2700",
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "8bff5e09-aa27-4385-a182-df8acc8925f2",
+          "z": 14,
+          "x": 0.8816711366923815,
+          "y": 0.07826354022006204,
+          "scale": 1,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+          "poseId": "221f6781-b435-44b5-b47d-e4e9774ad56b",
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        }
+      ],
+      "clipBlocks": [],
+      "audioBlocks": [
+        {
+          "id": "4ef54221-81c0-4797-ac42-e38ab905bcc8",
+          "audioId": "bb983f0c-8cda-4961-bc4a-e1a949383dfc",
+          "role": "music",
+          "t": 0,
+          "durationSec": 3,
+          "sourceInSec": 0,
+          "sourceOutSec": 4.824,
+          "loop": true,
+          "volume": 1,
+          "fadeInSec": 0,
+          "fadeOutSec": 0,
+          "schemaVersion": 1
+        }
+      ],
+      "eventCues": [
+        {
+          "id": "8b8cdaac-1194-4f3b-9bf5-c1dddb373343",
+          "t": 0.3338544177917069,
+          "eventId": "bde3802f-780a-445a-8587-54cf0f076ea3"
+        },
+        {
+          "id": "a0b66b4e-1c4d-473d-8ca7-f1c3c9065fcc",
+          "t": 0.9303806051108969,
+          "eventId": "a9337831-5be7-4b2f-b41c-3091c8dc8305"
+        },
+        {
+          "id": "983efe20-3901-437f-8a07-7bc4dd2c9ffa",
+          "t": 1.5859029314159292,
+          "eventId": "c605308e-7dda-421f-84e8-2965b1b03185"
+        }
+      ],
+      "backgroundKeys": [],
+      "camera": [],
+      "effects": []
+    },
+    {
+      "id": "cb4c799c-71be-4ee5-ba71-10e8d066df84",
+      "name": "Player Input",
+      "startSec": 0,
+      "durationSec": 3,
+      "aspect": "16:9",
+      "notes": "Player repeats the pattern (Simon Says input).",
+      "background": {
+        "image": null,
+        "visualAssetId": "ed0282b1-ea02-4767-a412-ca9f845d1c34",
+        "clipId": null
+      },
+      "stageTreatment": {
+        "bgDim": 0.38,
+        "vignette": 0.48
+      },
+      "layers": [
+        {
+          "id": "1606c679-58b3-44fd-9049-d72533cb715c",
+          "z": 1,
+          "x": 0.10477187801350059,
+          "y": 0.8767960153829719,
+          "scale": 2,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+          "poseId": "98b4c243-3991-4fbc-be1d-1f0ec7026717",
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": [
+            {
+              "id": "4a833517-eca6-45f6-a83a-d28c14da1fdc",
+              "t": 1.6583556834619093,
+              "action": {
+                "type": "setPose",
+                "poseId": "05847263-3edb-4301-a3a2-c7870b87aad4"
+              }
+            }
+          ]
+        },
+        {
+          "id": "1f9337b9-7896-4eb4-b43e-787d65f13499",
+          "z": 2,
+          "x": 0.9043590284474445,
+          "y": 0.08889942313855377,
+          "scale": 1,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+          "poseId": "6c47c7e1-fa39-4a40-a4a5-d06cf92d7734",
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "ed56e8d7-b362-4e2f-82be-7102025f8cb8",
+          "z": 3,
+          "x": 0.5071532967695275,
+          "y": 0.49834419399636787,
+          "scale": 2.2,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "57c10978-c289-4f61-b7e1-fe5fba6dcfbc",
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "4580045c-1917-49bf-bbaa-db1ae9abdd42",
+          "z": 4,
+          "x": 0.3573898565573771,
+          "y": 0.21709753231492354,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "d5420074-afb9-4775-9d42-df11a918048c",
+          "assetStateId": "b28660cb-8c5d-4f09-b4f5-593e827ce4f9",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": [
+            {
+              "id": "a9ad5ce6-e545-42b9-9206-1648692bde10",
+              "t": 0.14623011089681776,
+              "action": {
+                "type": "setState",
+                "stateId": "4b31ef8e-15e8-45b7-b753-05288bcac3fd"
+              }
+            },
+            {
+              "id": "90115183-d934-496c-bbd3-2b3f13becbd4",
+              "t": 0.37613006268081006,
+              "action": {
+                "type": "setState",
+                "stateId": "b28660cb-8c5d-4f09-b4f5-593e827ce4f9"
+              }
+            }
+          ]
+        },
+        {
+          "id": "088810aa-61aa-447f-87f4-305853a9a918",
+          "z": 5,
+          "x": 0.5042904713114756,
+          "y": 0.2162228928533275,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "d2993adb-38ae-4a1a-8f79-fd604fe8fb49",
+          "assetStateId": "742dd0c9-86b1-4fa0-8b35-36ce4aa6b018",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "562716f9-1c57-4679-8687-cfcb0ed1acfa",
+          "z": 6,
+          "x": 0.6539785740115718,
+          "y": 0.21950112167503466,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "c595556e-b872-49b7-bf38-390debdcf795",
+          "assetStateId": "a9b51435-e113-44be-adb7-fadd645e00a1",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "a90d9fdb-0891-4f8a-8033-286f7c9d6293",
+          "z": 7,
+          "x": 0.35534067622950816,
+          "y": 0.4660960367482107,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "9f0561e5-d818-4aef-9322-e919c25ca521",
+          "assetStateId": "c06fee56-e81d-47e0-b083-ee5232472d93",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "6c238bba-4a46-44fe-8169-5a2787bca911",
+          "z": 8,
+          "x": 0.5048103001446479,
+          "y": 0.46827262044653356,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "4d9423b2-eebf-4661-939d-15848c3c22f8",
+          "assetStateId": "9c76d267-f9ae-4e67-b4d6-8cf7ee61dd5b",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": [
+            {
+              "id": "e3532786-d232-413e-88d3-d5c2cb6a3ee3",
+              "t": 0.6386323228061717,
+              "action": {
+                "type": "setState",
+                "stateId": "14755feb-6c46-43a4-a66c-98d53ffb45fc"
+              }
+            },
+            {
+              "id": "06c06330-3f14-4aee-9b55-170dcea612e8",
+              "t": 0.8865793756027001,
+              "action": {
+                "type": "setState",
+                "stateId": "9c76d267-f9ae-4e67-b4d6-8cf7ee61dd5b"
+              }
+            }
+          ]
+        },
+        {
+          "id": "8298aafa-df99-4f4d-8b9a-fffab4ee9988",
+          "z": 9,
+          "x": 0.6557264042912245,
+          "y": 0.4711969875013357,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "3d09e12a-6945-4f00-aeec-24c4bcb80d78",
+          "assetStateId": "df1b759c-c82d-4867-a251-a11b8b490ce5",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "c721734b-61a0-4dc4-9263-ee4e0f5f3515",
+          "z": 10,
+          "x": 0.357013168997107,
+          "y": 0.7108281700673005,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "527861f4-b136-4b86-b1e2-1830c56c998d",
+          "assetStateId": "460c2b1f-5b09-4e9f-8f04-6d7d493a29ae",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": [
+            {
+              "id": "705cb800-801d-4fbb-986b-91636da26b22",
+              "t": 1.1673999517839924,
+              "action": {
+                "type": "setState",
+                "stateId": "3bcb8179-f143-436d-a857-b19cf08e8ede"
+              }
+            },
+            {
+              "id": "97322cc0-96ae-46f0-9f76-cb02765fd7c9",
+              "t": 1.3976389223722276,
+              "action": {
+                "type": "setState",
+                "stateId": "460c2b1f-5b09-4e9f-8f04-6d7d493a29ae"
+              }
+            }
+          ]
+        },
+        {
+          "id": "1f2773d0-d14f-4918-a2db-961d670b6f51",
+          "z": 11,
+          "x": 0.5051493189488911,
+          "y": 0.7107480504219637,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "b64dab7f-f809-4f79-bd1d-bb545a5ee82d",
+          "assetStateId": "a5b1265d-3603-4464-bb20-2233be17c1ef",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "b667d46c-f6ca-436b-8b6a-e1e00516c6b9",
+          "z": 12,
+          "x": 0.6540878134040502,
+          "y": 0.7099802371541504,
+          "scale": 0.7,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "e98ff7c2-c4d7-4f61-b5b7-d190f7889c8f",
+          "assetStateId": "570a18ab-3ae4-4b2a-b315-d4a336801529",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "08c2fce2-1e75-48f4-85be-febbf92eacc6",
+          "z": 13,
+          "x": 0.5035107280617164,
+          "y": 0.9002844247409466,
+          "scale": 1.3,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "088c4235-4c6c-449f-a0ff-41b330448273",
+          "assetStateId": "21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd",
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": [
+            {
+              "id": "27798945-d877-4859-af9c-99f00c9c2c4a",
+              "t": 2.0131501627290262,
+              "action": {
+                "type": "setState",
+                "stateId": "c5027839-3641-4699-a5bd-e23d37589945"
+              }
+            }
+          ]
+        }
+      ],
+      "clipBlocks": [],
+      "audioBlocks": [
+        {
+          "id": "4071465b-3940-4618-a02d-fd2d37e2ca4a",
+          "audioId": "bb983f0c-8cda-4961-bc4a-e1a949383dfc",
+          "role": "music",
+          "t": 0,
+          "durationSec": 3,
+          "sourceInSec": 0,
+          "sourceOutSec": 4.824,
+          "loop": true,
+          "volume": 1,
+          "fadeInSec": 0,
+          "fadeOutSec": 0,
+          "schemaVersion": 1
+        }
+      ],
+      "eventCues": [
+        {
+          "id": "33c9da0b-598b-4564-b514-03fd761b94e6",
+          "t": 0.37873340707964603,
+          "eventId": "bde3802f-780a-445a-8587-54cf0f076ea3"
+        },
+        {
+          "id": "ad22f2bd-54bb-44fa-8372-976023b56acc",
+          "t": 0.89,
+          "eventId": "a9337831-5be7-4b2f-b41c-3091c8dc8305"
+        },
+        {
+          "id": "949cb5ea-4c21-4ce6-9dfe-86688c13a517",
+          "t": 1.391650534660767,
+          "eventId": "c605308e-7dda-421f-84e8-2965b1b03185"
+        }
+      ],
+      "backgroundKeys": [],
+      "camera": [],
+      "effects": [
+        {
+          "t": 1.855958443828351,
+          "presetId": "782c6dec-2d11-4ec3-8443-196b1e88d7a6",
+          "moment": null
+        }
+      ]
+    },
+    {
+      "id": "bbf800f3-2995-4d73-a5f5-4233c298e800",
+      "name": "Hit",
+      "startSec": 0,
+      "durationSec": 1.5,
+      "aspect": "16:9",
+      "notes": "Poses needed: hero success / enemy hurt. Hit clip ef59207f-d87d-463b-abcb-7276bb7f9599; zoom_punch 0e3a2ec1-285b-43c6-9ed3-2a5a51294ebe + flash 8fed5dbb-1bf2-47bf-97a5-2edad8ac7d05.",
+      "background": {
+        "image": null,
+        "visualAssetId": null,
+        "clipId": "ef59207f-d87d-463b-abcb-7276bb7f9599"
+      },
+      "stageTreatment": {
+        "bgDim": 0.3,
+        "vignette": 0.35
+      },
+      "layers": [],
+      "clipBlocks": [],
+      "audioBlocks": [
+        {
+          "id": "10fea19e-da86-4d98-87b9-b56e7c6f8078",
+          "audioId": "bf213806-7588-48e3-aebe-109609f56239",
+          "role": "music",
+          "t": 0,
+          "durationSec": 1.5,
+          "sourceInSec": 0,
+          "sourceOutSec": 17.904,
+          "loop": true,
+          "volume": 1,
+          "fadeInSec": 0,
+          "fadeOutSec": 0,
+          "schemaVersion": 1
+        }
+      ],
+      "eventCues": [],
+      "backgroundKeys": [],
+      "camera": [],
+      "effects": []
+    },
+    {
+      "id": "ff6f4071-0586-428f-a05b-2e98964f0969",
+      "name": "Miss",
+      "startSec": 0,
+      "durationSec": 1.5,
+      "aspect": "16:9",
+      "notes": "Poses needed: hero hurt / enemy success. Miss shake 93086927-27ad-48a9-912d-a312a1328a30.",
+      "background": {
+        "image": null,
+        "visualAssetId": null,
+        "clipId": "e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f"
+      },
+      "stageTreatment": {
+        "bgDim": 0.3,
+        "vignette": 0.35
+      },
+      "layers": [],
+      "clipBlocks": [],
+      "audioBlocks": [
+        {
+          "id": "464b620c-8706-441d-9c47-9402e8c4af34",
+          "audioId": "0dc189f1-ac81-4f8e-9800-aab47f90ab33",
+          "role": "music",
+          "t": 0,
+          "durationSec": 1.5,
+          "sourceInSec": 0,
+          "sourceOutSec": 32.208,
+          "loop": true,
+          "volume": 1,
+          "fadeInSec": 0,
+          "fadeOutSec": 0,
+          "schemaVersion": 1
+        }
+      ],
+      "eventCues": [],
+      "backgroundKeys": [],
+      "camera": [],
+      "effects": [
+        {
+          "t": 0.7425331858407079,
+          "presetId": "93086927-27ad-48a9-912d-a312a1328a30",
+          "moment": null
+        }
+      ]
+    },
+    {
+      "id": "84cc5b05-552c-4872-967d-1645405d5de5",
+      "name": "Finisher KO",
+      "startSec": 0,
+      "durationSec": 2,
+      "aspect": "16:9",
+      "notes": "Poses needed: enemy defeat / hero win. Freeze 09e2ee63-392f-4c34-93f9-5c3e14126f6a + KO shake dbe07609-5784-46ba-80d7-919cd8ee2e98. TODO: finisher clip still needed.",
+      "background": {
+        "image": "backgrounds/1793895282784-07_finisher_ko.png",
+        "visualAssetId": null,
+        "clipId": null
+      },
+      "stageTreatment": {
+        "bgDim": 0.3,
+        "vignette": 0.35
+      },
+      "layers": [
+        {
+          "id": "ef7ead1c-05d2-4c63-aee7-3add23cc9691",
+          "z": 1,
+          "x": 0.5,
+          "y": 0.5,
+          "scale": 1.5,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": 0.22121589233038347,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": "Drone Defeated, Gate Opened",
+          "clipId": null,
+          "fx": null,
+          "keys": [],
+          "fontRef": "default",
+          "paletteRef": "default"
+        }
+      ],
+      "clipBlocks": [],
+      "audioBlocks": [
+        {
+          "id": "8e168235-fe90-4da7-9164-a7692816479b",
+          "audioId": "bf213806-7588-48e3-aebe-109609f56239",
+          "role": "music",
+          "t": 0,
+          "durationSec": 2,
+          "sourceInSec": 0,
+          "sourceOutSec": 17.904,
+          "loop": true,
+          "volume": 1,
+          "fadeInSec": 0,
+          "fadeOutSec": 0,
+          "schemaVersion": 1
+        }
+      ],
+      "eventCues": [],
+      "backgroundKeys": [],
+      "camera": [],
+      "effects": [
+        {
+          "t": 0.05149182645034415,
+          "presetId": "09e2ee63-392f-4c34-93f9-5c3e14126f6a",
+          "moment": "finisher"
+        },
+        {
+          "t": 0.25,
+          "presetId": "dbe07609-5784-46ba-80d7-919cd8ee2e98",
+          "moment": "finisher"
+        }
+      ]
+    },
+    {
+      "id": "7cfd96a6-461e-48dd-8969-f49d3df6e4d5",
+      "name": "Defeat",
+      "startSec": 0,
+      "durationSec": 2,
+      "aspect": "16:9",
+      "notes": "Poses needed: enemy win / hero defeat.",
+      "background": {
+        "image": "backgrounds/1793895282790-08_defeat.png",
+        "visualAssetId": null,
+        "clipId": null
+      },
+      "stageTreatment": {
+        "bgDim": 0.35,
+        "vignette": 0.45
+      },
+      "layers": [
+        {
+          "id": "b059f462-ea96-4a5b-a12c-8cb25f8ca647",
+          "z": 1,
+          "x": 0.5067984882005897,
+          "y": 0.5028455505936171,
+          "scale": 2.5,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": 0.18448101032448377,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": "Mission Failed",
+          "clipId": null,
+          "fx": null,
+          "keys": [],
+          "fontRef": "default",
+          "paletteRef": "default"
+        }
+      ],
+      "clipBlocks": [],
+      "audioBlocks": [
+        {
+          "id": "5cc925ce-f238-4b91-aa52-dfd55706c257",
+          "audioId": "0dc189f1-ac81-4f8e-9800-aab47f90ab33",
+          "role": "music",
+          "t": 0,
+          "durationSec": 2,
+          "sourceInSec": 0,
+          "sourceOutSec": 32.208,
+          "loop": true,
+          "volume": 1,
+          "fadeInSec": 0,
+          "fadeOutSec": 0,
+          "schemaVersion": 1
+        }
+      ],
+      "eventCues": [],
+      "backgroundKeys": [],
+      "camera": [],
+      "effects": [
+        {
+          "t": 0.18183075221238937,
+          "presetId": "93086927-27ad-48a9-912d-a312a1328a30",
+          "moment": null
+        }
+      ]
+    }
+  ],
+  "bindings": [
+    {
+      "id": "8c00873e-36da-4818-b462-82f88fb09a69",
+      "shotId": "4e28044c-4a0b-4c63-860c-c135ae01f118",
+      "eventId": "0cbbfc6e-58c3-42de-85e4-9b61bd9af415",
+      "targetLayerId": "4b22ffbb-4068-48d5-beae-47c9c7609522",
+      "action": {
+        "type": "setState",
+        "stateId": "b140b27e-f116-498e-a4c4-1df52fbc4644"
+      },
+      "durationSec": 0.5,
+      "returnPolicy": "default"
+    },
+    {
+      "id": "2947ae2b-c316-4e73-ad9c-5831d59b3c3c",
+      "shotId": "c22c3f9a-3428-460c-8f53-634060b557d0",
+      "eventId": "bde3802f-780a-445a-8587-54cf0f076ea3",
+      "targetLayerId": null,
+      "action": {
+        "type": "playSfx",
+        "audioId": "a50c90cf-7536-4741-916a-9deafc68fe61",
+        "volume": 1
+      },
+      "durationSec": 0,
+      "returnPolicy": "default"
+    },
+    {
+      "id": "9cc5a69d-26b9-47c0-a966-acb7c00b1f39",
+      "shotId": "c22c3f9a-3428-460c-8f53-634060b557d0",
+      "eventId": "a9337831-5be7-4b2f-b41c-3091c8dc8305",
+      "targetLayerId": null,
+      "action": {
+        "type": "playSfx",
+        "audioId": "b03725c8-3728-4995-af9e-e6a85efc2b60",
+        "volume": 1
+      },
+      "durationSec": 0,
+      "returnPolicy": "default"
+    },
+    {
+      "id": "5592a3a9-651e-4fc3-8923-f1b8c2eced89",
+      "shotId": "c22c3f9a-3428-460c-8f53-634060b557d0",
+      "eventId": "c605308e-7dda-421f-84e8-2965b1b03185",
+      "targetLayerId": null,
+      "action": {
+        "type": "playSfx",
+        "audioId": "46925af7-d355-4226-8392-16309be03946",
+        "volume": 1
+      },
+      "durationSec": 0,
+      "returnPolicy": "default"
+    },
+    {
+      "id": "e72d2b9a-b972-4a19-a73d-bd5099a254d9",
+      "shotId": "cb4c799c-71be-4ee5-ba71-10e8d066df84",
+      "eventId": "bde3802f-780a-445a-8587-54cf0f076ea3",
+      "targetLayerId": null,
+      "action": {
+        "type": "playSfx",
+        "audioId": "a50c90cf-7536-4741-916a-9deafc68fe61",
+        "volume": 1
+      },
+      "durationSec": 0,
+      "returnPolicy": "default"
+    },
+    {
+      "id": "a98dbf85-0abf-42d0-ae36-31770e96780b",
+      "shotId": "cb4c799c-71be-4ee5-ba71-10e8d066df84",
+      "eventId": "a9337831-5be7-4b2f-b41c-3091c8dc8305",
+      "targetLayerId": null,
+      "action": {
+        "type": "playSfx",
+        "audioId": "7c8ada05-fb84-4ba8-96b4-4db92028a175",
+        "volume": 1
+      },
+      "durationSec": 0,
+      "returnPolicy": "default"
+    },
+    {
+      "id": "e7282974-3457-4c6c-a5fa-fb545c70646c",
+      "shotId": "cb4c799c-71be-4ee5-ba71-10e8d066df84",
+      "eventId": "c605308e-7dda-421f-84e8-2965b1b03185",
+      "targetLayerId": null,
+      "action": {
+        "type": "playSfx",
+        "audioId": "46925af7-d355-4226-8392-16309be03946",
+        "volume": 1
+      },
+      "durationSec": 0,
+      "returnPolicy": "default"
+    }
+  ],
+  "events": [
+    {
+      "id": "bde3802f-780a-445a-8587-54cf0f076ea3",
+      "name": "button_touch"
+    },
+    {
+      "id": "a9337831-5be7-4b2f-b41c-3091c8dc8305",
+      "name": "button_touch_2"
+    },
+    {
+      "id": "c605308e-7dda-421f-84e8-2965b1b03185",
+      "name": "button_touch_3"
+    },
+    {
+      "id": "0cbbfc6e-58c3-42de-85e4-9b61bd9af415",
+      "name": "logo_change",
+      "description": "changes the state of the logo"
+    }
+  ],
+  "assets": [
+    {
+      "id": "66194a46-a264-468c-a400-220f1c5bb5cc",
+      "name": "Neon Recall Arcade Main Menu Logo",
+      "category": "logo",
+      "tags": [],
+      "defaultStateId": null,
+      "image": "assets/66194a46-a264-468c-a400-220f1c5bb5cc/image.png",
+      "thumbnail": "assets/66194a46-a264-468c-a400-220f1c5bb5cc/thumbnail.png",
+      "states": [
+        {
+          "id": "b140b27e-f116-498e-a4c4-1df52fbc4644",
+          "name": "Energized Glow",
+          "file": "assets/66194a46-a264-468c-a400-220f1c5bb5cc/state_b140b27e-f116-498e-a4c4-1df52fbc4644.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "eea90cbd-0d18-44d3-9b19-c50bd4618c2e",
+          "name": "Glitch Surge",
+          "file": "assets/66194a46-a264-468c-a400-220f1c5bb5cc/state_eea90cbd-0d18-44d3-9b19-c50bd4618c2e.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "ed0282b1-ea02-4767-a412-ca9f845d1c34",
+      "name": "Gate Security Environment",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "environment",
+        "backdrop"
+      ],
+      "defaultStateId": null,
+      "image": "assets/ed0282b1-ea02-4767-a412-ca9f845d1c34/image.png",
+      "thumbnail": "assets/ed0282b1-ea02-4767-a412-ca9f845d1c34/thumbnail.png",
+      "states": []
+    },
+    {
+      "id": "57c10978-c289-4f61-b7e1-fe5fba6dcfbc",
+      "name": "Gate Security Keypad Housing",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "housing"
+      ],
+      "defaultStateId": "ccc67123-b17e-42f7-b3df-b284f06adc16",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "ccc67123-b17e-42f7-b3df-b284f06adc16",
+          "name": "Normal",
+          "file": "assets/57c10978-c289-4f61-b7e1-fe5fba6dcfbc/state_ccc67123-b17e-42f7-b3df-b284f06adc16.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "9340c18b-fdca-4d49-b861-082c422472fd",
+          "name": "Shorted",
+          "file": "assets/57c10978-c289-4f61-b7e1-fe5fba6dcfbc/state_9340c18b-fdca-4d49-b861-082c422472fd.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "d5420074-afb9-4775-9d42-df11a918048c",
+      "name": "Gate Security Button 1",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "button",
+        "1"
+      ],
+      "defaultStateId": "b28660cb-8c5d-4f09-b4f5-593e827ce4f9",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "b28660cb-8c5d-4f09-b4f5-593e827ce4f9",
+          "name": "Idle",
+          "file": "assets/d5420074-afb9-4775-9d42-df11a918048c/state_b28660cb-8c5d-4f09-b4f5-593e827ce4f9.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "4b31ef8e-15e8-45b7-b753-05288bcac3fd",
+          "name": "Lit",
+          "file": "assets/d5420074-afb9-4775-9d42-df11a918048c/state_4b31ef8e-15e8-45b7-b753-05288bcac3fd.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "5985b72b-8cf2-4881-a26c-59eeb92c3a5c",
+          "name": "Disabled",
+          "file": "assets/d5420074-afb9-4775-9d42-df11a918048c/state_5985b72b-8cf2-4881-a26c-59eeb92c3a5c.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "d2993adb-38ae-4a1a-8f79-fd604fe8fb49",
+      "name": "Gate Security Button 2",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "button",
+        "2"
+      ],
+      "defaultStateId": "742dd0c9-86b1-4fa0-8b35-36ce4aa6b018",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "742dd0c9-86b1-4fa0-8b35-36ce4aa6b018",
+          "name": "Idle",
+          "file": "assets/d2993adb-38ae-4a1a-8f79-fd604fe8fb49/state_742dd0c9-86b1-4fa0-8b35-36ce4aa6b018.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "ea3d7e26-3d5b-404f-99d5-a10be08d15bd",
+          "name": "Lit",
+          "file": "assets/d2993adb-38ae-4a1a-8f79-fd604fe8fb49/state_ea3d7e26-3d5b-404f-99d5-a10be08d15bd.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "67dfcf34-1684-4b71-a707-7b9c81398a4a",
+          "name": "Disabled",
+          "file": "assets/d2993adb-38ae-4a1a-8f79-fd604fe8fb49/state_67dfcf34-1684-4b71-a707-7b9c81398a4a.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "c595556e-b872-49b7-bf38-390debdcf795",
+      "name": "Gate Security Button 3",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "button",
+        "3"
+      ],
+      "defaultStateId": "a9b51435-e113-44be-adb7-fadd645e00a1",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "a9b51435-e113-44be-adb7-fadd645e00a1",
+          "name": "Idle",
+          "file": "assets/c595556e-b872-49b7-bf38-390debdcf795/state_a9b51435-e113-44be-adb7-fadd645e00a1.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "44a1680a-ada4-4dfb-af9e-f2a222098d46",
+          "name": "Lit",
+          "file": "assets/c595556e-b872-49b7-bf38-390debdcf795/state_44a1680a-ada4-4dfb-af9e-f2a222098d46.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "150bc35a-5b41-40b1-a863-4becef60cb59",
+          "name": "Disabled",
+          "file": "assets/c595556e-b872-49b7-bf38-390debdcf795/state_150bc35a-5b41-40b1-a863-4becef60cb59.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "9f0561e5-d818-4aef-9322-e919c25ca521",
+      "name": "Gate Security Button 4",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "button",
+        "4"
+      ],
+      "defaultStateId": "c06fee56-e81d-47e0-b083-ee5232472d93",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "c06fee56-e81d-47e0-b083-ee5232472d93",
+          "name": "Idle",
+          "file": "assets/9f0561e5-d818-4aef-9322-e919c25ca521/state_c06fee56-e81d-47e0-b083-ee5232472d93.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "16aa07cc-8e79-474a-a7c5-6cb884988a13",
+          "name": "Lit",
+          "file": "assets/9f0561e5-d818-4aef-9322-e919c25ca521/state_16aa07cc-8e79-474a-a7c5-6cb884988a13.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "ede33b3d-384d-4d37-a0b8-c0df29a8342b",
+          "name": "Disabled",
+          "file": "assets/9f0561e5-d818-4aef-9322-e919c25ca521/state_ede33b3d-384d-4d37-a0b8-c0df29a8342b.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "4d9423b2-eebf-4661-939d-15848c3c22f8",
+      "name": "Gate Security Button 5",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "button",
+        "5"
+      ],
+      "defaultStateId": "9c76d267-f9ae-4e67-b4d6-8cf7ee61dd5b",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "9c76d267-f9ae-4e67-b4d6-8cf7ee61dd5b",
+          "name": "Idle",
+          "file": "assets/4d9423b2-eebf-4661-939d-15848c3c22f8/state_9c76d267-f9ae-4e67-b4d6-8cf7ee61dd5b.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "14755feb-6c46-43a4-a66c-98d53ffb45fc",
+          "name": "Lit",
+          "file": "assets/4d9423b2-eebf-4661-939d-15848c3c22f8/state_14755feb-6c46-43a4-a66c-98d53ffb45fc.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "7f501061-b442-4fca-95a7-b46d52c052bb",
+          "name": "Disabled",
+          "file": "assets/4d9423b2-eebf-4661-939d-15848c3c22f8/state_7f501061-b442-4fca-95a7-b46d52c052bb.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "3d09e12a-6945-4f00-aeec-24c4bcb80d78",
+      "name": "Gate Security Button 6",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "button",
+        "6"
+      ],
+      "defaultStateId": "df1b759c-c82d-4867-a251-a11b8b490ce5",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "df1b759c-c82d-4867-a251-a11b8b490ce5",
+          "name": "Idle",
+          "file": "assets/3d09e12a-6945-4f00-aeec-24c4bcb80d78/state_df1b759c-c82d-4867-a251-a11b8b490ce5.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "660377d6-f4e8-4269-849e-9e2d15691d11",
+          "name": "Lit",
+          "file": "assets/3d09e12a-6945-4f00-aeec-24c4bcb80d78/state_660377d6-f4e8-4269-849e-9e2d15691d11.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "4308a0b8-4c19-4ef2-bfd9-c8d612a687f6",
+          "name": "Disabled",
+          "file": "assets/3d09e12a-6945-4f00-aeec-24c4bcb80d78/state_4308a0b8-4c19-4ef2-bfd9-c8d612a687f6.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "527861f4-b136-4b86-b1e2-1830c56c998d",
+      "name": "Gate Security Button 7",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "button",
+        "7"
+      ],
+      "defaultStateId": "460c2b1f-5b09-4e9f-8f04-6d7d493a29ae",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "460c2b1f-5b09-4e9f-8f04-6d7d493a29ae",
+          "name": "Idle",
+          "file": "assets/527861f4-b136-4b86-b1e2-1830c56c998d/state_460c2b1f-5b09-4e9f-8f04-6d7d493a29ae.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "3bcb8179-f143-436d-a857-b19cf08e8ede",
+          "name": "Lit",
+          "file": "assets/527861f4-b136-4b86-b1e2-1830c56c998d/state_3bcb8179-f143-436d-a857-b19cf08e8ede.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "5bef3abb-d069-4353-8f38-0945f2074c84",
+          "name": "Disabled",
+          "file": "assets/527861f4-b136-4b86-b1e2-1830c56c998d/state_5bef3abb-d069-4353-8f38-0945f2074c84.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "b64dab7f-f809-4f79-bd1d-bb545a5ee82d",
+      "name": "Gate Security Button 8",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "button",
+        "8"
+      ],
+      "defaultStateId": "a5b1265d-3603-4464-bb20-2233be17c1ef",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "a5b1265d-3603-4464-bb20-2233be17c1ef",
+          "name": "Idle",
+          "file": "assets/b64dab7f-f809-4f79-bd1d-bb545a5ee82d/state_a5b1265d-3603-4464-bb20-2233be17c1ef.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "6b400ee0-9613-4fa3-8556-88334c6fd612",
+          "name": "Lit",
+          "file": "assets/b64dab7f-f809-4f79-bd1d-bb545a5ee82d/state_6b400ee0-9613-4fa3-8556-88334c6fd612.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "92a37e16-3553-40af-9781-dc3a4e9fa9fc",
+          "name": "Disabled",
+          "file": "assets/b64dab7f-f809-4f79-bd1d-bb545a5ee82d/state_92a37e16-3553-40af-9781-dc3a4e9fa9fc.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "e98ff7c2-c4d7-4f61-b5b7-d190f7889c8f",
+      "name": "Gate Security Button 9",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "button",
+        "9"
+      ],
+      "defaultStateId": "570a18ab-3ae4-4b2a-b315-d4a336801529",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "570a18ab-3ae4-4b2a-b315-d4a336801529",
+          "name": "Idle",
+          "file": "assets/e98ff7c2-c4d7-4f61-b5b7-d190f7889c8f/state_570a18ab-3ae4-4b2a-b315-d4a336801529.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "c37f52a9-969b-481d-82d9-932d6860aaf5",
+          "name": "Lit",
+          "file": "assets/e98ff7c2-c4d7-4f61-b5b7-d190f7889c8f/state_c37f52a9-969b-481d-82d9-932d6860aaf5.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "57fdd76d-e4b0-463d-a5ed-250dbd965369",
+          "name": "Disabled",
+          "file": "assets/e98ff7c2-c4d7-4f61-b5b7-d190f7889c8f/state_57fdd76d-e4b0-463d-a5ed-250dbd965369.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "088c4235-4c6c-449f-a0ff-41b330448273",
+      "name": "Gate Security Lock Progress",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "lock",
+        "progress",
+        "precomposite"
+      ],
+      "defaultStateId": "21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd",
+          "name": "0 Open",
+          "file": "assets/088c4235-4c6c-449f-a0ff-41b330448273/state_21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "c5027839-3641-4699-a5bd-e23d37589945",
+          "name": "1 Open",
+          "file": "assets/088c4235-4c6c-449f-a0ff-41b330448273/state_c5027839-3641-4699-a5bd-e23d37589945.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "cce398c6-bfb8-4d3d-a0ae-b1b4ac2dd988",
+          "name": "2 Open",
+          "file": "assets/088c4235-4c6c-449f-a0ff-41b330448273/state_cce398c6-bfb8-4d3d-a0ae-b1b4ac2dd988.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "631415e7-80f5-411b-a78f-a5ab1e8ce385",
+          "name": "3 Open",
+          "file": "assets/088c4235-4c6c-449f-a0ff-41b330448273/state_631415e7-80f5-411b-a78f-a5ab1e8ce385.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "d96f2317-ccf0-4086-af6a-c1d2ff941acc",
+      "name": "Gate Security Lock Indicator",
+      "category": "symbol",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "lock",
+        "icon"
+      ],
+      "defaultStateId": "3296205b-9bd7-4f93-aed0-df17c7f035ef",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "3296205b-9bd7-4f93-aed0-df17c7f035ef",
+          "name": "Locked",
+          "file": "assets/d96f2317-ccf0-4086-af6a-c1d2ff941acc/state_3296205b-9bd7-4f93-aed0-df17c7f035ef.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "d3ba6587-e596-4fc8-a530-db1ff5a4538f",
+          "name": "Unlocking",
+          "file": "assets/d96f2317-ccf0-4086-af6a-c1d2ff941acc/state_d3ba6587-e596-4fc8-a530-db1ff5a4538f.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "aedf6534-b337-4c31-9cd9-611e1ed5197a",
+          "name": "Unlocked",
+          "file": "assets/d96f2317-ccf0-4086-af6a-c1d2ff941acc/state_aedf6534-b337-4c31-9cd9-611e1ed5197a.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "46100926-862f-4937-8987-38f323920c52",
+      "name": "Gate Security Lock Strip Housing",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "lock",
+        "housing"
+      ],
+      "defaultStateId": null,
+      "image": "assets/46100926-862f-4937-8987-38f323920c52/image.png",
+      "thumbnail": "assets/46100926-862f-4937-8987-38f323920c52/thumbnail.png",
+      "states": []
+    },
+    {
+      "id": "d31443a9-e4f5-4b7e-82d7-f18515bf2ee0",
+      "name": "Gate Security Power Fault Warning",
+      "category": "symbol",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "overlay",
+        "warning"
+      ],
+      "defaultStateId": null,
+      "image": "assets/d31443a9-e4f5-4b7e-82d7-f18515bf2ee0/image.png",
+      "thumbnail": "assets/d31443a9-e4f5-4b7e-82d7-f18515bf2ee0/thumbnail.png",
+      "states": []
+    }
+  ],
+  "audio": [
+    {
+      "id": "bb983f0c-8cda-4961-bc4a-e1a949383dfc",
+      "name": "Neon_Circuitry_World_1_loop",
+      "kind": "music",
+      "tags": [],
+      "file": "audio/bb983f0c-8cda-4961-bc4a-e1a949383dfc/audio.mp3",
+      "durationSec": 4.824
+    },
+    {
+      "id": "9b8b6b5e-4f5d-4c0f-b03b-27cf35793cc7",
+      "name": "Cyberpunk_World_2_loop",
+      "kind": "music",
+      "tags": [],
+      "file": "audio/9b8b6b5e-4f5d-4c0f-b03b-27cf35793cc7/audio.mp3",
+      "durationSec": 20.904
+    },
+    {
+      "id": "bf213806-7588-48e3-aebe-109609f56239",
+      "name": "Arcade_Pulse_World_4",
+      "kind": "music",
+      "tags": [],
+      "file": "audio/bf213806-7588-48e3-aebe-109609f56239/audio.mp3",
+      "durationSec": 17.904
+    },
+    {
+      "id": "0dc189f1-ac81-4f8e-9800-aab47f90ab33",
+      "name": "Ethereal_Arcade_World_5",
+      "kind": "music",
+      "tags": [],
+      "file": "audio/0dc189f1-ac81-4f8e-9800-aab47f90ab33/audio.mp3",
+      "durationSec": 32.208
+    },
+    {
+      "id": "a50c90cf-7536-4741-916a-9deafc68fe61",
+      "name": "Gate Security Keypad Tone 01 - C5",
+      "kind": "sfx",
+      "tags": [
+        "keypad",
+        "input",
+        "gate-security",
+        "synth",
+        "button-1"
+      ],
+      "file": "audio/a50c90cf-7536-4741-916a-9deafc68fe61/audio.wav",
+      "durationSec": 0.32,
+      "engineNotes": "Keypad button 1: C5 (523.25 Hz). 0.32s rounded synth pluck for Watch Pattern/Player Input; locally synthesized (not Runway)."
+    },
+    {
+      "id": "b03725c8-3728-4995-af9e-e6a85efc2b60",
+      "name": "Gate Security Keypad Tone 02 - D5",
+      "kind": "sfx",
+      "tags": [
+        "keypad",
+        "input",
+        "gate-security",
+        "synth",
+        "button-2"
+      ],
+      "file": "audio/b03725c8-3728-4995-af9e-e6a85efc2b60/audio.wav",
+      "durationSec": 0.32,
+      "engineNotes": "Keypad button 2: D5 (587.33 Hz). 0.32s rounded synth pluck for Watch Pattern/Player Input; locally synthesized (not Runway)."
+    },
+    {
+      "id": "46925af7-d355-4226-8392-16309be03946",
+      "name": "Gate Security Keypad Tone 07 - D6",
+      "kind": "sfx",
+      "tags": [
+        "keypad",
+        "input",
+        "gate-security",
+        "synth",
+        "button-7"
+      ],
+      "file": "audio/46925af7-d355-4226-8392-16309be03946/audio.wav",
+      "durationSec": 0.32,
+      "engineNotes": "Keypad button 7: D6 (1174.66 Hz). 0.32s rounded synth pluck for Watch Pattern/Player Input; locally synthesized (not Runway)."
+    },
+    {
+      "id": "7c8ada05-fb84-4ba8-96b4-4db92028a175",
+      "name": "Gate Security Keypad Tone 05 - A5",
+      "kind": "sfx",
+      "tags": [
+        "keypad",
+        "input",
+        "gate-security",
+        "synth",
+        "button-5"
+      ],
+      "file": "audio/7c8ada05-fb84-4ba8-96b4-4db92028a175/audio.wav",
+      "durationSec": 0.32,
+      "engineNotes": "Keypad button 5: A5 (880.0 Hz). 0.32s rounded synth pluck for Watch Pattern/Player Input; locally synthesized (not Runway)."
+    }
+  ],
+  "clips": [
+    {
+      "id": "ef59207f-d87d-463b-abcb-7276bb7f9599",
+      "moment": "hit",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "durationSec": 2,
+      "file": "clips/ef59207f-d87d-463b-abcb-7276bb7f9599_clip.mp4",
+      "thumbnail": "clips/ef59207f-d87d-463b-abcb-7276bb7f9599_thumb.png",
+      "tags": [
+        "gate-drone",
+        "test"
+      ]
+    },
+    {
+      "id": "e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f",
+      "moment": "intro",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "durationSec": 2,
+      "file": "clips/e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f_clip.mp4",
+      "thumbnail": "clips/e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f_thumb.png",
+      "tags": [
+        "gate-drone",
+        "test"
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "da064e69-2763-494a-a29b-362551ddfac8",
+      "type": "versus",
+      "params": {
+        "cameraAngle": "front",
+        "zoom": 1,
+        "framingPadding": 50,
+        "leftCharacterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+        "rightCharacterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8"
+      },
+      "tags": [
+        "gate-drone",
+        "intro"
+      ]
+    },
+    {
+      "id": "0e3a2ec1-285b-43c6-9ed3-2a5a51294ebe",
+      "type": "zoom_punch",
+      "params": {
+        "target": "center",
+        "zoomAmount": 1.15,
+        "durationMs": 180,
+        "ease": "easeOut",
+        "cameraAngle": "low",
+        "zoom": 0.8,
+        "framingPadding": 30,
+        "leftCharacterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+        "rightCharacterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8"
+      },
+      "tags": [
+        "gate-drone",
+        "intro"
+      ]
+    },
+    {
+      "id": "8fed5dbb-1bf2-47bf-97a5-2edad8ac7d05",
+      "type": "flash",
+      "params": {
+        "color": "#ffffff",
+        "durationMs": 200,
+        "opacity": 0.8
+      },
+      "tags": [
+        "gate-drone",
+        "hit"
+      ]
+    },
+    {
+      "id": "93086927-27ad-48a9-912d-a312a1328a30",
+      "type": "shake",
+      "params": {
+        "intensity": 10,
+        "durationMs": 500,
+        "frequency": 20
+      },
+      "tags": [
+        "gate-drone",
+        "miss"
+      ]
+    },
+    {
+      "id": "dbe07609-5784-46ba-80d7-919cd8ee2e98",
+      "type": "shake",
+      "params": {
+        "intensity": 20,
+        "durationMs": 700,
+        "frequency": 25
+      },
+      "tags": [
+        "gate-drone",
+        "ko"
+      ]
+    },
+    {
+      "id": "09e2ee63-392f-4c34-93f9-5c3e14126f6a",
+      "type": "freeze",
+      "params": {
+        "durationMs": 250
+      },
+      "tags": [
+        "gate-drone",
+        "ko"
+      ]
+    },
+    {
+      "id": "2346151f-0e74-4633-8d66-54d838988746",
+      "type": "shake",
+      "params": {
+        "intensity": 30,
+        "durationMs": 500,
+        "frequency": 20
+      },
+      "tags": []
+    },
+    {
+      "id": "fa47e334-9eab-4209-864e-8c99e63dd16d",
+      "type": "shake",
+      "params": {
+        "intensity": 10,
+        "durationMs": 500,
+        "frequency": 20
+      },
+      "tags": []
+    },
+    {
+      "id": "782c6dec-2d11-4ec3-8443-196b1e88d7a6",
+      "type": "flash",
+      "params": {
+        "color": "#ffffff",
+        "durationMs": 200,
+        "opacity": 0.8
+      },
+      "tags": []
+    }
+  ],
+  "poses": [
+    {
+      "id": "98b4c243-3991-4fbc-be1d-1f0ec7026717",
+      "characterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+      "name": "ready",
+      "slot": "ready",
+      "status": "approved",
+      "file": null
+    },
+    {
+      "id": "05847263-3edb-4301-a3a2-c7870b87aad4",
+      "characterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+      "name": "success",
+      "slot": "success",
+      "status": "approved",
+      "file": null
+    },
+    {
+      "id": "6c47c7e1-fa39-4a40-a4a5-d06cf92d7734",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "name": "ready",
+      "slot": "ready",
+      "status": "approved",
+      "file": null
+    },
+    {
+      "id": "9499bf96-6fcd-494f-a36e-51921b4e627c",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "name": "success",
+      "slot": "success",
+      "status": "approved",
+      "file": null
+    },
+    {
+      "id": "443eeec9-06d0-4d0a-bf74-b251020b2700",
+      "characterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+      "name": "defeat",
+      "slot": "defeat",
+      "status": "approved",
+      "file": null
+    },
+    {
+      "id": "221f6781-b435-44b5-b47d-e4e9774ad56b",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "name": "win",
+      "slot": "win",
+      "status": "approved",
+      "file": null
+    }
+  ]
+}
