@@ -17,6 +17,7 @@ namespace NeonRecall.Shell
         private AudioSource _activeMusic;
         private AudioSource _sfx;
         private bool _silencedForeign;
+        private int _crossfadeGen;
 
         public static ShellMusicService Ensure()
         {
@@ -80,8 +81,16 @@ namespace NeonRecall.Shell
                 pac.enabled = false;
             }
 
+            // Always allow re-silence after Classic systems try to restart BGM.
             _silencedForeign = true;
             Debug.Log("[ShellMusicService] Silenced foreign Adventure audio sources");
+        }
+
+        /// <summary>Force re-run of SilenceForeignAudio even if already silenced once.</summary>
+        public void ResilenceForeignAudio()
+        {
+            _silencedForeign = false;
+            SilenceForeignAudio();
         }
 
         public void ApplyVolumes()
@@ -100,9 +109,11 @@ namespace NeonRecall.Shell
         public void PlayMusicImmediate(AudioClip clip, bool loop = true)
         {
             if (clip == null) return;
-            if (!_silencedForeign) SilenceForeignAudio();
+            ResilenceForeignAudio();
+            CancelCrossfade();
             StopOtherMusicBuses();
-            _activeMusic.Stop();
+            if (_musicA != null) { _musicA.Stop(); _musicA.volume = 0f; }
+            if (_musicB != null) { _musicB.Stop(); _musicB.volume = 0f; }
             _activeMusic.clip = clip;
             _activeMusic.loop = loop;
             _activeMusic.volume = AudioVolumeService.MusicVolume;
@@ -112,10 +123,25 @@ namespace NeonRecall.Shell
         public IEnumerator CrossfadeTo(AudioClip clip, float duration = 0.6f, bool loop = true)
         {
             if (clip == null) yield break;
-            if (!_silencedForeign) SilenceForeignAudio();
+            ResilenceForeignAudio();
+
+            // Invalidate any in-flight crossfade so A+B never both sit audible.
+            int gen = ++_crossfadeGen;
 
             var next = _activeMusic == _musicA ? _musicB : _musicA;
             var prev = _activeMusic;
+
+            // Snap previous fade partner quiet if a prior fade was interrupted mid-way.
+            if (prev == _musicA && _musicB != null && _musicB != next && _musicB.isPlaying && _musicB.volume > 0.01f)
+            {
+                _musicB.Stop();
+                _musicB.volume = 0f;
+            }
+            if (prev == _musicB && _musicA != null && _musicA != next && _musicA.isPlaying && _musicA.volume > 0.01f)
+            {
+                _musicA.Stop();
+                _musicA.volume = 0f;
+            }
 
             next.clip = clip;
             next.loop = loop;
@@ -128,6 +154,7 @@ namespace NeonRecall.Shell
             duration = Mathf.Max(0.05f, duration);
             while (t < duration)
             {
+                if (gen != _crossfadeGen) yield break;
                 t += Time.unscaledDeltaTime;
                 float u = Mathf.Clamp01(t / duration);
                 if (prev != null) prev.volume = Mathf.Lerp(startVol, 0f, u);
@@ -135,6 +162,7 @@ namespace NeonRecall.Shell
                 yield return null;
             }
 
+            if (gen != _crossfadeGen) yield break;
             if (prev != null)
             {
                 prev.Stop();
@@ -142,6 +170,11 @@ namespace NeonRecall.Shell
             }
             next.volume = target;
             _activeMusic = next;
+        }
+
+        private void CancelCrossfade()
+        {
+            _crossfadeGen++;
         }
 
         public void PlaySfx(AudioClip clip, float volumeScale = 1f)
@@ -162,13 +195,23 @@ namespace NeonRecall.Shell
             foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (src == null || !src.isPlaying || src.clip == null) continue;
-                // Treat looping / long clips as music for diagnostics.
-                if (src.loop || (src.clip.length > 5f && src != _sfx))
+                if (src.volume < 0.05f) continue;
+                // Music = looping bus or any long clip (including accidental SFX leaks).
+                if (src.loop || src.clip.length > 5f)
                 {
                     count++;
                 }
             }
             return count;
+        }
+
+        /// <summary>Loud music bus sources only (A/B). During crossfade at most one is &gt; 0.5.</summary>
+        public int CountLoudBusPlaying()
+        {
+            int n = 0;
+            if (_musicA != null && _musicA.isPlaying && _musicA.volume > 0.5f) n++;
+            if (_musicB != null && _musicB.isPlaying && _musicB.volume > 0.5f) n++;
+            return n;
         }
 
         public string DescribePlayingMusic()

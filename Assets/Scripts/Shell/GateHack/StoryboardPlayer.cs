@@ -173,24 +173,25 @@ namespace NeonRecall.Shell.GateHack
         public void LayoutBattleFighters()
         {
             EnsurePersistentFighters();
-            // Hero left, full opacity, beside HP — never occluded by the pad.
+            // Larger, fully opaque fighters near the bottom so they read next to HP / pad.
             var h = HeroImage.rectTransform;
-            h.anchorMin = new Vector2(0f, 1f);
-            h.anchorMax = new Vector2(0f, 1f);
-            h.pivot = new Vector2(0f, 1f);
-            h.sizeDelta = new Vector2(240, 240);
-            h.anchoredPosition = new Vector2(24, -96);
+            h.anchorMin = new Vector2(0f, 0f);
+            h.anchorMax = new Vector2(0f, 0f);
+            h.pivot = new Vector2(0f, 0f);
+            h.sizeDelta = new Vector2(420, 420);
+            h.anchoredPosition = new Vector2(36, 48);
             HeroImage.color = Color.white;
+            HeroImage.raycastTarget = false;
             HeroImage.transform.SetAsLastSibling();
 
-            // Drone top-right, clearly above/beside the centered pad.
             var d = DroneImage.rectTransform;
-            d.anchorMin = new Vector2(1f, 1f);
-            d.anchorMax = new Vector2(1f, 1f);
-            d.pivot = new Vector2(1f, 1f);
-            d.sizeDelta = new Vector2(300, 300);
-            d.anchoredPosition = new Vector2(-24, -72);
+            d.anchorMin = new Vector2(1f, 0f);
+            d.anchorMax = new Vector2(1f, 0f);
+            d.pivot = new Vector2(1f, 0f);
+            d.sizeDelta = new Vector2(460, 460);
+            d.anchoredPosition = new Vector2(-36, 64);
             DroneImage.color = Color.white;
+            DroneImage.raycastTarget = false;
             DroneImage.transform.SetAsLastSibling();
         }
 
@@ -466,19 +467,33 @@ namespace NeonRecall.Shell.GateHack
         {
             foreach (var block in shot.audioBlocks)
             {
-                if (block.t > 0f) yield return new WaitForSeconds(block.t);
+                if (block.t > 0f) yield return new WaitForSecondsRealtime(block.t);
                 try
                 {
-                    var clip = _loader.LoadAudio(block.audioId);
-                    if (clip == null) continue;
+                    string catalogName = null;
+                    if (_loader.Audio.TryGetValue(block.audioId, out var catalog))
+                    {
+                        catalogName = catalog.name;
+                    }
 
-                    // World loops are owned by GateHackBattleSession / ShellMusicService.
-                    if (IsWorldLoop(clip.name) || IsWorldLoop(block.audioId))
+                    // World beds (role music / World_* names) belong on ShellMusicService only.
+                    // Hit/Miss stingers (Arcade Pulse / Ethereal) may still be tagged music in Forge —
+                    // route those to SFX; never start a second music bus.
+                    bool worldBed = IsWorldLoop(catalogName) || IsWorldLoop(block.audioId);
+                    bool stinger = IsStingerName(catalogName);
+                    if (IsMusicRole(block) && !stinger)
+                    {
+                        continue;
+                    }
+                    if (worldBed && !stinger)
                     {
                         continue;
                     }
 
-                    // Moment stingers (Arcade Pulse, Ethereal, etc.) → SFX channel only.
+                    var clip = _loader.LoadAudio(block.audioId);
+                    if (clip == null) continue;
+                    if (IsWorldLoop(clip.name) && !stinger) continue;
+
                     ShellMusicService.Ensure().PlaySfx(clip, block.volume > 0f ? block.volume : 1f);
                 }
                 catch (System.Exception ex)
@@ -488,6 +503,22 @@ namespace NeonRecall.Shell.GateHack
             }
         }
 
+        private static bool IsMusicRole(StoryboardAudioBlock block)
+        {
+            if (block == null) return false;
+            if (string.IsNullOrEmpty(block.role)) return false;
+            return string.Equals(block.role, "music", System.StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(block.role, "bgm", System.StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(block.role, "bed", System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsStingerName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            return name.IndexOf("Arcade_Pulse", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Ethereal", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         private static bool IsWorldLoop(string name)
         {
             if (string.IsNullOrEmpty(name)) return false;
@@ -495,7 +526,8 @@ namespace NeonRecall.Shell.GateHack
                    || name.IndexOf("Circuitry", System.StringComparison.OrdinalIgnoreCase) >= 0
                    || name.IndexOf("Cyberpunk", System.StringComparison.OrdinalIgnoreCase) >= 0
                    || name.IndexOf("Sunset", System.StringComparison.OrdinalIgnoreCase) >= 0
-                   || name.IndexOf("Neon_Circuitry", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                   || name.IndexOf("Neon_Circuitry", System.StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Synth_Sunset", System.StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private IEnumerator RunEffects(StoryboardShot shot)

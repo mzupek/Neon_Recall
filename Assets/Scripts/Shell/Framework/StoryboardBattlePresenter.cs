@@ -373,6 +373,7 @@ namespace NeonRecall.Shell.Framework
         private IEnumerator PlayShotWithCameraFx(StoryboardShot shot, float duration, bool punch, bool shake)
         {
             // Play shot layers/clip/sfx; drive camera ourselves to Matt's caps.
+            // honorDuration false — we own the wall-clock; StopAll clears orphaned RunAudio children.
             var shotPlay = StartCoroutine(_player.PlayShot(shot, honorDuration: false, ignoreAuthoredCamera: true));
             if (punch)
             {
@@ -388,6 +389,17 @@ namespace NeonRecall.Shell.Framework
             }
             yield return new WaitForSecondsRealtime(duration);
             if (shotPlay != null) StopCoroutine(shotPlay);
+            _player.StopAll();
+            // StopAll clears transient layers/video; restore persistent fighters + wide cam.
+            LayoutBattleStaging();
+        }
+
+        private void LayoutBattleStaging()
+        {
+            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+            _player.LayoutBattleFighters();
+            SetIdlePoses();
+            _player.SetFightersVisible(true);
             _player.ResetCameraWide();
         }
 
@@ -464,8 +476,8 @@ namespace NeonRecall.Shell.Framework
             if (world2 != null)
             {
                 Debug.Log($"[StoryboardBattlePresenter] Music bus → World 2 ({world2.name})");
-                // Fire-and-forget crossfade so a skip/tap is never blocked on music.
-                StartCoroutine(_music.CrossfadeTo(world2, 0.35f, true));
+                // Immediate swap keeps a single loud bus; skip must not leave a dangling crossfade.
+                _music.PlayMusicImmediate(world2, true);
             }
             else
             {
@@ -473,7 +485,7 @@ namespace NeonRecall.Shell.Framework
             }
 
             float t = 0f;
-            while (t < 0.2f && !_skipRequested && !WasSkipPressed())
+            while (t < 0.15f && !_skipRequested && !WasSkipPressed())
             {
                 t += Time.unscaledDeltaTime;
                 yield return null;
@@ -501,12 +513,14 @@ namespace NeonRecall.Shell.Framework
             if (world3 != null)
             {
                 Debug.Log($"[StoryboardBattlePresenter] Music bus → World 3 ({world3.name})");
-                yield return _music.CrossfadeTo(world3, 0.55f, true);
+                // Immediate bus swap — avoids overlapping World 2 crossfade remnants.
+                _music.PlayMusicImmediate(world3, true);
             }
             else
             {
                 Debug.LogWarning("[StoryboardBattlePresenter] World 3 music clip missing");
             }
+            yield break;
         }
 
         private static void FixWideWorldCamera()
