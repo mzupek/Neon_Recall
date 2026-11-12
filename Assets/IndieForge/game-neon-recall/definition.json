@@ -4,12 +4,12 @@
   "stage": "MVP",
   "pillars": [
     "Marvel vs Capcom-style presentation: big fighters, graphic-novel poses + short Runway clips",
-    "Memory board as the only combat verb (Simon Says pattern reuse)",
     "Gate Drone as sole MVP boss - perfect one fight loop first",
-    "Neon apocalyptic techno theme throughout"
+    "Neon apocalyptic techno theme throughout",
+    "Security-pad memory hack as the only Adventure combat verb (Simon Says; pattern grows 3/4/5 from authored 1-5-7)"
   ],
-  "puzzleCore": "Simon Says memory board reused by Adventure:\n- PatternManager + SequencePlayer + board spawn via GameModeController\n- Pattern-shape library ScriptableObjects: Box, Cross, Diagonal, -Sh, Line, Reverse L, T-Shape, Zigzag\n- ShapeRecognitionManager shows \"Recognized: {shapeName}\" cue\n- Scale-matched tile tones via AudioPitchMapper / PatternAudioController (pentatonic, basePitch = 0.75)\n- Difficulty profiles Easy / Normal / Hard (Classic arcade)\n\nAdventure battle loop:\n1. Load encounter → EncounterConfig or runtime defaults\n2. Start → round counter 1, callouts WATCH / YOUR TURN\n3. Round complete → enemy HP -= damagePerHit (10), enemy pose hurt or defeat, combo++, callout path to VICTORY! if HP ≤ 0\n4. Pattern fail → callout MISS, hero HP -= 10, pose hurt/defeat, DEFEATED if HP ≤ 0\n5. Post-battle → wait 3s, log transition (TODO: results screen)\n\nFlow: Title (Adventure) → Backstory (3 neon-apocalypse panels) → Adventure_Walk (hover-ride to checkpoint) → Transition → Adventure_Puzzle → (intended) Results\n\nWalk is side-scrolling hover ride (WalkController / HoverRide), not a top-down map with NPCs",
-  "storySynopsis": "Neon Recall is set in a neon-apocalyptic techno world where the hacker hero rides a hover-board through corrupted systems, battling memory-based security threats. The Gate Drone is the first major adversary - a security system that challenges the hero's pattern recognition abilities in a high-stakes Simon Says battle.\n\nThe adventure mode focuses on perfecting a single dramatic encounter against the Gate Drone, with Marvel vs Capcom-style presentation: big fighters on screen, dramatic zoom punches, freeze frames on KO, and graphic-novel static poses combined with short Runway-generated clips for key battle moments (intro, hit, finisher, defeat).",
+  "puzzleCore": "Gate Drone security-gate hack (MVP combat):\nThe hero hacks the gate's security pad over 3 rounds, shown as 3 lock icons (Lock Indicator / Lock Progress 0–3 Open). Each round won unlocks one lock. Opened locks stay open. When all 3 are open, the gate opens, the drone is destroyed, and the game goes to Results.\n\nMiss rule: the hero loses 10 HP out of 100, and the current lock's input resets. Already opened locks stay open. At 0 HP, play Defeat and go to Results.\n\nPattern: starts from the authored Watch/Input sequence 1-5-7 and grows per lock — length 3, then 4, then 5. After each won lock, Watch replays the (possibly longer) pattern before the next Player Input. Hero HP stays visible next to the lock strip.\n\nAdventure loop:\n1. Title (Adventure) → Backstory → Adventure_Puzzle (Gate Drone gate hack). No Adventure_Walk.\n2. Intro shots (Establish, VS Intro), then for each lock: Watch → Player Input → Hit (unlock one) or Miss (HP-10, reset current lock).\n3. 3 locks open → Finisher KO → Results. 0 HP → Defeat → Results.\n\nClassic Endless Arcade is unchanged (PatternManager, shape library, difficulty profiles, tile tones).",
+  "storySynopsis": "Neon Recall is set in a neon-apocalyptic techno world where a hacker hero battles memory-based security systems. The MVP is only the first battle: the Gate Drone gate hack at the city checkpoint. The hero repeats access patterns on the gate's security pad. Three unlocked locks open the gate, destroy the drone, and go to Results. There is no hover-ride walk, Sentinel, map, shops, or NPCs in this MVP.\n\nPresentation is Marvel vs Capcom-style: big fighters, dramatic zoom punches and freeze frames, and graphic-novel static poses plus short Runway clips for key moments (intro, hit, finisher, defeat).",
   "cast": [],
   "linkedAssets": {
     "poses": [],
@@ -26,8 +26,8 @@
     {
       "id": "bc675c18-28e8-4063-9fa4-f6005c2ce32e",
       "name": "Battle HUD",
-      "description": "Runtime-built: Portraits, HP, round, combo, WATCH/YOUR TURN/MISS/VICTORY/DEFEATED, pause stub",
-      "reference": "Adventure battle HUD in Adventure_Puzzle scene"
+      "description": "3 lock icons / Lock Progress strip, hero HP visible next to the strip, portraits, WATCH/YOUR TURN/MISS/VICTORY/DEFEATED, pause stub. No enemy-HP bar for this encounter.",
+      "reference": "Adventure battle HUD in Adventure_Puzzle; Lock Indicator + Lock Progress assets"
     },
     {
       "id": "18fe1cff-bd55-4d4a-ac32-b29e3591edbc",
@@ -51,36 +51,28 @@
   "interactions": [
     {
       "id": "1a461930-ad6e-4b17-b53a-2ec8fdd433eb",
-      "name": "Pattern Recognition",
-      "description": "Player watches enemy pattern sequence then replicates it on memory board. Success = damage to enemy, failure = damage to hero. Shape recognition provides visual cue.",
+      "name": "Security pad hack",
+      "description": "3-round pad hack shown as 3 lock icons. Watch the pattern, then repeat it on the security pad. Each won round unlocks one lock; opened locks stay open. The pattern starts at the authored 1-5-7 and grows to length 4, then 5. Watch replays after each lock. A miss costs 10 of 100 hero HP and resets the current lock's input. All 3 open the gate, destroy the Gate Drone, and go to Results. 0 HP is Defeat → Results.",
       "assetRefs": [
-        "PatternManager",
-        "SequencePlayer",
-        "ShapeRecognitionManager"
+        "GateDrone",
+        "SecurityPad",
+        "LockHUD",
+        "LockIndicator",
+        "LockProgress"
       ]
     },
     {
       "id": "6981e2fa-adcd-4ae2-9796-dd49afa44c0c",
       "name": "Battle Cinematics",
-      "description": "Intro: VS clip + ready poses. Hit: zoom punch + flash + hit clip. Miss: shake effect. KO: freeze + shake + finisher clip. Dynamic pose swapping based on HP states.",
+      "description": "Intro: Establish + VS. Watch / Player Input use the gate pad and fighters. Hit: hit clip + zoom punch/flash when a lock unlocks. Miss: shake; current lock resets. KO: freeze + shake + finisher (clip still needed) then Results. Defeat card then Results. Pose swaps on fighters; hero HP remains visible next to the lock strip.",
       "assetRefs": [
-        "PoseSwapper",
+        "StoryboardPlayer",
         "BattleController",
         "versus preset",
         "zoom_punch preset",
         "flash preset",
         "shake preset",
         "freeze preset"
-      ]
-    },
-    {
-      "id": "468c291f-08ea-40e7-ae32-ac9148a48014",
-      "name": "Hover Ride Walk",
-      "description": "Side-scrolling segment where hero rides hover-board to battle checkpoint. Auto-advance to transition.",
-      "assetRefs": [
-        "WalkController",
-        "HoverRide",
-        "Adventure_Walk scene"
       ]
     }
   ],
@@ -93,18 +85,26 @@
         "maxHP": 100,
         "damagePerHit": 10
       },
-      "notes": "Current hardcoded values in BattleController"
+      "notes": "Hero HP 100. A miss costs 10 HP and resets the current lock's input. Opened locks stay open. 0 HP is Defeat → Results."
     },
     {
       "id": "80b4ff4b-3975-4e2a-986e-757936036f82",
       "name": "Gate Drone Encounter",
       "params": {
-        "enemyHP": 20,
-        "patternLength": 4,
-        "rounds": 10,
-        "targetDurationSec": 75
+        "rounds": 3,
+        "locks": 3,
+        "patternLengthLock1": 3,
+        "patternLengthLock2": 4,
+        "patternLengthLock3": 5,
+        "startPattern": "1-5-7",
+        "missDamage": 10,
+        "missResetsCurrentLock": true,
+        "openedLocksPersist": true,
+        "watchReplaysAfterLock": true,
+        "showHeroHpNextToLockStrip": true,
+        "winGoesToResults": true
       },
-      "notes": "GameFlowManager Gate Drone values. Target 60-90s fight length. Current damage/HP implies ~10 rounds."
+      "notes": "3 locks / 3 rounds. Pattern grows 3, then 4, then 5 from authored 1-5-7. Miss: -10 HP (of 100) and reset current lock; opened locks stay. All 3 open → gate opens, drone destroyed, Results. 0 HP → Defeat → Results. Watch replays after each lock. Replaces old enemyHP 20 / rounds 10 / patternLength 4 / target 75s."
     },
     {
       "id": "4e631dfb-1fcf-4923-b141-b4e3f55257e9",
@@ -135,28 +135,30 @@
   "keepCutInvent": {
     "keep": [
       "Classic Endless Arcade intact (do not couple Adventure progression into Classic worlds)",
-      "Adventure scene chain and GameFlowManager singleton bootstrap",
-      "Memory board as the only combat verb",
       "Indie Forge pose slots (ready/success/hurt/win/defeat) matching CharacterData",
       "Pattern shape library + recognized cue (Classic; optional in battle later)",
       "Runtime Battle HUD / Classic UI strip pattern",
-      "Gate Drone as sole MVP boss"
+      "Gate Drone as sole MVP boss",
+      "Adventure scene chain without Walk: Title → Backstory → Adventure_Puzzle → Results; GameFlowManager singleton bootstrap",
+      "Security-pad memory hack as the only Adventure combat verb (Simon Says; pattern grows 3/4/5 from authored 1-5-7)"
     ],
     "cut": [
       "Sentinel / multi-encounter chapter",
       "Top-down map, shops, NPCs, side quests, mini-games",
       "Rig-based hero animation for battle (keep graphic-novel poses + clips)",
       "Adventure energy/ability HUD complexity (AdventureHUD abilities) until Gate Drone fight feels right",
-      "Perfect Classic Title button wiring (Classic already playable via Gameplay)"
+      "Perfect Classic Title button wiring (Classic already playable via Gameplay)",
+      "Adventure_Walk hover ride (WalkController / HoverRide); MVP does not play it",
+      "Next-level unlock after Gate Drone win — go to Results instead"
     ],
     "invent": [
-      "Tunable EncounterConfig asset for Gate Drone (HP, damage, pattern length, rounds) targeting 60-90s",
       "Import Gate Drone approved poses into Unity enemy path (or Resources)",
       "Wire moment → pose/clip/preset player (intro / hit / miss / KO)",
       "Battle SFX: hit, miss, KO",
       "Finish win/loss → Results / CompleteEncounter",
       "Produce missing clips: finisher, defeat, hero set",
-      "Reconcile HP sources (GameFlow 20 vs EncounterManager 30 vs EncounterConfig 0 vs hero 100 / dmg 10)"
+      "3-lock Gate Drone battle state machine and EncounterConfig (locks 3; pattern 3/4/5 from 1-5-7; miss: -10 HP and reset current lock; win/lose → Results)",
+      "Unity loader for the official v1 export manifest plus the temporary storyboard sidecar"
     ]
   },
   "mvpBoard": [
@@ -190,10 +192,10 @@
     },
     {
       "id": "7f442ad7-0809-4dfc-929e-aeab4d6ba7dc",
-      "item": "Finisher / defeat / hero clips",
+      "item": "Finisher clip (still needed)",
       "type": "asset",
       "status": "needed",
-      "notes": "Still missing in clip list"
+      "notes": "Still missing in the clip list. Defeat/hero clips also outstanding; finisher is the KO shot gap."
     },
     {
       "id": "83ad7554-8a23-49c2-9523-0935db31b960",
@@ -204,10 +206,10 @@
     },
     {
       "id": "c6b235c6-e607-4b84-b270-2675e00b78ed",
-      "item": "EncounterConfig gate_drone ScriptableObject",
+      "item": "EncounterConfig gate_drone (3-lock)",
       "type": "asset",
       "status": "needed",
-      "notes": "Code expects Resources/Encounters/gate_drone"
+      "notes": "Drive locks/pattern/miss from the definition, not enemy HP 20 / rounds 1 or 10."
     },
     {
       "id": "b6351f10-66b0-4e78-9253-c9aca26acd04",
@@ -232,10 +234,10 @@
     },
     {
       "id": "fb772714-fc91-45eb-b7c4-07899fa14bc1",
-      "item": "Memory pattern loop in battle",
+      "item": "3-lock pad pattern loop in battle",
       "type": "system",
-      "status": "partial",
-      "notes": "Auto-start via GMC in uncommitted diff"
+      "status": "needed",
+      "notes": "Replaces the old memory-board auto-start loop. Watch → Input per lock; do not treat the authored Player Input take as the player's moves."
     },
     {
       "id": "d2b60f0f-30d1-466a-9f89-96b8b2ffe9e9",
@@ -253,10 +255,10 @@
     },
     {
       "id": "f3e85cf5-f89a-431e-8d1b-7f4a7cb4ea17",
-      "item": "HP / damage / pattern length tuning for 60-90s",
+      "item": "3-lock / miss-rule tuning (replaces 60-90s HP fight)",
       "type": "tuning",
       "status": "needed",
-      "notes": "Hardcoded 100 HP / 10 dmg; conflicting enemy HP"
+      "notes": "Replace enemyHP 20, rounds 10, patternLength 4, target 75s with locks 3, pattern 3/4/5 from 1-5-7, miss 10 of 100 HP."
     },
     {
       "id": "c917f371-3a7a-46e2-82db-4cc6e4ffbb67",
@@ -267,17 +269,17 @@
     },
     {
       "id": "418653e5-d8a8-4986-b427-335f5b6f4529",
-      "item": "Win/loss → Results flow",
+      "item": "Win/lose → Results",
       "type": "system",
       "status": "needed",
-      "notes": "3s wait + TODO log only"
+      "notes": "3 locks open → Finisher KO → Results. 0 HP → Defeat → Results. Replace BattleController's 3s TODO log. No Adventure_Walk / next-level stub in the MVP."
     },
     {
       "id": "bd127311-9ceb-4726-bfee-c7bd9f0e7bcc",
-      "item": "Title → Backstory → Walk → Puzzle chain",
+      "item": "Title → Backstory → Puzzle → Results chain",
       "type": "system",
-      "status": "done",
-      "notes": "Verified scene + controllers"
+      "status": "partial",
+      "notes": "Drop Adventure_Walk from the MVP path. Existing Walk scene stays in the project but is cut from play."
     },
     {
       "id": "02f0292f-2372-439d-ac4e-37b1baa56efb",
@@ -292,9 +294,58 @@
       "type": "system",
       "status": "done",
       "notes": "Gameplay.unity + profiles - keep as-is"
+    },
+    {
+      "id": "ba600749-ae65-418a-b62a-008c32158c24",
+      "item": "Export + storyboard sidecar",
+      "type": "system",
+      "status": "partial",
+      "notes": "Temporary generator at forge-sidecar/ writes storyboard.json + referenced media. Official Forge A4 export should replace it. Manifest schema v1 still omits assets/audio/storyboard."
+    },
+    {
+      "id": "103ed939-4c2c-4189-874e-7b99f5ce951f",
+      "item": "Manifest / storyboard loader",
+      "type": "system",
+      "status": "needed",
+      "notes": "Unity reads export manifest (schema v1) plus sidecar. No Inspector wiring; Classic mode untouched."
+    },
+    {
+      "id": "6b2d29e8-ba85-486d-8bb6-16d9c3522bb5",
+      "item": "3-lock battle state machine",
+      "type": "system",
+      "status": "needed",
+      "notes": "3 rounds / 3 lock icons. Pattern 3, then 4, then 5 from 1-5-7. Watch replays after each lock. Miss: -10 of 100 HP, reset current lock, opened locks stay. 3 open → Finisher → Results. 0 HP → Defeat → Results."
+    },
+    {
+      "id": "5cdff3ff-184a-4dd9-91a1-1e90b853b8fa",
+      "item": "Shot / cue player",
+      "type": "system",
+      "status": "needed",
+      "notes": "Play storyboard shots: pose/state keys, visibility windows, clips, audio blocks, event cues/bindings, camera, effect presets."
+    },
+    {
+      "id": "e3d9dfd3-8199-4111-b33a-2dc28c66a945",
+      "item": "Gate / pad / lock UI",
+      "type": "system",
+      "status": "needed",
+      "notes": "Compose Environment, keypad housing, buttons 1-9, Lock Progress 0–3 Open (and Lock Indicator if used). Hero HP visible next to the lock strip. Auto-built, no Inspector."
+    },
+    {
+      "id": "aaed0c79-77db-4f7c-902a-6e03e298e457",
+      "item": "Forge storyboard fixes (later)",
+      "type": "content",
+      "status": "needed",
+      "notes": "Later: Watch button_touch_2 SFX mismatch; VS Intro missing intro clip + versus preset; Hit missing zoom_punch/flash and fighter poses; Miss uses intro clip; Finisher/Defeat lack fighter poses. Do not block the Unity pipeline."
+    },
+    {
+      "id": "367fc8af-d40d-4059-98e7-6a68bf427ec5",
+      "item": "Adventure_Walk hover ride",
+      "type": "system",
+      "status": "cut",
+      "notes": "Cut from MVP. After the Gate Drone win, go to Results, not the hover ride / next level."
     }
   ],
   "markdownSource": "# Neon Recall — Game Definition\n\n**Status:** Stage MVP\n\n## Core Pillars\n\n- Marvel vs Capcom-style presentation: big fighters, graphic-novel poses + short Runway clips\n- Memory board as the only combat verb (Simon Says pattern reuse)\n- Gate Drone as sole MVP boss - perfect one fight loop first\n- Neon apocalyptic techno theme throughout\n\n## Puzzle Core\n\nSimon Says memory board reused by Adventure:\n- PatternManager + SequencePlayer + board spawn via GameModeController\n- Pattern-shape library ScriptableObjects: Box, Cross, Diagonal, Line, Zigzag - Integrate them into backgrounds that make sense for shape\n- ShapeRecognitionManager shows \"Recognized: {shapeName}\" cue\n- Scale-matched tile tones via AudioPitchMapper / PatternAudioController (pentatonic, basePitch = 0.75)\n- Difficulty profiles Easy / Normal / Hard (Classic arcade)\n\nAdventure battle loop:\n1. Load encounter → EncounterConfig or runtime defaults\n2. Start → round counter 1, callouts WATCH / YOUR TURN\n3. Round complete → enemy HP -= damagePerHit (10), enemy pose hurt or defeat, combo++, callout path to VICTORY! if HP ≤ 0\n4. Pattern fail → callout MISS, hero HP -= 10, pose hurt/defeat, DEFEATED if HP ≤ 0\n5. Post-battle → wait 3s, log transition (TODO: results screen)\n\nFlow: Title (Adventure) → Backstory (3 neon-apocalypse panels) → Adventure_Walk (hover-ride to checkpoint) → Transition → Adventure_Puzzle → (intended) Results\n\nWalk is side-scrolling hover ride (WalkController / HoverRide), not a top-down map with NPCs\n\n## Story Synopsis\n\nNeon Recall is set in a neon-apocalyptic techno world where the hacker hero rides a hover-board through corrupted systems, battling memory-based security threats. The Gate Drone is the first major adversary - a security system that challenges the hero's pattern recognition abilities in a high-stakes Simon Says battle.\n\nThe adventure mode focuses on perfecting a single dramatic encounter against the Gate Drone, with Marvel vs Capcom-style presentation: big fighters on screen, dramatic zoom punches, freeze frames on KO, and graphic-novel static poses combined with short Runway-generated clips for key battle moments (intro, hit, finisher, defeat).\n\n## KEEP\n\n- Classic Endless Arcade intact (do not couple Adventure progression into Classic worlds)\n- Adventure scene chain and GameFlowManager singleton bootstrap\n- Memory board as the only combat verb\n- Indie Forge pose slots (ready/success/hurt/win/defeat) matching CharacterData\n- Pattern shape library + recognized cue (Classic; optional in battle later)\n- Runtime Battle HUD / Classic UI strip pattern\n- Gate Drone as sole MVP boss\n\n## CUT / defer from MVP\n\n- Sentinel / multi-encounter chapter\n- Top-down map, shops, NPCs, side quests, mini-games\n- Rig-based hero animation for battle (keep graphic-novel poses + clips)\n- Adventure energy/ability HUD complexity (AdventureHUD abilities) until Gate Drone fight feels right\n- Perfect Classic Title button wiring (Classic already playable via Gameplay)\n\n## INVENT only as MVP glue\n\n- Tunable EncounterConfig asset for Gate Drone (HP, damage, pattern length, rounds) targeting 60-90s\n- Import Gate Drone approved poses into Unity enemy path (or Resources)\n- Wire moment → pose/clip/preset player (intro / hit / miss / KO)\n- Battle SFX: hit, miss, KO\n- Finish win/loss → Results / CompleteEncounter\n- Produce missing clips: finisher, defeat, hero set\n- Reconcile HP sources (GameFlow 20 vs EncounterManager 30 vs EncounterConfig 0 vs hero 100 / dmg 10)\n\n## MVP Board\n\n| Item | Type | Status | Notes |\n|------|------|--------|-------|\n| Hero character + 5 approved poses | asset | done | Indie Forge + Assets/Art/Characters/Hero/Poses |\n| Gate Drone character + 5 approved poses | asset | partial | Done in Forge; not in Unity (no Enemies folder) |\n| Gate Drone intro clip | asset | done | clip e98b0a86-... moment intro |\n| Gate Drone hit clip | asset | done | clip ef59207f-... moment hit |\n| Finisher / defeat / hero clips | asset | needed | Still missing in clip list |\n| Versus / zoom_punch / flash / shake / freeze presets | asset | done | preset list tagged gate-drone |\n| EncounterConfig gate_drone ScriptableObject | asset | needed | Code expects Resources/Encounters/gate_drone |\n| CharacterData Resources | asset | needed | Code expects Resources/Characters/hero (+ enemy) |\n| Adventure_Puzzle scene + BattleController | system | partial | Present; local fixes untested |\n| BattleBootstrap Classic UI strip | system | partial | Uncommitted .enabled fix |\n| Memory pattern loop in battle | system | partial | Auto-start via GMC in uncommitted diff |\n| Pose swap on hit/miss/KO | system | partial | Poses wired; enemy art placeholders |\n| Clip + preset playback in battle | system | needed | No Unity VideoPlayer battle wiring |\n| HP / damage / pattern length tuning for 60-90s | tuning | needed | Hardcoded 100 HP / 10 dmg; conflicting enemy HP |\n| Battle SFX (hit/miss/KO) | asset | needed | Not present |\n| Win/loss → Results flow | system | needed | 3s wait + TODO log only |\n| Title → Backstory → Walk → Puzzle chain | system | done | Verified scene + controllers |\n| Top-down map / shops / NPCs | system | cut | Out of MVP; not present |\n| Classic arcade | system | done | Gameplay.unity + profiles - keep as-is |\n",
   "createdAt": "2026-11-05T06:18:01.609Z",
-  "updatedAt": "2026-11-05T06:29:35.278Z"
+  "updatedAt": "2026-11-12T15:26:48.336Z"
 }

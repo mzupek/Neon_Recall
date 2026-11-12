@@ -22,8 +22,64 @@ namespace NeonRecall.IndieForge
         public List<GameDefinitionTuningProfile> tuningProfiles = new List<GameDefinitionTuningProfile>();
         public List<GameDefinitionMvpItem> mvpBoard = new List<GameDefinitionMvpItem>();
         public GameDefinitionKeepCutInvent keepCutInvent;
+
+        /// <summary>Optional World > Stage > Encounter content (Forge schema growing here).</summary>
+        public List<GameDefinitionWorld> worlds = new List<GameDefinitionWorld>();
+        public List<GameDefinitionEncounter> encounters = new List<GameDefinitionEncounter>();
+        public List<GameDefinitionCharacter> characters = new List<GameDefinitionCharacter>();
+
         public string createdAt;
         public string updatedAt;
+    }
+
+    [Serializable]
+    public sealed class GameDefinitionWorld
+    {
+        public string id;
+        public string name;
+        public List<GameDefinitionStage> stages = new List<GameDefinitionStage>();
+    }
+
+    [Serializable]
+    public sealed class GameDefinitionStage
+    {
+        public string id;
+        public string name;
+        public List<string> encounterIds = new List<string>();
+    }
+
+    [Serializable]
+    public sealed class GameDefinitionEncounter
+    {
+        public string id;
+        public string typeId;          // battle | puzzle | minigame | map_node | story
+        public string moduleId;        // memory_pad, …
+        public string enemyId;
+        public string heroId;
+        public string tuningProfileId;
+        public string presentationRef;
+        public string stageId;
+        public string worldId;
+    }
+
+    [Serializable]
+    public sealed class GameDefinitionCharacter
+    {
+        public string id;
+        public string name;
+        public GameDefinitionCharacterStats stats;
+        public string poseSetRef;
+        public string defaultModuleId;
+        public string defaultTuningId;
+    }
+
+    [Serializable]
+    public sealed class GameDefinitionCharacterStats
+    {
+        public int maxHp = 100;
+        public int hp = 100;
+        public int shield;
+        public int energy;
     }
 
     [Serializable]

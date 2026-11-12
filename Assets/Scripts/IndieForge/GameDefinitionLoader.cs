@@ -62,8 +62,52 @@ namespace NeonRecall.IndieForge
                 Debug.LogWarning(
                     "[GameDefinitionLoader] Gate Drone 3-lock tuning params missing from definition. " +
                     "Using Matt safe defaults (3 locks, pattern lengths 3/4/5, start 1-5-7, missDamage 10, hero HP 100). " +
-                    "Re-export after Matt approves the 3-lock patch — no code change required.");
+                    "Re-export definition.json after Forge has locks/patternLengthLock* — no code change required.");
             }
+            else
+            {
+                Debug.Log(
+                    $"[GameDefinitionLoader] Memory config from definition: locks={MemoryConfig.lockCount} " +
+                    $"lengths=[{string.Join(",", MemoryConfig.patternLengths)}] " +
+                    $"start=[{string.Join("-", MemoryConfig.startPattern)}] " +
+                    $"miss={MemoryConfig.missDamage} hp={MemoryConfig.heroMaxHp}");
+            }
+        }
+
+        /// <summary>
+        /// Resolves the Gate Drone encounter from definition.encounters when present;
+        /// otherwise synthesizes one from Gate Drone tuning (MVP until Forge authors encounters[]).
+        /// </summary>
+        public GameDefinitionEncounter GetOrSynthesizeGateDroneEncounter()
+        {
+            if (Definition?.encounters != null)
+            {
+                var authored = Definition.encounters.Find(e =>
+                {
+                    if (e == null) return false;
+                    if (!string.IsNullOrEmpty(e.moduleId) && e.moduleId == "memory_pad") return true;
+                    if (!string.IsNullOrEmpty(e.id) &&
+                        e.id.IndexOf("gate", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                    if (!string.IsNullOrEmpty(e.enemyId) &&
+                        e.enemyId.IndexOf("drone", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                    return false;
+                });
+                if (authored != null) return authored;
+            }
+
+            var tuning = FindTuningProfile("Gate Drone Encounter");
+            return new GameDefinitionEncounter
+            {
+                id = "enc-gate-drone",
+                typeId = "battle",
+                moduleId = "memory_pad",
+                enemyId = "char-gate-drone",
+                heroId = "char-hero",
+                tuningProfileId = tuning?.id,
+                presentationRef = null,
+                stageId = "stage-gate-checkpoint",
+                worldId = "world-neon-city"
+            };
         }
 
         public GameDefinitionThemeSlot FindThemeSlot(string nameContains)
@@ -107,13 +151,9 @@ namespace NeonRecall.IndieForge
             if (hero?.@params != null)
             {
                 config.heroMaxHp = ReadInt(hero.@params, config.heroMaxHp, "maxHP", "hp", "heroMaxHp", "heroHP");
-                // damagePerHit historically meant enemy damage on success; missDamage may be explicit.
-                int heroDmg = ReadInt(hero.@params, -1, "missDamage", "damageOnMiss");
-                if (heroDmg < 0)
-                {
-                    heroDmg = ReadInt(hero.@params, config.missDamage, "damagePerHit");
-                }
-                config.missDamage = Math.Max(0, heroDmg);
+                // Prefer explicit miss keys; do not treat damagePerHit as miss (legacy enemy-damage field).
+                int heroMiss = ReadInt(hero.@params, -1, "missDamage", "damageOnMiss");
+                if (heroMiss >= 0) config.missDamage = heroMiss;
             }
 
             if (encounter?.@params == null)
