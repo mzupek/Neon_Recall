@@ -17,28 +17,55 @@ namespace NeonRecall.Editor
     public static class PresentationPassCapture
     {
         public const string OutDir = "Artifacts/PresentationPass";
+        private static bool _reenterAfterStop;
 
         [MenuItem("Neon Recall/Shell/Capture Presentation Pass")]
         public static void Run()
         {
+            EditorApplication.playModeStateChanged -= OnPlayMode;
+            EditorApplication.playModeStateChanged += OnPlayMode;
+
             if (EditorApplication.isPlaying)
             {
+                _reenterAfterStop = true;
+                Debug.Log("[PresentationPassCapture] Stopping PlayMode before re-entry…");
                 EditorApplication.isPlaying = false;
+                return;
             }
 
+            EnterPlayForCapture();
+        }
+
+        private static void EnterPlayForCapture()
+        {
+            _reenterAfterStop = false;
             EditorSceneManager.OpenScene("Assets/Scenes/Adventure_Puzzle.unity");
-            EditorApplication.playModeStateChanged += OnPlayMode;
-            EditorApplication.isPlaying = true;
             Debug.Log("[PresentationPassCapture] Entering PlayMode…");
+            EditorApplication.isPlaying = true;
         }
 
         private static void OnPlayMode(PlayModeStateChange change)
         {
+            if (change == PlayModeStateChange.EnteredEditMode && _reenterAfterStop)
+            {
+                _reenterAfterStop = false;
+                EditorApplication.delayCall += EnterPlayForCapture;
+                return;
+            }
+
             if (change != PlayModeStateChange.EnteredPlayMode) return;
             EditorApplication.playModeStateChanged -= OnPlayMode;
-            var go = new GameObject("PresentationPassRunner");
-            Object.DontDestroyOnLoad(go);
-            go.AddComponent<PresentationPassRunner>();
+
+            // delayCall so scene objects (ShellBattleHost) finish Awake/Start first.
+            EditorApplication.delayCall += () =>
+            {
+                if (!EditorApplication.isPlaying) return;
+                if (Object.FindFirstObjectByType<PresentationPassRunner>() != null) return;
+                var go = new GameObject("PresentationPassRunner");
+                Object.DontDestroyOnLoad(go);
+                go.AddComponent<PresentationPassRunner>();
+                Debug.Log("[PresentationPassCapture] Runner attached");
+            };
         }
     }
 
