@@ -28,14 +28,27 @@ namespace NeonRecall.Tests.EditMode
         }
 
         [Test]
-        public void EnsureOverlayCanvas_AppliesOverrideSortingOrder()
+        public void EnsureOverlayCanvas_AppliesSortingOrder()
         {
             var canvas = BattleLayerStack.EnsureOverlayCanvas("TestBattleCanvas_Hud", BattleLayerStack.Hud);
             Assert.IsNotNull(canvas);
-            Assert.IsTrue(canvas.overrideSorting);
+            // Root ScreenSpaceOverlay canvases may not keep overrideSorting; sortingOrder still applies.
             Assert.AreEqual(BattleLayerStack.Hud, canvas.sortingOrder);
             Assert.AreEqual(RenderMode.ScreenSpaceOverlay, canvas.renderMode);
             Object.DestroyImmediate(canvas.gameObject);
+        }
+
+        [Test]
+        public void ApplyNestedCanvas_SetsOverrideSorting()
+        {
+            var root = BattleLayerStack.EnsureOverlayCanvas("TestBattleCanvas_Root", BattleLayerStack.Background);
+            var child = new GameObject("Nested");
+            child.transform.SetParent(root.transform, false);
+            BattleLayerStack.ApplyNestedCanvas(child, BattleLayerStack.Fighters);
+            var nested = child.GetComponent<Canvas>();
+            Assert.IsTrue(nested.overrideSorting);
+            Assert.AreEqual(BattleLayerStack.Fighters, nested.sortingOrder);
+            Object.DestroyImmediate(root.gameObject);
         }
     }
 }

@@ -54,10 +54,14 @@ namespace NeonRecall.Editor
         [InitializeOnLoadMethod]
         private static void Bootstrap()
         {
-            // Always disarm on domain reload. Only the Capture Presentation Pass menu may arm.
-            // A sticky Armed flag auto-presses the pad and masquerades as a YOUR TURN regression.
-            SessionState.SetBool(ArmedKey, false);
-            SessionState.SetBool(ReenterKey, false);
+            // Only the Capture Presentation Pass menu may arm. Clear leftovers while idle in Edit Mode,
+            // but do NOT clear while entering PlayMode — SessionState must survive that domain reload
+            // for an intentional menu-armed capture. Sticky Armed after a crash is cleared here when idle.
+            if (!EditorApplication.isPlaying && !EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                SessionState.SetBool(ArmedKey, false);
+                SessionState.SetBool(ReenterKey, false);
+            }
             _running = false;
             EditorApplication.update -= Tick;
             EditorApplication.playModeStateChanged -= OnPlayMode;
@@ -108,10 +112,19 @@ namespace NeonRecall.Editor
 
         private static void OnPlayMode(PlayModeStateChange change)
         {
-            if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ReenterKey, false))
+            if (change == PlayModeStateChange.EnteredEditMode)
             {
-                SessionState.SetBool(ReenterKey, false);
-                EditorApplication.delayCall += EnterPlayForCapture;
+                if (SessionState.GetBool(ReenterKey, false))
+                {
+                    SessionState.SetBool(ReenterKey, false);
+                    EditorApplication.delayCall += EnterPlayForCapture;
+                    return;
+                }
+
+                // Leaving Play always disarms so the next plain Play is clean.
+                SessionState.SetBool(ArmedKey, false);
+                _running = false;
+                EditorApplication.update -= Tick;
                 return;
             }
 

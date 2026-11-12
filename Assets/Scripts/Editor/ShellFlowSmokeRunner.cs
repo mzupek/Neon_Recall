@@ -23,9 +23,13 @@ namespace NeonRecall.Editor
         static ShellFlowSmokeRunner()
         {
             // Sticky Armed from a crashed smoke run would ReportWin on the next plain Play.
-            // Only the menu item may arm; domain reload always disarms.
-            SessionState.SetBool(KeyArmed, false);
-            SessionState.SetInt(KeyPhase, 0);
+            // Only the menu item may arm. Clear while idle in Edit Mode; keep Armed across the
+            // PlayMode domain reload that follows an intentional menu run.
+            if (!EditorApplication.isPlaying && !EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                SessionState.SetBool(KeyArmed, false);
+                SessionState.SetInt(KeyPhase, 0);
+            }
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
         }
@@ -74,10 +78,9 @@ namespace NeonRecall.Editor
             else if (state == PlayModeStateChange.EnteredEditMode)
             {
                 Append("returnedToEditMode=True");
-                if (SessionState.GetInt(KeyPhase, 0) >= 5)
-                {
-                    SessionState.SetBool(KeyArmed, false);
-                }
+                // Always disarm on leaving Play so the next plain Play is clean.
+                SessionState.SetBool(KeyArmed, false);
+                SessionState.SetInt(KeyPhase, 0);
             }
         }
 
