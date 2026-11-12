@@ -128,9 +128,10 @@ namespace NeonRecall.Shell.Framework
             _cuePlaying = true;
             _skipRequested = false;
 
-            yield return PlaySkippableShot("Establish", 2.2f, showVersusLayout: false);
+            // Cues from storyboard d43c1c66 — skippable; logic starts after hand-off to WATCH.
+            yield return PlaySkippableShot(PresentationShotCues.Establish, 2.2f, showVersusLayout: false);
             yield return StartCoroutine(StartVsMusic());
-            yield return PlaySkippableShot("VS Intro", 2.6f, showVersusLayout: true);
+            yield return PlaySkippableShot(PresentationShotCues.VsIntro, 2.6f, showVersusLayout: true);
 
             // Hand off to battle staging — fighters stay visible.
             _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
@@ -208,7 +209,7 @@ namespace NeonRecall.Shell.Framework
             ApplyPosePair(heroSlot: "success", droneSlot: "hurt");
             _player.LayoutBattleFighters();
 
-            StoryboardShot shot = TryGetShot("Hit");
+            StoryboardShot shot = TryGetShot(PresentationShotCues.Hit);
             if (shot != null)
             {
                 StoryboardPlayer.EnsureEffect(shot, _loader.FindPresetByType("flash"), 0.08f);
@@ -216,6 +217,10 @@ namespace NeonRecall.Shell.Framework
                 if (!hasClip)
                 {
                     Debug.LogWarning("[StoryboardBattlePresenter] Hit shot has no clip — pose+flash fallback");
+                }
+                else if (shot.background.clipId != PresentationShotCues.HitClipId)
+                {
+                    Debug.Log($"[StoryboardBattlePresenter] Hit clip {shot.background.clipId} (Forge re-export)");
                 }
 
                 // Cap punch at 1.1x / 0.3s (ignore authored zoom keys).
@@ -239,13 +244,17 @@ namespace NeonRecall.Shell.Framework
             ApplyPosePair(heroSlot: "hurt", droneSlot: "success");
             _player.LayoutBattleFighters();
 
-            StoryboardShot shot = TryGetShot("Miss");
+            StoryboardShot shot = TryGetShot(PresentationShotCues.Miss);
             if (shot != null)
             {
                 bool hasClip = shot.background != null && !string.IsNullOrEmpty(shot.background.clipId);
                 if (!hasClip)
                 {
                     Debug.LogWarning("[StoryboardBattlePresenter] Miss shot has no clip — pose+shake fallback");
+                }
+                else if (shot.background.clipId == PresentationShotCues.MissUsesIntroClipId)
+                {
+                    Debug.Log("[StoryboardBattlePresenter] Miss currently uses intro clip e98b0a86 (Forge authoring)");
                 }
 
                 // Light shake driven here so intensity stays within Matt's cap.
@@ -268,7 +277,7 @@ namespace NeonRecall.Shell.Framework
             ApplyPosePair(heroSlot: "win", droneSlot: "defeat");
             _player.LayoutBattleFighters();
 
-            StoryboardShot shot = TryGetShot("Finisher KO");
+            StoryboardShot shot = TryGetShot(PresentationShotCues.FinisherKo);
             if (shot != null)
             {
                 bool hasClip = shot.background != null && !string.IsNullOrEmpty(shot.background.clipId);
@@ -294,7 +303,7 @@ namespace NeonRecall.Shell.Framework
             ApplyPosePair(heroSlot: "defeat", droneSlot: "win");
             _player.LayoutBattleFighters();
 
-            StoryboardShot shot = TryGetShot("Defeat");
+            StoryboardShot shot = TryGetShot(PresentationShotCues.Defeat);
             if (shot != null)
             {
                 bool hasClip = shot.background != null && !string.IsNullOrEmpty(shot.background.clipId);
@@ -325,7 +334,7 @@ namespace NeonRecall.Shell.Framework
         private void ApplyWatchStyling()
         {
             // Background / layer styling only — never blocks input or advances the core.
-            var shot = TryGetShot("Watch Pattern");
+            var shot = TryGetShot(PresentationShotCues.WatchPattern);
             if (shot?.background != null)
             {
                 if (!string.IsNullOrEmpty(shot.background.image))
@@ -354,7 +363,7 @@ namespace NeonRecall.Shell.Framework
 
         private void ApplyInputStyling()
         {
-            var shot = TryGetShot("Player Input");
+            var shot = TryGetShot(PresentationShotCues.PlayerInput);
             if (shot?.background != null && !string.IsNullOrEmpty(shot.background.image))
             {
                 _player.SetStillBackground(shot.background.image);
