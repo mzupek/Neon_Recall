@@ -17,8 +17,6 @@ namespace NeonRecall.Shell.Framework
         private const float FinisherDuration = 2.0f;
         private const float DefeatDuration = 2.0f;
         private const float PoseFlashHold = 0.85f;
-        private const float HitPunchScale = 1.1f;
-        private const float HitPunchDuration = 0.3f;
 
         private ForgeExportLoader _loader;
         private StoryboardPlayer _player;
@@ -229,7 +227,9 @@ namespace NeonRecall.Shell.Framework
             else
             {
                 yield return _player.PlayFlash(0.15f, 0.7f);
-                yield return _player.PlayZoomPunch(HitPunchScale, HitPunchDuration);
+                yield return _player.PlayZoomPunch(
+                    PresentationCameraTuning.HitPunchScale,
+                    PresentationCameraTuning.HitPunchDurationSec);
                 yield return new WaitForSecondsRealtime(PoseFlashHold);
             }
 
@@ -262,7 +262,9 @@ namespace NeonRecall.Shell.Framework
             }
             else
             {
-                yield return _player.PlayShake(14f, 0.35f);
+                yield return _player.PlayShake(
+                    PresentationCameraTuning.MissShakeIntensity,
+                    PresentationCameraTuning.MissShakeDurationSec);
                 yield return new WaitForSecondsRealtime(PoseFlashHold);
             }
 
@@ -324,8 +326,18 @@ namespace NeonRecall.Shell.Framework
         {
             // Play shot layers/clip/sfx; drive camera ourselves to Matt's caps.
             var shotPlay = StartCoroutine(_player.PlayShot(shot, honorDuration: false, ignoreAuthoredCamera: true));
-            if (punch) StartCoroutine(_player.PlayZoomPunch(HitPunchScale, HitPunchDuration));
-            if (shake) StartCoroutine(_player.PlayShake(12f, 0.35f));
+            if (punch)
+            {
+                StartCoroutine(_player.PlayZoomPunch(
+                    PresentationCameraTuning.HitPunchScale,
+                    PresentationCameraTuning.HitPunchDurationSec));
+            }
+            if (shake)
+            {
+                StartCoroutine(_player.PlayShake(
+                    PresentationCameraTuning.MissShakeIntensity,
+                    PresentationCameraTuning.MissShakeDurationSec));
+            }
             yield return new WaitForSecondsRealtime(duration);
             if (shotPlay != null) StopCoroutine(shotPlay);
             _player.ResetCameraWide();
