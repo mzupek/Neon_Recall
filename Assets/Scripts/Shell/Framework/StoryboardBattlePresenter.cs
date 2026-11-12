@@ -162,6 +162,30 @@ namespace NeonRecall.Shell.Framework
         /// <summary>Test/automation: request skip of the current boot shot.</summary>
         public void DebugRequestSkip() => _skipRequested = true;
 
+        /// <summary>
+        /// Test/automation: hard-stop boot/cues and restore battle staging.
+        /// Used when a PlayMode harness cannot rely on soft skip alone.
+        /// </summary>
+        public void DebugForceEndBoot()
+        {
+            _skipRequested = true;
+            _bootDone = true;
+            if (_cueRoutine != null)
+            {
+                StopCoroutine(_cueRoutine);
+                _cueRoutine = null;
+            }
+            StopAllCoroutines();
+            _player?.StopAll();
+            _player?.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+            _player?.LayoutBattleFighters();
+            SetIdlePoses();
+            _player?.SetFightersVisible(true);
+            _player?.ResetCameraWide();
+            EnsureLockMusic();
+            _cuePlaying = false;
+        }
+
         public bool DebugFightersVisible()
         {
             return _player != null &&

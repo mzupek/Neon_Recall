@@ -1,17 +1,16 @@
-using System.Collections;
 using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using NeonRecall.Game.Modes;
 using NeonRecall.Shell;
 using NeonRecall.Shell.Framework;
 
 namespace NeonRecall.Editor
 {
     /// <summary>
-    /// PlayMode presentation capture + automated pad solve for agents.
+    /// PlayMode presentation capture driven by EditorApplication.update
+    /// (no Editor-assembly MonoBehaviour coroutines — those can stall under MCP).
     /// Menu: Neon Recall / Shell / Capture Presentation Pass
     /// </summary>
     public static class PresentationPassCapture
@@ -19,7 +18,37 @@ namespace NeonRecall.Editor
         public const string OutDir = "Artifacts/PresentationPass";
         private const string ArmedKey = "NeonRecall.PresentationPass.Armed";
         private const string ReenterKey = "NeonRecall.PresentationPass.Reenter";
-        private static int _attachFrames;
+
+        private enum Step
+        {
+            WaitEncounter,
+            CaptureVs,
+            SkipBoot,
+            CaptureWatch,
+            ToYourTurn,
+            CaptureYourTurn,
+            PressMiss,
+            CaptureMiss,
+            WaitMissCue,
+            Solve,
+            CaptureResults,
+            StartDefeat,
+            SkipDefeatBoot,
+            DrainHp,
+            Done
+        }
+
+        private static Step _step;
+        private static string _dir;
+        private static StringBuilder _log;
+        private static double _stepStart;
+        private static bool _hitShot;
+        private static bool _finisherShot;
+        private static bool _defeatShot;
+        private static bool _missCaptured;
+        private static int _captureWaitFrames;
+        private static string _pendingCapture;
+        private static bool _running;
 
         [InitializeOnLoadMethod]
         private static void Bootstrap()
@@ -32,8 +61,6 @@ namespace NeonRecall.Editor
         public static void Run()
         {
             SessionState.SetBool(ArmedKey, true);
-            _attachFrames = 0;
-
             if (EditorApplication.isPlaying)
             {
                 SessionState.SetBool(ReenterKey, true);
@@ -45,7 +72,7 @@ namespace NeonRecall.Editor
             EnterPlayForCapture();
         }
 
-        /// <summary>Attach runner into an already-running PlayMode session (MCP / agents).</summary>
+        /// <summary>Start or resume the update-driven harness in a live PlayMode session.</summary>
         public static void AttachRunnerNow()
         {
             if (!EditorApplication.isPlaying)
@@ -54,24 +81,19 @@ namespace NeonRecall.Editor
                 return;
             }
 
-            if (Object.FindFirstObjectByType<PresentationPassRunner>() != null)
+            if (_running)
             {
-                Debug.Log("[PresentationPassCapture] Runner already present");
+                Debug.Log("[PresentationPassCapture] Harness already running");
                 return;
             }
 
-            var go = new GameObject("PresentationPassRunner");
-            Object.DontDestroyOnLoad(go);
-            go.AddComponent<PresentationPassRunner>();
-            SessionState.SetBool(ArmedKey, false);
-            Debug.Log("[PresentationPassCapture] Runner attached (now)");
+            BeginHarness();
         }
 
         private static void EnterPlayForCapture()
         {
             SessionState.SetBool(ReenterKey, false);
             SessionState.SetBool(ArmedKey, true);
-            _attachFrames = 0;
             EditorSceneManager.OpenScene("Assets/Scenes/Adventure_Puzzle.unity");
             Debug.Log("[PresentationPassCapture] Entering PlayMode…");
             EditorApplication.isPlaying = true;
@@ -89,279 +111,309 @@ namespace NeonRecall.Editor
             if (change != PlayModeStateChange.EnteredPlayMode) return;
             if (!SessionState.GetBool(ArmedKey, false)) return;
 
-            // Survive domain reload: poll a few frames then attach.
-            EditorApplication.update -= PollAttachRunner;
-            EditorApplication.update += PollAttachRunner;
+            EditorApplication.delayCall += () =>
+            {
+                if (EditorApplication.isPlaying)
+                    BeginHarness();
+            };
         }
 
-        private static void PollAttachRunner()
+        private static void BeginHarness()
         {
+            SessionState.SetBool(ArmedKey, false);
+            _dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", OutDir));
+            Directory.CreateDirectory(_dir);
+            _log = new StringBuilder();
+            _step = Step.WaitEncounter;
+            _stepStart = EditorApplication.timeSinceStartup;
+            _hitShot = false;
+            _finisherShot = false;
+            _defeatShot = false;
+            _missCaptured = false;
+            _captureWaitFrames = 0;
+            _pendingCapture = null;
+            _running = true;
+            EditorApplication.update -= Tick;
+            EditorApplication.update += Tick;
+            Debug.Log("[PresentationPassCapture] Update harness started");
+        }
+
+        private static void Tick()
+        {
+            if (!_running) return;
             if (!EditorApplication.isPlaying)
             {
-                EditorApplication.update -= PollAttachRunner;
+                Finish("play stopped early");
                 return;
             }
 
-            if (!SessionState.GetBool(ArmedKey, false))
-            {
-                EditorApplication.update -= PollAttachRunner;
+            if (EditorApplication.isCompiling)
                 return;
-            }
 
-            _attachFrames++;
-            if (_attachFrames < 8) return;
+            EditorApplication.isPaused = false;
 
-            EditorApplication.update -= PollAttachRunner;
-            AttachRunnerNow();
-        }
-    }
-
-    public sealed class PresentationPassRunner : MonoBehaviour
-    {
-        private string _dir;
-        private readonly StringBuilder _log = new StringBuilder();
-
-        private IEnumerator Start()
-        {
-            _dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", PresentationPassCapture.OutDir));
-            Directory.CreateDirectory(_dir);
-
-            float t = 25f;
-            while (FindEncounter() == null && t > 0f)
+            if (_pendingCapture != null)
             {
-                t -= Time.unscaledDeltaTime;
-                yield return null;
+                _captureWaitFrames++;
+                if (_captureWaitFrames < 2) return;
+                DoCapture(_pendingCapture);
+                _pendingCapture = null;
+                _captureWaitFrames = 0;
             }
 
             var enc = FindEncounter();
             var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
-            _log.AppendLine($"enc={enc != null} presenter={presenter != null}");
+            double now = EditorApplication.timeSinceStartup;
+            double elapsed = now - _stepStart;
 
-            // Let Establish/VS start, capture VS framing, then skip into WATCH.
-            float vsWait = 3.5f;
-            while (presenter != null && !presenter.IsCuePlaying && vsWait > 0f)
+            switch (_step)
             {
-                vsWait -= Time.unscaledDeltaTime;
-                yield return null;
-            }
-            yield return new WaitForSecondsRealtime(1.0f);
-            yield return Capture("01_vs");
-
-            float boot = 12f;
-            while (presenter != null && presenter.IsCuePlaying && boot > 0f)
-            {
-                presenter.DebugRequestSkip();
-                boot -= Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            yield return new WaitForSecondsRealtime(0.35f);
-
-            // Natural first watch frames, then skip to YOUR TURN
-            float watch = 3f;
-            while (enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.Watch && watch > 0f)
-            {
-                watch -= Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            yield return Capture("02_watch_chars");
-            if (enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
-            {
-                enc.DebugFinishWatchImmediate();
-            }
-
-            float yt = 6f;
-            while (enc != null && !enc.IsWaitingForInput && yt > 0f)
-            {
-                if (enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
-                {
-                    enc.DebugFinishWatchImmediate();
-                }
-                yt -= Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            _log.AppendLine($"fightersVisible={presenter != null && presenter.DebugFightersVisible()}");
-            _log.AppendLine($"yourTurn={enc != null && enc.IsWaitingForInput}");
-            yield return Capture("03_your_turn");
-
-            // Miss cue
-            if (enc != null && enc.IsWaitingForInput) enc.DebugPressWrong();
-            float miss = 3f;
-            while ((presenter != null && presenter.IsCuePlaying) ||
-                   (enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.ResolvingMiss))
-            {
-                if (miss <= 0f) break;
-                miss -= Time.unscaledDeltaTime;
-                yield return null;
-            }
-            yield return Capture("05_miss");
-
-            // Solve to win; capture first Hit
-            bool hitShot = false;
-            bool finisherShot = false;
-            float guard = 180f;
-            while (guard > 0f)
-            {
-                enc = FindEncounter();
-                if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == ShellScenes.Results)
-                {
+                case Step.WaitEncounter:
+                    if (enc != null && presenter != null)
+                    {
+                        _log.AppendLine($"enc=True presenter=True t={now:F1}");
+                        Advance(Step.CaptureVs);
+                    }
+                    else if (elapsed > 25)
+                    {
+                        Finish("timeout waiting for encounter");
+                    }
                     break;
-                }
 
-                if (enc == null || enc.Core == null)
-                {
-                    yield return null;
-                    guard -= Time.unscaledDeltaTime;
-                    continue;
-                }
+                case Step.CaptureVs:
+                    // Let VS frames paint, then snapshot.
+                    if (elapsed >= 1.2)
+                    {
+                        QueueCapture("01_vs");
+                        Advance(Step.SkipBoot);
+                    }
+                    break;
 
-                presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
-                if (!hitShot && enc.Core.Phase == MemoryPhase.ResolvingUnlock)
-                {
-                    yield return Capture("04_hit");
-                    hitShot = true;
-                }
-                if (!finisherShot && enc.Core.Phase == MemoryPhase.Won)
-                {
-                    yield return Capture("06_finisher");
-                    finisherShot = true;
-                }
+                case Step.SkipBoot:
+                    if (presenter != null && presenter.IsCuePlaying)
+                    {
+                        presenter.DebugRequestSkip();
+                        if (elapsed > 2.5)
+                            presenter.DebugForceEndBoot();
+                    }
+                    if (presenter == null || !presenter.IsCuePlaying || elapsed > 8)
+                    {
+                        Advance(Step.CaptureWatch);
+                    }
+                    break;
 
-                if (presenter != null && presenter.IsCuePlaying)
-                {
-                    yield return null;
-                    guard -= Time.unscaledDeltaTime;
-                    continue;
-                }
+                case Step.CaptureWatch:
+                    if (elapsed >= 1.0)
+                    {
+                        QueueCapture("02_watch_chars");
+                        if (enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
+                            enc.DebugFinishWatchImmediate();
+                        Advance(Step.ToYourTurn);
+                    }
+                    break;
 
-                if (enc.Core.Phase == MemoryPhase.Watch) enc.DebugFinishWatchImmediate();
-                else if (enc.IsWaitingForInput) enc.DebugPressExpected();
+                case Step.ToYourTurn:
+                    if (enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
+                        enc.DebugFinishWatchImmediate();
+                    if (enc != null && enc.IsWaitingForInput)
+                    {
+                        Advance(Step.CaptureYourTurn);
+                    }
+                    else if (elapsed > 8)
+                    {
+                        Advance(Step.CaptureYourTurn);
+                    }
+                    break;
 
-                guard -= Time.unscaledDeltaTime;
-                yield return null;
+                case Step.CaptureYourTurn:
+                    _log.AppendLine($"fightersVisible={presenter != null && presenter.DebugFightersVisible()}");
+                    _log.AppendLine($"yourTurn={enc != null && enc.IsWaitingForInput}");
+                    QueueCapture("03_your_turn");
+                    Advance(Step.PressMiss);
+                    break;
+
+                case Step.PressMiss:
+                    if (enc != null && enc.IsWaitingForInput)
+                        enc.DebugPressWrong();
+                    Advance(Step.CaptureMiss);
+                    break;
+
+                case Step.CaptureMiss:
+                    if (!_missCaptured &&
+                        ((presenter != null && presenter.IsCuePlaying) ||
+                         (enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.ResolvingMiss) ||
+                         elapsed > 0.35))
+                    {
+                        QueueCapture("05_miss");
+                        _missCaptured = true;
+                    }
+                    if (_missCaptured && elapsed > 0.2)
+                        Advance(Step.WaitMissCue);
+                    break;
+
+                case Step.WaitMissCue:
+                    if (presenter == null || !presenter.IsCuePlaying || elapsed > 4)
+                        Advance(Step.Solve);
+                    break;
+
+                case Step.Solve:
+                    if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == ShellScenes.Results)
+                    {
+                        Advance(Step.CaptureResults);
+                        break;
+                    }
+
+                    if (enc == null || enc.Core == null)
+                    {
+                        if (elapsed > 180) Finish("solve timeout enc lost");
+                        break;
+                    }
+
+                    if (!_hitShot && enc.Core.Phase == MemoryPhase.ResolvingUnlock)
+                    {
+                        QueueCapture("04_hit");
+                        _hitShot = true;
+                    }
+                    if (!_finisherShot && enc.Core.Phase == MemoryPhase.Won)
+                    {
+                        QueueCapture("06_finisher");
+                        _finisherShot = true;
+                    }
+
+                    if (presenter != null && presenter.IsCuePlaying)
+                        break;
+
+                    if (enc.Core.Phase == MemoryPhase.Watch) enc.DebugFinishWatchImmediate();
+                    else if (enc.IsWaitingForInput) enc.DebugPressExpected();
+
+                    if (elapsed > 180) Finish("solve timeout");
+                    break;
+
+                case Step.CaptureResults:
+                    if (elapsed < 0.4) break;
+                    QueueCapture("08_results");
+                    _log.AppendLine($"scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
+                    if (GameFlowManager.Instance != null)
+                        _log.AppendLine($"won={GameFlowManager.Instance.LastBattleWon}");
+                    Advance(Step.StartDefeat);
+                    break;
+
+                case Step.StartDefeat:
+                    if (GameFlowManager.Instance == null)
+                    {
+                        Finish("no GameFlowManager for defeat");
+                        break;
+                    }
+                    GameFlowManager.Instance.RetryAdventure();
+                    Advance(Step.SkipDefeatBoot);
+                    break;
+
+                case Step.SkipDefeatBoot:
+                    if (presenter != null && presenter.IsCuePlaying)
+                    {
+                        presenter.DebugRequestSkip();
+                        if (elapsed > 2.5) presenter.DebugForceEndBoot();
+                    }
+                    if ((presenter == null || !presenter.IsCuePlaying) && FindEncounter() != null)
+                        Advance(Step.DrainHp);
+                    else if (elapsed > 12)
+                        Advance(Step.DrainHp);
+                    break;
+
+                case Step.DrainHp:
+                    if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == ShellScenes.Results)
+                    {
+                        if (!_defeatShot) QueueCapture("07_defeat");
+                        Advance(Step.Done);
+                        break;
+                    }
+
+                    enc = FindEncounter();
+                    presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                    if (!_defeatShot && enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.Lost)
+                    {
+                        QueueCapture("07_defeat");
+                        _defeatShot = true;
+                    }
+
+                    if (presenter != null && presenter.IsCuePlaying)
+                        break;
+
+                    if (enc != null && enc.Core != null)
+                    {
+                        if (enc.Core.Phase == MemoryPhase.Watch) enc.DebugFinishWatchImmediate();
+                        else if (enc.IsWaitingForInput) enc.DebugPressWrong();
+                    }
+
+                    if (elapsed > 90)
+                    {
+                        if (!_defeatShot) QueueCapture("07_defeat");
+                        Advance(Step.Done);
+                    }
+                    break;
+
+                case Step.Done:
+                    Finish("ok");
+                    break;
             }
-
-            // If we won, try finisher frame
-            presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
-            if (presenter != null && presenter.IsCuePlaying)
-            {
-                yield return Capture("06_finisher");
-                float fin = 4f;
-                while (presenter.IsCuePlaying && fin > 0f)
-                {
-                    fin -= Time.unscaledDeltaTime;
-                    yield return null;
-                }
-            }
-
-            float r = 12f;
-            while (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != ShellScenes.Results && r > 0f)
-            {
-                r -= Time.unscaledDeltaTime;
-                yield return null;
-            }
-
-            yield return Capture("08_results");
-            _log.AppendLine($"scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
-            _log.AppendLine($"won={GameFlowManager.Instance.LastBattleWon}");
-            File.WriteAllText(Path.Combine(_dir, "verify.txt"), _log.ToString());
-            Debug.Log("[PresentationPassRunner]\n" + _log);
-
-            // Defeat capture: reload battle and force loss presentation
-            yield return CaptureDefeat();
-
-            yield return new WaitForSecondsRealtime(0.2f);
-            EditorApplication.isPlaying = false;
         }
 
-        private IEnumerator CaptureDefeat()
+        private static void Advance(Step next)
         {
-            // Start a fresh encounter via Retry for defeat pose/cue.
-            GameFlowManager.Instance.RetryAdventure();
-            float t = 15f;
-            while (FindEncounter() == null && t > 0f)
-            {
-                t -= Time.unscaledDeltaTime;
-                yield return null;
-            }
+            _step = next;
+            _stepStart = EditorApplication.timeSinceStartup;
+            Debug.Log($"[PresentationPassCapture] → {next}");
+        }
 
-            var enc = FindEncounter();
-            var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
-            float boot = 10f;
-            while (presenter != null && presenter.IsCuePlaying && boot > 0f)
-            {
-                presenter.DebugRequestSkip();
-                boot -= Time.unscaledDeltaTime;
-                yield return null;
-            }
+        private static void QueueCapture(string name)
+        {
+            _pendingCapture = name;
+            _captureWaitFrames = 0;
+        }
 
-            // Drain HP with wrong presses
-            bool defeatShot = false;
-            float guard = 90f;
-            while (enc != null && FindEncounter() != null && guard > 0f)
+        private static void DoCapture(string name)
+        {
+            string path = Path.Combine(_dir, name + ".png");
+            try
             {
-                if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == ShellScenes.Results) break;
-                enc = FindEncounter();
-                presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
-                if (!defeatShot && enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.Lost)
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                if (tex != null)
                 {
-                    yield return Capture("07_defeat");
-                    defeatShot = true;
+                    File.WriteAllBytes(path, tex.EncodeToPNG());
+                    Object.DestroyImmediate(tex);
+                    _log.AppendLine($"shot={path} bytes={(File.Exists(path) ? new FileInfo(path).Length : 0)}");
+                    return;
                 }
-                if (presenter != null && presenter.IsCuePlaying)
-                {
-                    yield return null;
-                    guard -= Time.unscaledDeltaTime;
-                    continue;
-                }
-
-                if (enc == null || enc.Core == null) { yield return null; continue; }
-                if (enc.Core.Phase == MemoryPhase.Watch) enc.DebugFinishWatchImmediate();
-                else if (enc.IsWaitingForInput) enc.DebugPressWrong();
-                guard -= Time.unscaledDeltaTime;
-                yield return null;
             }
-
-            if (!File.Exists(Path.Combine(_dir, "07_defeat.png")))
+            catch (System.Exception ex)
             {
-                yield return Capture("07_defeat");
+                _log.AppendLine($"shotFail={name} {ex.Message}");
             }
+
+            // Fallback path (may write next frame).
+            ScreenCapture.CaptureScreenshot(path);
+            _log.AppendLine($"shotQueued={path}");
+        }
+
+        private static void Finish(string reason)
+        {
+            if (!_running) return;
+            _running = false;
+            EditorApplication.update -= Tick;
+            _log.AppendLine($"done={reason}");
+            try
+            {
+                File.WriteAllText(Path.Combine(_dir, "verify.txt"), _log.ToString());
+            }
+            catch { /* ignore */ }
+            Debug.Log("[PresentationPassCapture]\n" + _log);
+            EditorApplication.isPlaying = false;
         }
 
         private static GateDroneEncounter FindEncounter()
         {
             if (GateDroneEncounter.Active != null) return GateDroneEncounter.Active;
             return Object.FindFirstObjectByType<GateDroneEncounter>();
-        }
-
-        private IEnumerator Capture(string name)
-        {
-            yield return new WaitForEndOfFrame();
-            string path = Path.Combine(_dir, name + ".png");
-            bool ok = false;
-            string err = null;
-            try
-            {
-                var tex = ScreenCapture.CaptureScreenshotAsTexture();
-                File.WriteAllBytes(path, tex.EncodeToPNG());
-                Object.Destroy(tex);
-                ok = File.Exists(path);
-                _log.AppendLine($"shot={path} bytes={(ok ? new FileInfo(path).Length : 0)}");
-            }
-            catch (System.Exception ex)
-            {
-                err = ex.Message;
-            }
-
-            if (!ok)
-            {
-                _log.AppendLine($"shotFail={name} {err}");
-                ScreenCapture.CaptureScreenshot(path);
-                yield return new WaitForEndOfFrame();
-                yield return null;
-            }
         }
     }
 }
