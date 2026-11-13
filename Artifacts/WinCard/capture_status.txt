@@ -1,0 +1,10 @@
+ARMED
+EnteredPlayMode
+phase→1
+mid
+hold
+phase→2
+phase→3
+phase→4
+DONE ok
+tiltZ=6.7

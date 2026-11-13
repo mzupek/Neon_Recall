@@ -349,19 +349,10 @@ namespace NeonRecall.Shell.Framework
         private IEnumerator PlayWinContent()
         {
             ApplyPosePair(heroSlot: "win", droneSlot: "defeat");
-            _player.LayoutBattleFighters();
-
             var shot = TryGetShot(PresentationShotCues.FinisherKo);
-            if (shot != null)
-            {
-                StoryboardPlayer.EnsureEffect(shot, _loader.FindPresetByType("freeze"), 0.05f);
-                StoryboardPlayer.EnsureEffect(shot, _loader.FindPresetByType("shake"), 0.1f);
-                yield return _player.PlayCueContent(shot, ignoreAuthoredCamera: true);
-            }
-            else
-            {
-                yield return new WaitForSecondsRealtime(0.15f);
-            }
+            // Fighting-game win card (VS-style motion/contrast). Forge music beds stay skipped;
+            // battle World 1 continues on the music bus; any stinger would be SFX-only.
+            yield return _player.PlayWinCard(shot, StoryboardPlayer.WinCardDurationSec);
         }
 
         private IEnumerator PlayLoseContent()

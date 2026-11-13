@@ -528,16 +528,16 @@ namespace NeonRecall.Editor
 
                 CaptureCameraTo(cam, Path.Combine(OutDir, prefix + "_16x9.png"), 1920, 1080);
                 CaptureCameraTo(cam, Path.Combine(OutDir, prefix + "_iphone_tall.png"), 1170, 2532);
-                // Angled content-container pass (title/SCORE/HP/buttons share glass tilt).
-                CaptureCameraTo(cam, Path.Combine(OutDir, prefix + "_16x9_angled.png"), 1920, 1080);
-                CaptureCameraTo(cam, Path.Combine(OutDir, prefix + "_iphone_tall_angled.png"), 1170, 2532);
+                // CCW glass tilt fix (top edge rises toward the right).
+                CaptureCameraTo(cam, Path.Combine(OutDir, prefix + "_16x9_tiltfix.png"), 1920, 1080);
+                CaptureCameraTo(cam, Path.Combine(OutDir, prefix + "_iphone_tall_tiltfix.png"), 1170, 2532);
 
                 canvas.renderMode = prevMode;
                 canvas.worldCamera = prevCam;
                 canvas.planeDistance = prevPlane;
                 Object.DestroyImmediate(camGo);
                 Canvas.ForceUpdateCanvases();
-                Log($"shots={prefix}_16x9.png,{prefix}_iphone_tall.png,{prefix}_16x9_angled.png,{prefix}_iphone_tall_angled.png");
+                Log($"shots={prefix}_16x9.png,{prefix}_iphone_tall.png,{prefix}_16x9_tiltfix.png,{prefix}_iphone_tall_tiltfix.png tiltZ={ResultsController.ScreenTiltZ}");
             }
             catch (System.Exception ex)
             {

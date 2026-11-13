@@ -39,11 +39,23 @@ namespace NeonRecall.Shell.GateHack
         private Image _heroRim;
         private Image _droneRim;
         private bool _versusCardActive;
+        private bool _winCardActive;
+        private float _winCardIdleT;
+        private Vector2 _winHeroHoldPos;
+        private Vector2 _winDroneHoldPos;
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+        private TextMeshProUGUI _winTitleTmp;
+        private TextMeshProUGUI _winSubtitleTmp;
+#endif
 
         public const float VersusFighterScale = 1.6f;
         public const float VersusPushInScale = 1.08f;
         public const float VersusCardDurationSec = 1.5f;
+        public const float WinFighterScale = 1.6f;
+        public const float WinPushInScale = 1.07f;
+        public const float WinCardDurationSec = 2.0f;
         private static readonly Color VersusCyan = new Color(0.45f, 1f, 1f, 1f);
+        private static readonly Color WinMagenta = new Color(1f, 0.2f, 0.85f, 1f);
         private static readonly Color HeroRimColor = new Color(1f, 0.15f, 0.85f, 0.85f);
         private static readonly Color DroneRimColor = new Color(0.2f, 1f, 1f, 0.85f);
 
@@ -53,6 +65,7 @@ namespace NeonRecall.Shell.GateHack
         public bool HasVideoBackground { get; private set; }
         public bool VideoReachedEnd { get; private set; }
         public bool VersusCardActive => _versusCardActive;
+        public bool WinCardActive => _winCardActive;
         public bool IsVideoPlaying =>
             _video != null && _video.isPlaying && !_video.isLooping;
 
@@ -509,6 +522,12 @@ namespace NeonRecall.Shell.GateHack
         public void ClearVersusCard()
         {
             _versusCardActive = false;
+            _winCardActive = false;
+            _winCardIdleT = 0f;
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+            _winTitleTmp = null;
+            _winSubtitleTmp = null;
+#endif
             if (_versusFxRoot != null)
             {
                 Destroy(_versusFxRoot.gameObject);
@@ -529,6 +548,80 @@ namespace NeonRecall.Shell.GateHack
             if (_background != null && _background.sprite != null)
                 _background.color = Color.white;
             ResetCameraWide();
+        }
+
+        /// <summary>
+        /// Win card (Finisher KO): contrast vignette, cyan/magenta glow titles, 1.6× fighters
+        /// with rim glow, push-in, title slam, hero bob + drone smoke flicker. Holds for tap.
+        /// </summary>
+        public IEnumerator PlayWinCard(StoryboardShot shot, float duration = WinCardDurationSec)
+        {
+            ClearLayersKeepVideoShell();
+            VideoReachedEnd = false;
+            if (_video != null) _video.Stop();
+            if (_videoImage != null) _videoImage.enabled = false;
+
+            string bgPath = shot?.background != null && !string.IsNullOrEmpty(shot.background.image)
+                ? shot.background.image
+                : "backgrounds/1793895282784-07_finisher_ko.png";
+            SetStillBackground(bgPath);
+            // Dim plate + cyan cast so the burst center stays relatively bright under vignette.
+            if (_background != null)
+                _background.color = new Color(0.62f, 0.72f, 0.85f, 1f);
+
+            EnsureWinOverlay();
+            LayoutWinFighters();
+            SetFightersVisible(true);
+            PrepareWinCardStart();
+            _winCardActive = true;
+            _versusCardActive = false;
+
+            // Entry flash + shake (SFX-safe — music bus untouched).
+            StartCoroutine(PlayFlash(0.12f, 0.55f));
+            StartCoroutine(PlayShake(10f, 0.28f));
+
+            duration = Mathf.Max(0.5f, duration);
+            float t = 0f;
+            while (t < duration)
+            {
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(t / duration);
+                ApplyWinCardProgress(u);
+                yield return null;
+            }
+
+            SnapWinCardToHold();
+        }
+
+        public void SnapWinCardToHold()
+        {
+            EnsureWinOverlay();
+            LayoutWinFighters();
+            SetFightersVisible(true);
+            ApplyWinCardProgress(1f);
+            _winCardActive = true;
+            _versusCardActive = false;
+            _winCardIdleT = 0f;
+        }
+
+        /// <summary>Test/capture: pose the win card at a normalized animation progress.</summary>
+        public void DebugSetWinCardProgress(float u)
+        {
+            EnsureWinOverlay();
+            LayoutWinFighters();
+            SetFightersVisible(true);
+            _winCardActive = true;
+            _versusCardActive = false;
+            if (_background != null && _background.sprite != null)
+                _background.color = new Color(0.62f, 0.72f, 0.85f, 1f);
+            ApplyWinCardProgress(u);
+        }
+
+        private void Update()
+        {
+            if (!_winCardActive) return;
+            _winCardIdleT += Time.unscaledDeltaTime;
+            ApplyWinCardIdle(_winCardIdleT);
         }
 
         public void PlaySfx(AudioClip clip, float volume = 1f)
@@ -1094,17 +1187,260 @@ namespace NeonRecall.Shell.GateHack
 
         private void PrepareVersusCardStart()
         {
+            _winCardActive = false;
             float hPx = BattleLayerStack.FighterPixelHeight() * VersusFighterScale;
             if (HeroImage != null)
                 HeroImage.rectTransform.anchoredPosition = VersusHeroStartPos(hPx);
             if (DroneImage != null)
                 DroneImage.rectTransform.anchoredPosition = VersusDroneStartPos(hPx);
             if (_versusEmblemRt != null)
+            {
+                _versusEmblemRt.gameObject.SetActive(true);
                 _versusEmblemRt.localScale = Vector3.one * 2.6f;
+            }
             if (_versusEmblemGroup != null)
                 _versusEmblemGroup.alpha = 0f;
+            // Restore VS title if a prior win card rewrote it.
+            if (_versusTitleRt != null)
+            {
+                _versusTitleRt.sizeDelta = new Vector2(1600f, 110f);
+                _versusTitleRt.anchoredPosition = new Vector2(0f, -36f);
+                _versusTitleRt.localScale = Vector3.one;
+                var sub = _versusTitleRt.Find("WinSubtitle");
+                if (sub != null) sub.gameObject.SetActive(false);
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+                var title = _versusTitleRt.GetComponent<TextMeshProUGUI>();
+                if (title != null)
+                {
+                    title.text = "BATTLE AT THE GATE";
+                    title.fontSize = 58;
+                    title.color = VersusCyan;
+                    title.outlineWidth = 0.28f;
+                }
+#endif
+            }
+            if (_versusDim != null)
+                _versusDim.color = new Color(0f, 0f, 0f, 0.08f);
+            if (_versusVignette != null)
+                _versusVignette.color = new Color(0f, 0f, 0f, 0.7f);
             if (_cameraRig != null)
                 _cameraRig.localScale = Vector3.one;
+        }
+
+        private void EnsureWinOverlay()
+        {
+            EnsureVersusOverlay();
+            // Stronger edge vignette / dim than VS — burst center stays the bright anchor.
+            if (_versusDim != null)
+                _versusDim.color = new Color(0f, 0f, 0f, 0.22f);
+            if (_versusVignette != null)
+                _versusVignette.color = new Color(0f, 0f, 0f, 0.88f);
+
+            // Hide VS emblem; win uses dual glow titles instead of Forge thin text.
+            if (_versusEmblemGroup != null)
+                _versusEmblemGroup.alpha = 0f;
+            if (_versusEmblemRt != null)
+                _versusEmblemRt.gameObject.SetActive(false);
+
+            if (_versusTitleRt != null)
+            {
+                _versusTitleRt.sizeDelta = new Vector2(1700f, 200f);
+                _versusTitleRt.anchoredPosition = new Vector2(0f, -28f);
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+                _winTitleTmp = _versusTitleRt.GetComponent<TextMeshProUGUI>();
+                if (_winTitleTmp != null)
+                {
+                    _winTitleTmp.text = "DRONE DEFEATED";
+                    _winTitleTmp.fontSize = 86;
+                    _winTitleTmp.fontStyle = FontStyles.Bold;
+                    _winTitleTmp.color = VersusCyan;
+                    _winTitleTmp.outlineWidth = 0.55f;
+                    _winTitleTmp.outlineColor = new Color(0.05f, 0.95f, 1f, 1f);
+                    _winTitleTmp.alignment = TextAlignmentOptions.Center;
+                    _winTitleTmp.enableVertexGradient = true;
+                    _winTitleTmp.colorGradient = new VertexGradient(
+                        VersusCyan,
+                        VersusCyan,
+                        new Color(0.7f, 1f, 1f, 1f),
+                        new Color(0.7f, 1f, 1f, 1f));
+                }
+
+                // Magenta accent line under the cyan title.
+                var sub = _versusTitleRt.Find("WinSubtitle");
+                if (sub == null)
+                {
+                    var subGo = new GameObject("WinSubtitle");
+                    subGo.transform.SetParent(_versusTitleRt, false);
+                    var srt = subGo.AddComponent<RectTransform>();
+                    srt.anchorMin = new Vector2(0.5f, 0f);
+                    srt.anchorMax = new Vector2(0.5f, 0f);
+                    srt.pivot = new Vector2(0.5f, 1f);
+                    srt.sizeDelta = new Vector2(1600f, 70f);
+                    srt.anchoredPosition = new Vector2(0f, -4f);
+                    _winSubtitleTmp = subGo.AddComponent<TextMeshProUGUI>();
+                    _winSubtitleTmp.text = "GATE OPENED";
+                    _winSubtitleTmp.fontSize = 56;
+                    _winSubtitleTmp.fontStyle = FontStyles.Bold;
+                    _winSubtitleTmp.alignment = TextAlignmentOptions.Center;
+                    _winSubtitleTmp.color = WinMagenta;
+                    _winSubtitleTmp.outlineWidth = 0.48f;
+                    _winSubtitleTmp.outlineColor = new Color(1f, 0.1f, 0.85f, 1f);
+                    _winSubtitleTmp.raycastTarget = false;
+                    var font = Resources.Load<TMP_FontAsset>("Fonts/LegacyRuntime SDF");
+                    if (font != null) _winSubtitleTmp.font = font;
+                }
+                else
+                {
+                    sub.gameObject.SetActive(true);
+                    _winSubtitleTmp = sub.GetComponent<TextMeshProUGUI>();
+                }
+#else
+                var legacy = _versusTitleRt.GetComponent<Text>();
+                if (legacy != null)
+                {
+                    legacy.text = "DRONE DEFEATED\nGATE OPENED";
+                    legacy.fontSize = 48;
+                    legacy.color = VersusCyan;
+                }
+#endif
+            }
+        }
+
+        public void LayoutWinFighters()
+        {
+            EnsurePersistentFighters();
+            EnsureFighterRims();
+            float hPx = BattleLayerStack.FighterPixelHeight() * WinFighterScale;
+            _winHeroHoldPos = WinHeroHoldPos(hPx);
+            _winDroneHoldPos = WinDroneHoldPos(hPx);
+
+            var h = HeroImage.rectTransform;
+            h.anchorMin = h.anchorMax = new Vector2(0.5f, 0f);
+            h.pivot = new Vector2(0.5f, 0f);
+            h.sizeDelta = new Vector2(hPx, hPx);
+            h.anchoredPosition = _winHeroHoldPos;
+            HeroImage.color = Color.white;
+            HeroImage.preserveAspect = true;
+            SyncRim(HeroImage, _heroRim, HeroRimColor);
+
+            var d = DroneImage.rectTransform;
+            d.anchorMin = d.anchorMax = new Vector2(0.5f, 0f);
+            d.pivot = new Vector2(0.5f, 0f);
+            d.sizeDelta = new Vector2(hPx * 1.05f, hPx * 1.05f);
+            d.anchoredPosition = _winDroneHoldPos;
+            DroneImage.color = Color.white;
+            DroneImage.preserveAspect = true;
+            SyncRim(DroneImage, _droneRim, DroneRimColor);
+        }
+
+        private void PrepareWinCardStart()
+        {
+            float hPx = BattleLayerStack.FighterPixelHeight() * WinFighterScale;
+            _winHeroHoldPos = WinHeroHoldPos(hPx);
+            _winDroneHoldPos = WinDroneHoldPos(hPx);
+            if (HeroImage != null)
+                HeroImage.rectTransform.anchoredPosition = WinHeroStartPos(hPx);
+            if (DroneImage != null)
+                DroneImage.rectTransform.anchoredPosition = WinDroneStartPos(hPx);
+            if (_versusTitleRt != null)
+                _versusTitleRt.localScale = Vector3.one * 2.4f;
+            if (_cameraRig != null)
+            {
+                _cameraRig.localScale = Vector3.one;
+                _cameraRig.anchoredPosition = Vector2.zero;
+            }
+            _winCardIdleT = 0f;
+        }
+
+        private void ApplyWinCardProgress(float u)
+        {
+            u = Mathf.Clamp01(u);
+            float slide = SmoothStep(Mathf.Clamp01(u / 0.7f));
+            float slam = Mathf.Clamp01((u - 0.2f) / 0.4f);
+            slam = 1f - Mathf.Pow(1f - slam, 3f);
+            float push = SmoothStep(u);
+
+            float hPx = BattleLayerStack.FighterPixelHeight() * WinFighterScale;
+            _winHeroHoldPos = WinHeroHoldPos(hPx);
+            _winDroneHoldPos = WinDroneHoldPos(hPx);
+
+            if (HeroImage != null)
+            {
+                HeroImage.rectTransform.anchoredPosition = Vector2.Lerp(
+                    WinHeroStartPos(hPx), _winHeroHoldPos, slide);
+                SyncRim(HeroImage, _heroRim, HeroRimColor);
+            }
+            if (DroneImage != null)
+            {
+                DroneImage.rectTransform.anchoredPosition = Vector2.Lerp(
+                    WinDroneStartPos(hPx), _winDroneHoldPos, slide);
+                SyncRim(DroneImage, _droneRim, DroneRimColor);
+            }
+
+            if (_versusTitleRt != null)
+            {
+                float scale = Mathf.Lerp(2.4f, 0.94f, slam);
+                if (slam >= 1f) scale = 1f;
+                else if (slam > 0.85f) scale = Mathf.Lerp(0.94f, 1f, (slam - 0.85f) / 0.15f);
+                _versusTitleRt.localScale = Vector3.one * scale;
+                var cg = _versusTitleRt.GetComponent<CanvasGroup>();
+                if (cg == null) cg = _versusTitleRt.gameObject.AddComponent<CanvasGroup>();
+                cg.alpha = Mathf.Clamp01(slam * 1.4f);
+            }
+
+            if (_cameraRig != null)
+                _cameraRig.localScale = Vector3.one * Mathf.Lerp(1f, WinPushInScale, push);
+
+            // Burst pulse on vignette/dim during intro.
+            float pulse = 0.5f + 0.5f * Mathf.Sin(u * Mathf.PI * 4f);
+            if (_versusVignette != null)
+                _versusVignette.color = new Color(0f, 0f, 0f, Mathf.Lerp(0.75f, 0.92f, pulse));
+            if (_versusDim != null)
+                _versusDim.color = new Color(0f, 0f, 0f, Mathf.Lerp(0.14f, 0.26f, pulse));
+        }
+
+        private void ApplyWinCardIdle(float t)
+        {
+            // Hero victory bob.
+            if (HeroImage != null)
+            {
+                float bob = Mathf.Sin(t * 3.2f) * 10f;
+                HeroImage.rectTransform.anchoredPosition = _winHeroHoldPos + new Vector2(0f, bob);
+                float rimPulse = 0.7f + 0.3f * Mathf.Sin(t * 4f);
+                if (_heroRim != null)
+                    _heroRim.color = new Color(HeroRimColor.r, HeroRimColor.g, HeroRimColor.b, HeroRimColor.a * rimPulse);
+            }
+
+            // Drone smoke flicker + light shake / sparks via rim jitter.
+            if (DroneImage != null)
+            {
+                float shake = Mathf.Sin(t * 17f) * 3.5f + Mathf.Sin(t * 29f) * 2f;
+                float flicker = 0.82f + 0.18f * Mathf.Abs(Mathf.Sin(t * 11f));
+                DroneImage.rectTransform.anchoredPosition =
+                    _winDroneHoldPos + new Vector2(shake * 0.35f, Mathf.Abs(shake) * 0.25f);
+                DroneImage.color = new Color(flicker, flicker, flicker, 1f);
+                if (_droneRim != null)
+                {
+                    float spark = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(t * 13f + 1.2f));
+                    _droneRim.color = new Color(DroneRimColor.r, DroneRimColor.g, DroneRimColor.b, DroneRimColor.a * spark);
+                    var rt = _droneRim.rectTransform;
+                    float grow = 18f + 6f * spark;
+                    rt.offsetMin = new Vector2(-grow, -grow);
+                    rt.offsetMax = new Vector2(grow, grow);
+                }
+            }
+
+            // Slow continuing burst pulse on the plate edges.
+            float pulse = 0.5f + 0.5f * Mathf.Sin(t * 2.4f);
+            if (_versusVignette != null)
+                _versusVignette.color = new Color(0f, 0f, 0f, Mathf.Lerp(0.8f, 0.92f, pulse));
+            if (_background != null && _background.sprite != null)
+            {
+                float b = Mathf.Lerp(0.58f, 0.7f, pulse);
+                _background.color = new Color(b, b + 0.08f, Mathf.Min(1f, b + 0.22f), 1f);
+            }
+            if (_cameraRig != null)
+                _cameraRig.localScale = Vector3.one * WinPushInScale;
         }
 
         private void ApplyVersusCardProgress(float u)
@@ -1150,6 +1486,14 @@ namespace NeonRecall.Shell.GateHack
             new Vector2(VersusHeroHoldPos(hPx).x - 720f, VersusHeroHoldPos(hPx).y);
         private static Vector2 VersusDroneStartPos(float hPx) =>
             new Vector2(VersusDroneHoldPos(hPx).x + 720f, VersusDroneHoldPos(hPx).y);
+
+        // Win card: 1.6× fighters framed inward from the far edges (grounded).
+        private static Vector2 WinHeroHoldPos(float hPx) => new Vector2(-(hPx * 0.40f + 24f), 44f);
+        private static Vector2 WinDroneHoldPos(float hPx) => new Vector2(hPx * 0.40f + 24f, 56f);
+        private static Vector2 WinHeroStartPos(float hPx) =>
+            new Vector2(WinHeroHoldPos(hPx).x - 640f, WinHeroHoldPos(hPx).y);
+        private static Vector2 WinDroneStartPos(float hPx) =>
+            new Vector2(WinDroneHoldPos(hPx).x + 640f, WinDroneHoldPos(hPx).y);
 
         private static float SmoothStep(float t) => t * t * (3f - 2f * t);
 

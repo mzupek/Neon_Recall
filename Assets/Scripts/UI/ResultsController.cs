@@ -237,7 +237,7 @@ namespace NeonRecall.UI
             }
 
             // One content container for title + SCORE + HP + buttons. Rotated to match
-            // the wrist-tablet glass (top edge slopes down to the right).
+            // the wrist-tablet glass (top edge rises toward the right / CCW).
             _screenPanel = new GameObject(ScreenPanelName, typeof(RectTransform)).GetComponent<RectTransform>();
             _screenPanel.SetParent(_tabletRoot, false);
             _screenPanel.anchorMin = _screenPanel.anchorMax = new Vector2(0.5f, 0.5f);
@@ -269,9 +269,10 @@ namespace NeonRecall.UI
         }
 
         /// <summary>
-        /// Tablet glass tilt: top edge slopes down to the right (matches button row).
+        /// Tablet glass tilt from wrist-art screen corners (top-left lower, top-right higher → CCW).
+        /// Measured ≈ +6.65° on Results Screen - Wrist Tablet; use +6.7 to match the bezel.
         /// </summary>
-        private const float ScreenTiltZ = -8f;
+        public const float ScreenTiltZ = 6.7f;
 
         /// <summary>
         /// Inner-screen padding so VICTORY / MISSION FAILED stay inside the bezel.
