@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "Results Screen",
+  "sceneId": "15e769ad-468f-4d56-b310-762f09273dea",
+  "storyboardId": "9108d042-5ed3-4f60-b350-73e0fef6927f",
+  "storyboardFile": "results-storyboard.json",
+  "coverCrop": true,
+  "liveScoreHp": true,
+  "fadeInSeconds": 0.45,
+  "victoryShotName": "Battle Results Win",
+  "defeatShotName": "Battle Results",
+  "assets": {
+    "wristTablet": "e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551",
+    "victoryTitle": "5172c537-a3f5-4898-922e-52e7a10c219f",
+    "missionFailedTitle": "84569fed-d3ff-4f4d-8fce-2aa1a5efc493",
+    "nextButton": "6e69d418-0039-4092-a54b-41b94c254b92",
+    "retryButton": "b7d58c4d-2ff5-4a10-8ca6-84aca8480295",
+    "titleButton": "30f56b04-9c2d-44d8-9768-0ef90721a085",
+    "nextButtonIdleState": "e3ecddf8-433e-46de-9a51-9617ba2c4d57",
+    "retryButtonIdleState": "5778b9a3-87f6-41c3-8520-0e4e9f38372d",
+    "titleButtonIdleState": "b5d04d37-bcc7-434e-adce-38baf18be79e"
+  },
+  "notes": "Score/HP are live TMP (do not use baked Score/HP PNGs). Victory primary=NEXT→Title; Defeat primary=RETRY; secondary=TITLE. No Victory/Defeat music beds in Forge → silence on single ShellMusicService bus."
+}

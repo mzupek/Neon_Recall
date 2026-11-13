@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "exportedAt": "2026-11-12T05:01:21.134Z",
+  "exportedAt": "2026-11-13T02:37:26.000Z",
   "game": {
     "id": "game-neon-recall",
     "name": "Neon Recall",
@@ -873,6 +873,13 @@
           "notes": "Poses needed: enemy win / hero defeat."
         }
       ]
+    },
+    {
+      "id": "9108d042-5ed3-4f60-b350-73e0fef6927f",
+      "name": "Hero Battle Results Storyboard",
+      "sceneId": "15e769ad-468f-4d56-b310-762f09273dea",
+      "file": "results-storyboard.json"
     }
-  ]
+  ],
+  "resultsTheme": "results-theme.json"
 }

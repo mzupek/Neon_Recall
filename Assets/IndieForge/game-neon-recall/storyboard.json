@@ -2051,6 +2051,235 @@
       "image": "assets/d31443a9-e4f5-4b7e-82d7-f18515bf2ee0/image.png",
       "thumbnail": "assets/d31443a9-e4f5-4b7e-82d7-f18515bf2ee0/thumbnail.png",
       "states": []
+    },
+    {
+      "id": "e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551",
+      "name": "Results Screen - Wrist Tablet",
+      "category": "prop",
+      "tags": [
+        "results-screen",
+        "wrist-tablet",
+        "ui-background",
+        "blank-screen"
+      ],
+      "defaultStateId": null,
+      "image": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/image.png",
+      "thumbnail": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/thumbnail.png",
+      "states": [
+        {
+          "id": "84316257-b0a7-4042-aff1-6f0f2960406e",
+          "name": "Preview Mock (review only)",
+          "file": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/state_84316257-b0a7-4042-aff1-6f0f2960406e.png",
+          "boundingBox": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        {
+          "id": "c37e2763-eb13-4193-985e-cdaea3cc748b",
+          "name": "Mission Failed",
+          "file": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/state_c37e2763-eb13-4193-985e-cdaea3cc748b.png",
+          "boundingBox": {
+            "width": 1920,
+            "height": 1080
+          }
+        }
+      ]
+    },
+    {
+      "id": "84569fed-d3ff-4f4d-8fce-2aa1a5efc493",
+      "name": "Results Screen - Mission Failed Title",
+      "category": "prop",
+      "tags": [
+        "results-screen",
+        "ui-overlay",
+        "mission-failed"
+      ],
+      "defaultStateId": null,
+      "image": "assets/84569fed-d3ff-4f4d-8fce-2aa1a5efc493/image.png",
+      "thumbnail": "assets/84569fed-d3ff-4f4d-8fce-2aa1a5efc493/thumbnail.png",
+      "states": []
+    },
+    {
+      "id": "cc9cdba4-c648-473f-a02d-a0261a25a604",
+      "name": "Results Screen - Score Text",
+      "category": "prop",
+      "tags": [
+        "results-screen",
+        "ui-overlay",
+        "score"
+      ],
+      "defaultStateId": null,
+      "image": "assets/cc9cdba4-c648-473f-a02d-a0261a25a604/image.png",
+      "thumbnail": "assets/cc9cdba4-c648-473f-a02d-a0261a25a604/thumbnail.png",
+      "states": []
+    },
+    {
+      "id": "7063922a-acef-411a-816e-e4fc12e35fb0",
+      "name": "Results Screen - HP Text",
+      "category": "prop",
+      "tags": [
+        "results-screen",
+        "ui-overlay",
+        "hp"
+      ],
+      "defaultStateId": null,
+      "image": "assets/7063922a-acef-411a-816e-e4fc12e35fb0/image.png",
+      "thumbnail": "assets/7063922a-acef-411a-816e-e4fc12e35fb0/thumbnail.png",
+      "states": [
+        {
+          "id": "fdc78f72-977e-4030-9024-d2e5f3687631",
+          "name": "Failed (0 HP)",
+          "file": "assets/7063922a-acef-411a-816e-e4fc12e35fb0/state_fdc78f72-977e-4030-9024-d2e5f3687631.png",
+          "boundingBox": {
+            "width": 215,
+            "height": 67
+          }
+        }
+      ]
+    },
+    {
+      "id": "b7d58c4d-2ff5-4a10-8ca6-84aca8480295",
+      "name": "Results Screen - Retry Button",
+      "category": "prop",
+      "tags": [
+        "results-screen",
+        "ui-overlay",
+        "button",
+        "retry"
+      ],
+      "defaultStateId": null,
+      "image": "assets/b7d58c4d-2ff5-4a10-8ca6-84aca8480295/image.png",
+      "thumbnail": "assets/b7d58c4d-2ff5-4a10-8ca6-84aca8480295/thumbnail.png",
+      "states": [
+        {
+          "id": "5778b9a3-87f6-41c3-8520-0e4e9f38372d",
+          "name": "Idle",
+          "file": "assets/b7d58c4d-2ff5-4a10-8ca6-84aca8480295/state_5778b9a3-87f6-41c3-8520-0e4e9f38372d.png",
+          "boundingBox": {
+            "width": 268,
+            "height": 113
+          }
+        },
+        {
+          "id": "10fc362b-8823-4d74-8701-7cf4783bbf40",
+          "name": "Hover",
+          "file": "assets/b7d58c4d-2ff5-4a10-8ca6-84aca8480295/state_10fc362b-8823-4d74-8701-7cf4783bbf40.png",
+          "boundingBox": {
+            "width": 268,
+            "height": 113
+          }
+        },
+        {
+          "id": "9970628e-81d4-452b-ae6a-399d0476948b",
+          "name": "Pressed",
+          "file": "assets/b7d58c4d-2ff5-4a10-8ca6-84aca8480295/state_9970628e-81d4-452b-ae6a-399d0476948b.png",
+          "boundingBox": {
+            "width": 268,
+            "height": 113
+          }
+        }
+      ]
+    },
+    {
+      "id": "30f56b04-9c2d-44d8-9768-0ef90721a085",
+      "name": "Results Screen - Title Button",
+      "category": "prop",
+      "tags": [
+        "results-screen",
+        "ui-overlay",
+        "button",
+        "title"
+      ],
+      "defaultStateId": null,
+      "image": "assets/30f56b04-9c2d-44d8-9768-0ef90721a085/image.png",
+      "thumbnail": "assets/30f56b04-9c2d-44d8-9768-0ef90721a085/thumbnail.png",
+      "states": [
+        {
+          "id": "b5d04d37-bcc7-434e-adce-38baf18be79e",
+          "name": "Idle",
+          "file": "assets/30f56b04-9c2d-44d8-9768-0ef90721a085/state_b5d04d37-bcc7-434e-adce-38baf18be79e.png",
+          "boundingBox": {
+            "width": 268,
+            "height": 113
+          }
+        },
+        {
+          "id": "32739eb6-5db9-4100-aaec-67168319ad77",
+          "name": "Hover",
+          "file": "assets/30f56b04-9c2d-44d8-9768-0ef90721a085/state_32739eb6-5db9-4100-aaec-67168319ad77.png",
+          "boundingBox": {
+            "width": 268,
+            "height": 113
+          }
+        },
+        {
+          "id": "1d8fc5cb-7e35-44ed-a8d5-84cbd3c5f5f6",
+          "name": "Pressed",
+          "file": "assets/30f56b04-9c2d-44d8-9768-0ef90721a085/state_1d8fc5cb-7e35-44ed-a8d5-84cbd3c5f5f6.png",
+          "boundingBox": {
+            "width": 268,
+            "height": 113
+          }
+        }
+      ]
+    },
+    {
+      "id": "5172c537-a3f5-4898-922e-52e7a10c219f",
+      "name": "Results Screen - Victory Title",
+      "category": "prop",
+      "tags": [
+        "results-screen",
+        "ui-overlay",
+        "victory"
+      ],
+      "defaultStateId": null,
+      "image": "assets/5172c537-a3f5-4898-922e-52e7a10c219f/image.png",
+      "thumbnail": "assets/5172c537-a3f5-4898-922e-52e7a10c219f/thumbnail.png",
+      "states": []
+    },
+    {
+      "id": "6e69d418-0039-4092-a54b-41b94c254b92",
+      "name": "Results Screen - Next Button",
+      "category": "prop",
+      "tags": [
+        "results-screen",
+        "ui-overlay",
+        "victory",
+        "next"
+      ],
+      "defaultStateId": null,
+      "image": "assets/6e69d418-0039-4092-a54b-41b94c254b92/image.png",
+      "thumbnail": "assets/6e69d418-0039-4092-a54b-41b94c254b92/thumbnail.png",
+      "states": [
+        {
+          "id": "e3ecddf8-433e-46de-9a51-9617ba2c4d57",
+          "name": "Idle",
+          "file": "assets/6e69d418-0039-4092-a54b-41b94c254b92/state_e3ecddf8-433e-46de-9a51-9617ba2c4d57.png",
+          "boundingBox": {
+            "width": 268,
+            "height": 113
+          }
+        },
+        {
+          "id": "80ddc689-6517-4b63-96d6-f8db5fdb0154",
+          "name": "Hover",
+          "file": "assets/6e69d418-0039-4092-a54b-41b94c254b92/state_80ddc689-6517-4b63-96d6-f8db5fdb0154.png",
+          "boundingBox": {
+            "width": 268,
+            "height": 113
+          }
+        },
+        {
+          "id": "300e4fa4-47ed-49b2-9b53-6e040acd8b5a",
+          "name": "Pressed",
+          "file": "assets/6e69d418-0039-4092-a54b-41b94c254b92/state_300e4fa4-47ed-49b2-9b53-6e040acd8b5a.png",
+          "boundingBox": {
+            "width": 268,
+            "height": 113
+          }
+        }
+      ]
     }
   ],
   "audio": [
