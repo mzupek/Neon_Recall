@@ -186,6 +186,18 @@ namespace NeonRecall.Shell
         public void PlayMusicImmediate(AudioClip clip, bool loop = true)
         {
             if (clip == null) return;
+            // Same clip already looping on the bus — do not restart (avoids a loop-point click).
+            if (_activeMusic != null &&
+                _activeMusic.clip == clip &&
+                _activeMusic.loop == loop &&
+                (_activeMusic.isPlaying || _activeMusic.clip != null))
+            {
+                _activeMusic.loop = loop;
+                _activeMusic.volume = AudioVolumeService.MusicVolume;
+                if (!_activeMusic.isPlaying) _activeMusic.Play();
+                ResilenceForeignAudio();
+                return;
+            }
             ResilenceForeignAudio();
             CancelCrossfade();
             StopOtherMusicBuses();
@@ -366,6 +378,20 @@ namespace NeonRecall.Shell
 
         public string ActiveMusicClipName =>
             _activeMusic != null && _activeMusic.clip != null ? _activeMusic.clip.name : null;
+
+        /// <summary>Gate Drone battle bed: Neon_Circuitry_World_1_loop (Forge or Resources name).</summary>
+        public bool IsBattleMusicPlaying
+        {
+            get
+            {
+                string n = ActiveMusicClipName;
+                if (string.IsNullOrEmpty(n)) return false;
+                return n.IndexOf("Neon_Circuitry", System.StringComparison.OrdinalIgnoreCase) >= 0
+                       || n.IndexOf("Circuitry", System.StringComparison.OrdinalIgnoreCase) >= 0
+                       || n.IndexOf("World_1", System.StringComparison.OrdinalIgnoreCase) >= 0
+                       || n.IndexOf("bb983f0c", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+        }
 
         public void StopMusic()
         {

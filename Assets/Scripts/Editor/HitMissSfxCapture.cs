@@ -41,6 +41,7 @@ namespace NeonRecall.Editor
         private static bool _videoAudioOk = true;
         private static int _pressesThisTurn;
         private static bool _missArmed;
+        private static string _battleMusic;
 
         [InitializeOnLoadMethod]
         private static void Boot()
@@ -98,6 +99,7 @@ namespace NeonRecall.Editor
             _videoAudioOk = true;
             _pressesThisTurn = 0;
             _missArmed = false;
+            _battleMusic = null;
             Subscribe();
             SessionState.SetInt(PhaseKey, 0);
             _phaseStart = EditorApplication.timeSinceStartup;
@@ -173,11 +175,12 @@ namespace NeonRecall.Editor
                             last.IndexOf(LaserNeedle, System.StringComparison.OrdinalIgnoreCase) >= 0)
                         {
                             _hitSfx = last;
+                            _battleMusic = music.ActiveMusicClipName;
                             // Under Editor pause AudioSource.isPlaying often reads false — assert bus instead.
-                            _hitMusicOk = music.HasMusicClipAssigned && !IsForbidden(last);
+                            _hitMusicOk = music.IsBattleMusicPlaying && !IsForbidden(last);
                             Log("HIT_SFX=" + last +
-                                " musicClip=" + (music.ActiveMusicClipName ?? "null") +
-                                " playingSources=" + music.CountPlayingMusicSources());
+                                " musicClip=" + (_battleMusic ?? "null") +
+                                " battleMusic=" + music.IsBattleMusicPlaying);
                             if (IsForbidden(last)) { Fail("forbidden hit sfx " + last); return; }
                         }
                         if (presenter.ActiveCuePhase == CuePhase.Holding && !string.IsNullOrEmpty(_hitSfx))
@@ -289,10 +292,12 @@ namespace NeonRecall.Editor
                             last.IndexOf(WhooshNeedle, System.StringComparison.OrdinalIgnoreCase) >= 0)
                         {
                             _missSfx = last;
-                            _missMusicOk = music.HasMusicClipAssigned && !IsForbidden(last);
+                            if (string.IsNullOrEmpty(_battleMusic))
+                                _battleMusic = music.ActiveMusicClipName;
+                            _missMusicOk = music.IsBattleMusicPlaying && !IsForbidden(last);
                             Log("MISS_SFX=" + last +
                                 " musicClip=" + (music.ActiveMusicClipName ?? "null") +
-                                " playingSources=" + music.CountPlayingMusicSources());
+                                " battleMusic=" + music.IsBattleMusicPlaying);
                             if (IsForbidden(last)) { Fail("forbidden miss sfx " + last); return; }
                         }
                         if (presenter.ActiveCuePhase == CuePhase.Holding && !string.IsNullOrEmpty(_missSfx))
@@ -378,7 +383,12 @@ namespace NeonRecall.Editor
                 {
                     if (string.IsNullOrEmpty(_hitSfx)) Fail("missing hit sfx");
                     else if (string.IsNullOrEmpty(_missSfx)) Fail("missing miss sfx");
-                    else if (!_hitMusicOk || !_missMusicOk) Fail("music not single-source during sfx hit=" + _hitMusicOk + " miss=" + _missMusicOk);
+                    else if (!_hitMusicOk || !_missMusicOk) Fail("music not battle bed during sfx hit=" + _hitMusicOk + " miss=" + _missMusicOk);
+                    else if (string.IsNullOrEmpty(_battleMusic) ||
+                             (_battleMusic.IndexOf("Circuitry", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+                              _battleMusic.IndexOf("World_1", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+                              _battleMusic.IndexOf("bb983f0c", System.StringComparison.OrdinalIgnoreCase) < 0))
+                        Fail("battle music not World 1 got=" + _battleMusic);
                     else if (!_videoAudioOk) Fail("video audio not None");
                     else Finish("ok");
                     return;
@@ -431,6 +441,7 @@ namespace NeonRecall.Editor
             sb.AppendLine("status=" + status);
             sb.AppendLine("hitSfx=" + (_hitSfx ?? ""));
             sb.AppendLine("missSfx=" + (_missSfx ?? ""));
+            sb.AppendLine("battleMusic=" + (_battleMusic ?? ""));
             sb.AppendLine("hitMusicOk=" + _hitMusicOk);
             sb.AppendLine("missMusicOk=" + _missMusicOk);
             sb.AppendLine("videoAudioOk=" + _videoAudioOk);

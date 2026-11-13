@@ -217,26 +217,39 @@ namespace NeonRecall.Shell.GateHack
 
         private IEnumerator StartVsMusic()
         {
-            var world2 = _loader.LoadProjectAudio("Audio/Music/Cyberpunk_World_2_loop");
-            if (world2 == null) world2 = _loader.FindAudioByNameContains("World_2");
-            if (world2 == null) world2 = _loader.FindAudioByNameContains("Cyberpunk");
-            if (world2 != null)
+            var battle = ResolveBattleMusic();
+            if (battle != null)
             {
-                yield return _music.CrossfadeTo(world2, 0.35f, true);
+                _music.PlayMusicImmediate(battle, loop: true);
             }
+            yield break;
         }
 
         private IEnumerator StartLockMusic()
         {
-            var world3 = _loader.LoadProjectAudio("Audio/Music/Synth_Sunset_World_3_loop");
-            if (world3 == null)
+            // Keep the single World 1 battle bed — no second track.
+            if (_music.IsBattleMusicPlaying)
             {
-                world3 = _loader.LoadProjectAudio("Assets/Audio/Music/Worlds/Synth Sunset_World_3_loop.mp3");
+                yield break;
             }
-            if (world3 != null)
+            var battle = ResolveBattleMusic();
+            if (battle != null)
             {
-                yield return _music.CrossfadeTo(world3, 0.55f, true);
+                _music.PlayMusicImmediate(battle, loop: true);
             }
+            yield break;
+        }
+
+        private AudioClip ResolveBattleMusic()
+        {
+            var clip = _loader.FindAudioByNameContains("Neon_Circuitry_World_1");
+            if (clip == null) clip = _loader.FindAudioByNameContains("Circuitry");
+            if (clip == null) clip = _loader.LoadProjectAudio("Audio/Music/Neon_Circuitry_World_1_loop");
+            if (clip == null)
+            {
+                clip = _loader.LoadProjectAudio("Assets/Audio/Music/Worlds/Neon_Circuitry_World_1_loop.mp3");
+            }
+            return clip;
         }
 
         private IEnumerator PlayNamedShot(string name, float? durationOverride = null)

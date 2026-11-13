@@ -474,17 +474,15 @@ namespace NeonRecall.Shell.Framework
             if (_vsMusicStarted) return;
             _vsMusicStarted = true;
             _music.ApplyVolumes();
-            var world2 = _loader.LoadProjectAudio("Audio/Music/Cyberpunk_World_2_loop");
-            if (world2 == null) world2 = _loader.FindAudioByNameContains("World_2");
-            if (world2 == null) world2 = _loader.FindAudioByNameContains("Cyberpunk");
-            if (world2 != null)
+            var battle = ResolveBattleMusic();
+            if (battle != null)
             {
-                Debug.Log($"[StoryboardBattlePresenter] Music bus → World 2 ({world2.name})");
-                _music.PlayMusicImmediate(world2, true);
+                Debug.Log($"[StoryboardBattlePresenter] Music bus → battle ({battle.name})");
+                _music.PlayMusicImmediate(battle, loop: true);
             }
             else
             {
-                Debug.LogWarning("[StoryboardBattlePresenter] World 2 music clip missing");
+                Debug.LogWarning("[StoryboardBattlePresenter] Neon_Circuitry_World_1_loop music clip missing");
             }
         }
 
@@ -497,25 +495,36 @@ namespace NeonRecall.Shell.Framework
 
         private IEnumerator StartLockMusic()
         {
+            // One battle bed only — keep World 1 looping; do not swap to World 2/3.
             _music.ApplyVolumes();
-            var world3 = _loader.LoadProjectAudio("Audio/Music/Synth_Sunset_World_3_loop");
-            if (world3 == null)
+            if (_music.IsBattleMusicPlaying)
             {
-                world3 = _loader.LoadProjectAudio("Assets/Audio/Music/Worlds/Synth Sunset_World_3_loop.mp3");
+                yield break;
             }
-            if (world3 == null) world3 = _loader.FindAudioByNameContains("World_3");
-            if (world3 == null) world3 = _loader.FindAudioByNameContains("Sunset");
-            if (world3 != null)
+            var battle = ResolveBattleMusic();
+            if (battle != null)
             {
-                Debug.Log($"[StoryboardBattlePresenter] Music bus → World 3 ({world3.name})");
-                // Immediate swap — avoids A+B both audible during/after a crossfade sample.
-                _music.PlayMusicImmediate(world3, true);
+                Debug.Log($"[StoryboardBattlePresenter] Music bus → battle ({battle.name})");
+                _music.PlayMusicImmediate(battle, loop: true);
             }
             else
             {
-                Debug.LogWarning("[StoryboardBattlePresenter] World 3 music clip missing");
+                Debug.LogWarning("[StoryboardBattlePresenter] Neon_Circuitry_World_1_loop music clip missing");
             }
             yield break;
+        }
+
+        private AudioClip ResolveBattleMusic()
+        {
+            // Prefer Forge library asset Neon_Circuitry_World_1_loop (bb983f0c…).
+            var clip = _loader.FindAudioByNameContains("Neon_Circuitry_World_1");
+            if (clip == null) clip = _loader.FindAudioByNameContains("Circuitry");
+            if (clip == null) clip = _loader.LoadProjectAudio("Audio/Music/Neon_Circuitry_World_1_loop");
+            if (clip == null)
+            {
+                clip = _loader.LoadProjectAudio("Assets/Audio/Music/Worlds/Neon_Circuitry_World_1_loop.mp3");
+            }
+            return clip;
         }
 
         private static void FixWideWorldCamera()
