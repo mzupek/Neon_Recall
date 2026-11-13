@@ -118,6 +118,9 @@ iOS_Build/
 # Agent / local test output
 TestResults/
 
+# Unity Recorder playthrough captures
+Recordings/
+
 # Unity recovery scenes (do not commit)
 Assets/_Recovery/
 Assets/_Recovery.meta

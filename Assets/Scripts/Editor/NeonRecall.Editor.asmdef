@@ -6,7 +6,9 @@
         "Unity.TextMeshPro",
         "UnityEngine.UI",
         "Unity.TextMeshPro.Editor",
-        "UnityEditor.UI"
+        "UnityEditor.UI",
+        "Unity.Recorder.Editor",
+        "Unity.Recorder"
     ],
     "includePlatforms": [
         "Editor"
