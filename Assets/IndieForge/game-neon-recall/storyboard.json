@@ -1127,14 +1127,14 @@
       "clipBlocks": [],
       "audioBlocks": [
         {
-          "id": "10fea19e-da86-4d98-87b9-b56e7c6f8078",
-          "audioId": "bf213806-7588-48e3-aebe-109609f56239",
-          "role": "music",
-          "t": 0,
-          "durationSec": 1.5,
+          "id": "0dab63bc-30a1-4ce3-8fe3-1125a84f81c4",
+          "audioId": "016ecc69-8339-4b8d-a7c6-a2e602b32166",
+          "role": "sfx",
+          "t": 0.7404565784074324,
+          "durationSec": 0.698,
           "sourceInSec": 0,
-          "sourceOutSec": 17.904,
-          "loop": true,
+          "sourceOutSec": 0.698,
+          "loop": false,
           "volume": 1,
           "fadeInSec": 0,
           "fadeOutSec": 0,
@@ -1166,14 +1166,14 @@
       "clipBlocks": [],
       "audioBlocks": [
         {
-          "id": "464b620c-8706-441d-9c47-9402e8c4af34",
-          "audioId": "0dc189f1-ac81-4f8e-9800-aab47f90ab33",
-          "role": "music",
-          "t": 0,
-          "durationSec": 1.5,
+          "id": "5bd4c046-bf85-43a6-98c6-1995a384c72e",
+          "audioId": "4bda72c3-ad4e-4cac-8898-d84ff1336533",
+          "role": "sfx",
+          "t": 0.49525258112094395,
+          "durationSec": 1,
           "sourceInSec": 0,
-          "sourceOutSec": 32.208,
-          "loop": true,
+          "sourceOutSec": 1,
+          "loop": false,
           "volume": 1,
           "fadeInSec": 0,
           "fadeOutSec": 0,
@@ -2019,267 +2019,6 @@
           }
         }
       ]
-    },
-    {
-      "id": "46100926-862f-4937-8987-38f323920c52",
-      "name": "Gate Security Lock Strip Housing",
-      "category": "prop",
-      "tags": [
-        "gate-security",
-        "v2",
-        "keypad",
-        "lock",
-        "housing"
-      ],
-      "defaultStateId": null,
-      "image": "assets/46100926-862f-4937-8987-38f323920c52/image.png",
-      "thumbnail": "assets/46100926-862f-4937-8987-38f323920c52/thumbnail.png",
-      "states": []
-    },
-    {
-      "id": "d31443a9-e4f5-4b7e-82d7-f18515bf2ee0",
-      "name": "Gate Security Power Fault Warning",
-      "category": "symbol",
-      "tags": [
-        "gate-security",
-        "v2",
-        "keypad",
-        "overlay",
-        "warning"
-      ],
-      "defaultStateId": null,
-      "image": "assets/d31443a9-e4f5-4b7e-82d7-f18515bf2ee0/image.png",
-      "thumbnail": "assets/d31443a9-e4f5-4b7e-82d7-f18515bf2ee0/thumbnail.png",
-      "states": []
-    },
-    {
-      "id": "e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551",
-      "name": "Results Screen - Wrist Tablet",
-      "category": "prop",
-      "tags": [
-        "results-screen",
-        "wrist-tablet",
-        "ui-background",
-        "blank-screen"
-      ],
-      "defaultStateId": null,
-      "image": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/image.png",
-      "thumbnail": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/thumbnail.png",
-      "states": [
-        {
-          "id": "84316257-b0a7-4042-aff1-6f0f2960406e",
-          "name": "Preview Mock (review only)",
-          "file": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/state_84316257-b0a7-4042-aff1-6f0f2960406e.png",
-          "boundingBox": {
-            "width": 1920,
-            "height": 1080
-          }
-        },
-        {
-          "id": "c37e2763-eb13-4193-985e-cdaea3cc748b",
-          "name": "Mission Failed",
-          "file": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/state_c37e2763-eb13-4193-985e-cdaea3cc748b.png",
-          "boundingBox": {
-            "width": 1920,
-            "height": 1080
-          }
-        }
-      ]
-    },
-    {
-      "id": "84569fed-d3ff-4f4d-8fce-2aa1a5efc493",
-      "name": "Results Screen - Mission Failed Title",
-      "category": "prop",
-      "tags": [
-        "results-screen",
-        "ui-overlay",
-        "mission-failed"
-      ],
-      "defaultStateId": null,
-      "image": "assets/84569fed-d3ff-4f4d-8fce-2aa1a5efc493/image.png",
-      "thumbnail": "assets/84569fed-d3ff-4f4d-8fce-2aa1a5efc493/thumbnail.png",
-      "states": []
-    },
-    {
-      "id": "cc9cdba4-c648-473f-a02d-a0261a25a604",
-      "name": "Results Screen - Score Text",
-      "category": "prop",
-      "tags": [
-        "results-screen",
-        "ui-overlay",
-        "score"
-      ],
-      "defaultStateId": null,
-      "image": "assets/cc9cdba4-c648-473f-a02d-a0261a25a604/image.png",
-      "thumbnail": "assets/cc9cdba4-c648-473f-a02d-a0261a25a604/thumbnail.png",
-      "states": []
-    },
-    {
-      "id": "7063922a-acef-411a-816e-e4fc12e35fb0",
-      "name": "Results Screen - HP Text",
-      "category": "prop",
-      "tags": [
-        "results-screen",
-        "ui-overlay",
-        "hp"
-      ],
-      "defaultStateId": null,
-      "image": "assets/7063922a-acef-411a-816e-e4fc12e35fb0/image.png",
-      "thumbnail": "assets/7063922a-acef-411a-816e-e4fc12e35fb0/thumbnail.png",
-      "states": [
-        {
-          "id": "fdc78f72-977e-4030-9024-d2e5f3687631",
-          "name": "Failed (0 HP)",
-          "file": "assets/7063922a-acef-411a-816e-e4fc12e35fb0/state_fdc78f72-977e-4030-9024-d2e5f3687631.png",
-          "boundingBox": {
-            "width": 215,
-            "height": 67
-          }
-        }
-      ]
-    },
-    {
-      "id": "b7d58c4d-2ff5-4a10-8ca6-84aca8480295",
-      "name": "Results Screen - Retry Button",
-      "category": "prop",
-      "tags": [
-        "results-screen",
-        "ui-overlay",
-        "button",
-        "retry"
-      ],
-      "defaultStateId": null,
-      "image": "assets/b7d58c4d-2ff5-4a10-8ca6-84aca8480295/image.png",
-      "thumbnail": "assets/b7d58c4d-2ff5-4a10-8ca6-84aca8480295/thumbnail.png",
-      "states": [
-        {
-          "id": "5778b9a3-87f6-41c3-8520-0e4e9f38372d",
-          "name": "Idle",
-          "file": "assets/b7d58c4d-2ff5-4a10-8ca6-84aca8480295/state_5778b9a3-87f6-41c3-8520-0e4e9f38372d.png",
-          "boundingBox": {
-            "width": 268,
-            "height": 113
-          }
-        },
-        {
-          "id": "10fc362b-8823-4d74-8701-7cf4783bbf40",
-          "name": "Hover",
-          "file": "assets/b7d58c4d-2ff5-4a10-8ca6-84aca8480295/state_10fc362b-8823-4d74-8701-7cf4783bbf40.png",
-          "boundingBox": {
-            "width": 268,
-            "height": 113
-          }
-        },
-        {
-          "id": "9970628e-81d4-452b-ae6a-399d0476948b",
-          "name": "Pressed",
-          "file": "assets/b7d58c4d-2ff5-4a10-8ca6-84aca8480295/state_9970628e-81d4-452b-ae6a-399d0476948b.png",
-          "boundingBox": {
-            "width": 268,
-            "height": 113
-          }
-        }
-      ]
-    },
-    {
-      "id": "30f56b04-9c2d-44d8-9768-0ef90721a085",
-      "name": "Results Screen - Title Button",
-      "category": "prop",
-      "tags": [
-        "results-screen",
-        "ui-overlay",
-        "button",
-        "title"
-      ],
-      "defaultStateId": null,
-      "image": "assets/30f56b04-9c2d-44d8-9768-0ef90721a085/image.png",
-      "thumbnail": "assets/30f56b04-9c2d-44d8-9768-0ef90721a085/thumbnail.png",
-      "states": [
-        {
-          "id": "b5d04d37-bcc7-434e-adce-38baf18be79e",
-          "name": "Idle",
-          "file": "assets/30f56b04-9c2d-44d8-9768-0ef90721a085/state_b5d04d37-bcc7-434e-adce-38baf18be79e.png",
-          "boundingBox": {
-            "width": 268,
-            "height": 113
-          }
-        },
-        {
-          "id": "32739eb6-5db9-4100-aaec-67168319ad77",
-          "name": "Hover",
-          "file": "assets/30f56b04-9c2d-44d8-9768-0ef90721a085/state_32739eb6-5db9-4100-aaec-67168319ad77.png",
-          "boundingBox": {
-            "width": 268,
-            "height": 113
-          }
-        },
-        {
-          "id": "1d8fc5cb-7e35-44ed-a8d5-84cbd3c5f5f6",
-          "name": "Pressed",
-          "file": "assets/30f56b04-9c2d-44d8-9768-0ef90721a085/state_1d8fc5cb-7e35-44ed-a8d5-84cbd3c5f5f6.png",
-          "boundingBox": {
-            "width": 268,
-            "height": 113
-          }
-        }
-      ]
-    },
-    {
-      "id": "5172c537-a3f5-4898-922e-52e7a10c219f",
-      "name": "Results Screen - Victory Title",
-      "category": "prop",
-      "tags": [
-        "results-screen",
-        "ui-overlay",
-        "victory"
-      ],
-      "defaultStateId": null,
-      "image": "assets/5172c537-a3f5-4898-922e-52e7a10c219f/image.png",
-      "thumbnail": "assets/5172c537-a3f5-4898-922e-52e7a10c219f/thumbnail.png",
-      "states": []
-    },
-    {
-      "id": "6e69d418-0039-4092-a54b-41b94c254b92",
-      "name": "Results Screen - Next Button",
-      "category": "prop",
-      "tags": [
-        "results-screen",
-        "ui-overlay",
-        "victory",
-        "next"
-      ],
-      "defaultStateId": null,
-      "image": "assets/6e69d418-0039-4092-a54b-41b94c254b92/image.png",
-      "thumbnail": "assets/6e69d418-0039-4092-a54b-41b94c254b92/thumbnail.png",
-      "states": [
-        {
-          "id": "e3ecddf8-433e-46de-9a51-9617ba2c4d57",
-          "name": "Idle",
-          "file": "assets/6e69d418-0039-4092-a54b-41b94c254b92/state_e3ecddf8-433e-46de-9a51-9617ba2c4d57.png",
-          "boundingBox": {
-            "width": 268,
-            "height": 113
-          }
-        },
-        {
-          "id": "80ddc689-6517-4b63-96d6-f8db5fdb0154",
-          "name": "Hover",
-          "file": "assets/6e69d418-0039-4092-a54b-41b94c254b92/state_80ddc689-6517-4b63-96d6-f8db5fdb0154.png",
-          "boundingBox": {
-            "width": 268,
-            "height": 113
-          }
-        },
-        {
-          "id": "300e4fa4-47ed-49b2-9b53-6e040acd8b5a",
-          "name": "Pressed",
-          "file": "assets/6e69d418-0039-4092-a54b-41b94c254b92/state_300e4fa4-47ed-49b2-9b53-6e040acd8b5a.png",
-          "boundingBox": {
-            "width": 268,
-            "height": 113
-          }
-        }
-      ]
     }
   ],
   "audio": [
@@ -2298,6 +2037,34 @@
       "tags": [],
       "file": "audio/9b8b6b5e-4f5d-4c0f-b03b-27cf35793cc7/audio.mp3",
       "durationSec": 20.904
+    },
+    {
+      "id": "016ecc69-8339-4b8d-a7c6-a2e602b32166",
+      "name": "Gate Drone Laser Hit A - Blast Crunch",
+      "kind": "sfx",
+      "tags": [
+        "battle",
+        "gate-drone",
+        "hit",
+        "laser"
+      ],
+      "file": "audio/016ecc69-8339-4b8d-a7c6-a2e602b32166/audio.wav",
+      "durationSec": 1.5,
+      "engineNotes": "1.5s one-shot for Hit clip; punchy blast + metallic crunch + sizzle. Runway task 41732117-368f-4e54-b693-614b43dbfe96."
+    },
+    {
+      "id": "4bda72c3-ad4e-4cac-8898-d84ff1336533",
+      "name": "Gate Drone Miss A - Laser Whoosh",
+      "kind": "sfx",
+      "tags": [
+        "battle",
+        "gate-drone",
+        "miss",
+        "dodge"
+      ],
+      "file": "audio/4bda72c3-ad4e-4cac-8898-d84ff1336533/audio.wav",
+      "durationSec": 1,
+      "engineNotes": "1.0s one-shot for Miss clip; whoosh dodge + passing laser zip. Runway task ee6c7311-1461-4fc3-8b21-c55ce71c2278."
     },
     {
       "id": "bf213806-7588-48e3-aebe-109609f56239",
@@ -2374,66 +2141,6 @@
       "file": "audio/7c8ada05-fb84-4ba8-96b4-4db92028a175/audio.wav",
       "durationSec": 0.32,
       "engineNotes": "Keypad button 5: A5 (880.0 Hz). 0.32s rounded synth pluck for Watch Pattern/Player Input; locally synthesized (not Runway)."
-    },
-    {
-      "id": "f23c6bad-5416-4b73-9c2f-09b127bad8e4",
-      "name": "Gate Security Keypad Tone 03 - E5",
-      "file": "audio/f23c6bad-5416-4b73-9c2f-09b127bad8e4/audio.wav",
-      "durationSec": 0.3,
-      "tags": [
-        "gate-drone",
-        "keypad"
-      ]
-    },
-    {
-      "id": "acaeaaa4-fd44-4a4b-b24c-32c72d5898bb",
-      "name": "Gate Security Keypad Tone 04 - G5",
-      "file": "audio/acaeaaa4-fd44-4a4b-b24c-32c72d5898bb/audio.wav",
-      "durationSec": 0.3,
-      "tags": [
-        "gate-drone",
-        "keypad"
-      ]
-    },
-    {
-      "id": "ba9c2c77-d9d4-40c7-9146-008d80e34801",
-      "name": "Gate Security Keypad Tone 06 - C6",
-      "file": "audio/ba9c2c77-d9d4-40c7-9146-008d80e34801/audio.wav",
-      "durationSec": 0.3,
-      "tags": [
-        "gate-drone",
-        "keypad"
-      ]
-    },
-    {
-      "id": "e1b7d1c8-9578-4a70-b9da-18c288240c99",
-      "name": "Gate Security Keypad Tone 08 - E6",
-      "file": "audio/e1b7d1c8-9578-4a70-b9da-18c288240c99/audio.wav",
-      "durationSec": 0.3,
-      "tags": [
-        "gate-drone",
-        "keypad"
-      ]
-    },
-    {
-      "id": "cfc5af32-da8d-4547-ad54-151ccd17e985",
-      "name": "Gate Security Keypad Tone 09 - G6",
-      "file": "audio/cfc5af32-da8d-4547-ad54-151ccd17e985/audio.wav",
-      "durationSec": 0.3,
-      "tags": [
-        "gate-drone",
-        "keypad"
-      ]
-    },
-    {
-      "id": "5d8009ac-27d1-4aed-b9e0-a92c180802fd",
-      "name": "Gate Security Keypad Press",
-      "file": "audio/5d8009ac-27d1-4aed-b9e0-a92c180802fd/audio.wav",
-      "durationSec": 0.2,
-      "tags": [
-        "gate-drone",
-        "keypad"
-      ]
     }
   ],
   "clips": [

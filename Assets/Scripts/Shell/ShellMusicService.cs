@@ -18,6 +18,7 @@ namespace NeonRecall.Shell
         private AudioSource _sfx;
         private bool _silencedForeign;
         private int _crossfadeGen;
+        private int _sfxScheduleGen;
 
         public static ShellMusicService Ensure()
         {
@@ -265,15 +266,55 @@ namespace NeonRecall.Shell
             _crossfadeGen++;
         }
 
+        /// <summary>Most recent clip passed to <see cref="PlaySfx"/> (for harness asserts).</summary>
+        public string LastSfxClipName { get; private set; }
+
         public void PlaySfx(AudioClip clip, float volumeScale = 1f)
         {
+            PlaySfx(clip, volumeScale, null);
+        }
+
+        public void PlaySfx(AudioClip clip, float volumeScale, string debugName)
+        {
             if (clip == null || _sfx == null) return;
+            LastSfxClipName = !string.IsNullOrEmpty(debugName) ? debugName : clip.name;
             _sfx.PlayOneShot(clip, Mathf.Clamp01(volumeScale) * AudioVolumeService.SfxVolume);
         }
+
+        /// <summary>
+        /// Schedule a one-shot on the SFX bus. Hosted here so StoryboardPlayer
+        /// StopTimelinesKeepFrame (StopAllCoroutines) cannot cancel delayed cue SFX.
+        /// </summary>
+        public void PlaySfxDelayed(AudioClip clip, float delaySec, float volumeScale = 1f, string debugName = null)
+        {
+            if (clip == null || _sfx == null) return;
+            if (delaySec <= 0.001f)
+            {
+                PlaySfx(clip, volumeScale, debugName);
+                return;
+            }
+            StartCoroutine(CoPlaySfxDelayed(clip, delaySec, volumeScale, debugName, _sfxScheduleGen));
+        }
+
+        private IEnumerator CoPlaySfxDelayed(
+            AudioClip clip, float delaySec, float volumeScale, string debugName, int gen)
+        {
+            float until = Time.realtimeSinceStartup + Mathf.Max(0f, delaySec);
+            while (Time.realtimeSinceStartup < until)
+            {
+                if (gen != _sfxScheduleGen) yield break;
+                yield return null;
+            }
+            if (gen != _sfxScheduleGen) yield break;
+            PlaySfx(clip, volumeScale, debugName);
+        }
+
+        public void ClearLastSfxClipName() => LastSfxClipName = null;
 
         /// <summary>Stop cue/stinger SFX immediately (or with a short volume fade).</summary>
         public IEnumerator StopSfxFade(float duration = 0.12f)
         {
+            _sfxScheduleGen++;
             if (_sfx == null || !_sfx.isPlaying)
             {
                 if (_sfx != null) { _sfx.Stop(); _sfx.clip = null; }
@@ -296,6 +337,7 @@ namespace NeonRecall.Shell
 
         public void StopSfxImmediate()
         {
+            _sfxScheduleGen++;
             if (_sfx == null) return;
             _sfx.Stop();
             _sfx.clip = null;
@@ -317,6 +359,13 @@ namespace NeonRecall.Shell
         }
 
         public bool IsSfxPlaying => _sfx != null && _sfx.isPlaying;
+
+        /// <summary>True if the active music bus has a clip assigned (pause-safe; isPlaying may be false in Editor Step).</summary>
+        public bool HasMusicClipAssigned =>
+            _activeMusic != null && _activeMusic.clip != null;
+
+        public string ActiveMusicClipName =>
+            _activeMusic != null && _activeMusic.clip != null ? _activeMusic.clip.name : null;
 
         public void StopMusic()
         {

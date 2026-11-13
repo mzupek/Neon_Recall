@@ -733,9 +733,10 @@ namespace NeonRecall.Shell.GateHack
 
         private IEnumerator RunAudio(StoryboardShot shot)
         {
+            // Schedule immediately (no per-block waits on this behaviour). Delayed SFX
+            // live on ShellMusicService so EnterHold → StopTimelinesKeepFrame cannot cancel them.
             foreach (var block in shot.audioBlocks)
             {
-                if (block.t > 0f) yield return new WaitForSecondsRealtime(block.t);
                 try
                 {
                     string catalogName = null;
@@ -744,31 +745,33 @@ namespace NeonRecall.Shell.GateHack
                         catalogName = catalog.name;
                     }
 
-                    // World beds (role music / World_* names) belong on ShellMusicService only.
-                    // Hit/Miss stingers (Arcade Pulse / Ethereal) may still be tagged music in Forge —
-                    // route those to SFX; never start a second music bus.
-                    bool worldBed = IsWorldLoop(catalogName) || IsWorldLoop(block.audioId);
-                    bool stinger = IsStingerName(catalogName);
-                    if (IsMusicRole(block) && !stinger)
+                    // Music / world beds stay on ShellMusicService only (one-music-track rule).
+                    // Hit/Miss one-shots are role=sfx in Forge — play on the SFX channel only.
+                    if (IsMusicRole(block))
                     {
                         continue;
                     }
-                    if (worldBed && !stinger)
+                    if (IsWorldLoop(catalogName) || IsWorldLoop(block.audioId))
                     {
                         continue;
                     }
 
                     var clip = _loader.LoadAudio(block.audioId);
                     if (clip == null) continue;
-                    if (IsWorldLoop(clip.name) && !stinger) continue;
+                    if (IsWorldLoop(clip.name) || IsWorldLoop(catalogName)) continue;
 
-                    ShellMusicService.Ensure().PlaySfx(clip, block.volume > 0f ? block.volume : 1f);
+                    ShellMusicService.Ensure().PlaySfxDelayed(
+                        clip,
+                        block.t,
+                        block.volume > 0f ? block.volume : 1f,
+                        catalogName);
                 }
                 catch (System.Exception ex)
                 {
                     Debug.LogWarning($"[StoryboardPlayer] audio skip: {ex.Message}");
                 }
             }
+            yield break;
         }
 
         private static bool IsMusicRole(StoryboardAudioBlock block)
@@ -778,13 +781,6 @@ namespace NeonRecall.Shell.GateHack
             return string.Equals(block.role, "music", System.StringComparison.OrdinalIgnoreCase)
                    || string.Equals(block.role, "bgm", System.StringComparison.OrdinalIgnoreCase)
                    || string.Equals(block.role, "bed", System.StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool IsStingerName(string name)
-        {
-            if (string.IsNullOrEmpty(name)) return false;
-            return name.IndexOf("Arcade_Pulse", System.StringComparison.OrdinalIgnoreCase) >= 0
-                   || name.IndexOf("Ethereal", System.StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static bool IsWorldLoop(string name)
