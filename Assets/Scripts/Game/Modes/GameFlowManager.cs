@@ -244,6 +244,17 @@ namespace NeonRecall.Game.Modes
         {
             PlayerHP = Mathf.Clamp(hp, 0, PlayerMaxHP);
         }
+
+        /// <summary>
+        /// Test/harness helper: set Results outcome without routing through scene fade.
+        /// Does not load a scene — caller loads Results afterward.
+        /// </summary>
+        public void PrepareResultsState(bool victory, int score, int hp)
+        {
+            LastBattleWon = victory;
+            Score = Mathf.Max(0, score);
+            PlayerHP = Mathf.Clamp(hp, 0, PlayerMaxHP);
+        }
         
         public void UseEnergy(int amount)
         {

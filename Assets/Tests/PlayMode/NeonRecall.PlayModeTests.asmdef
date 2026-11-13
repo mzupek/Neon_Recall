@@ -2,15 +2,15 @@
     "name": "NeonRecall.PlayModeTests",
     "rootNamespace": "NeonRecall.Tests.PlayMode",
     "references": [
-        "NeonRecall"
+        "NeonRecall",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
-    "overrideReferences": true,
-    "precompiledReferences": [
-        "nunit.framework.dll"
-    ],
+    "overrideReferences": false,
+    "precompiledReferences": [],
     "autoReferenced": false,
     "defineConstraints": [
         "UNITY_INCLUDE_TESTS"

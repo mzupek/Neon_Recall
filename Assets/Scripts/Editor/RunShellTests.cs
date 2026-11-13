@@ -33,10 +33,13 @@ namespace NeonRecall.Editor
         public static void RunResultsPlayMode()
         {
             Run(TestMode.PlayMode, "NeonRecall.PlayModeTests",
-                new[] { "NeonRecall.Tests.PlayMode.ResultsScreenPlayModeTests" });
+                testNames: new[]
+                {
+                    "NeonRecall.Tests.PlayMode.ResultsScreenPlayModeTests"
+                });
         }
 
-        public static void Run(TestMode mode, string assemblyName, string[] groupNames = null)
+        public static void Run(TestMode mode, string assemblyName, string[] groupNames = null, string[] testNames = null)
         {
             if (_api != null && _sink != null)
             {
@@ -46,6 +49,7 @@ namespace NeonRecall.Editor
             _buffer = new StringBuilder();
             _buffer.AppendLine($"mode={mode} assembly={assemblyName} started={System.DateTime.Now:O}");
             if (groupNames != null) _buffer.AppendLine("groups=" + string.Join(",", groupNames));
+            if (testNames != null) _buffer.AppendLine("tests=" + string.Join(",", testNames));
             File.WriteAllText(ResultsPath, _buffer.ToString());
 
             _api = ScriptableObject.CreateInstance<TestRunnerApi>();
@@ -59,6 +63,10 @@ namespace NeonRecall.Editor
             if (groupNames != null && groupNames.Length > 0)
             {
                 filter.groupNames = groupNames;
+            }
+            if (testNames != null && testNames.Length > 0)
+            {
+                filter.testNames = testNames;
             }
             _api.Execute(new ExecutionSettings(filter));
             Debug.Log($"[RunShellTests] Started {mode} / {assemblyName}");
@@ -101,3 +109,4 @@ namespace NeonRecall.Editor
         }
     }
 }
+

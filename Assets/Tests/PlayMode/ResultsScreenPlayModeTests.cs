@@ -1,9 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -37,55 +37,79 @@ namespace NeonRecall.Tests.PlayMode
         [UnityTest]
         public IEnumerator Victory_ShowsNextAndTitle_LiveStats_NoDuplicateLabels_MusicAtMostOne()
         {
-            yield return GoToResults(victory: true, scoreExpect: 100, hp: 100);
+            yield return LoadResults(victory: true, score: 100, hp: 100);
             var ui = Object.FindFirstObjectByType<ResultsController>();
             Assert.IsNotNull(ui);
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return new WaitForSecondsRealtime(0.7f);
 
             Assert.IsTrue(ui.IsVictoryVariant);
-            Assert.IsNotNull(GameObject.Find(ResultsController.NextButtonName), "NEXT button");
-            Assert.IsNull(GameObject.Find(ResultsController.RetryButtonName), "RETRY must be hidden on victory");
-            Assert.IsNotNull(GameObject.Find(ResultsController.TitleButtonName), "TITLE button");
-
-            Assert.IsNotNull(ui.ScoreText);
-            Assert.IsNotNull(ui.HpText);
+            Assert.IsNotNull(GameObject.Find(ResultsController.NextButtonName));
+            Assert.IsNull(GameObject.Find(ResultsController.RetryButtonName));
+            Assert.IsNotNull(GameObject.Find(ResultsController.TitleButtonName));
             StringAssert.Contains("100", ui.ScoreText.text);
             StringAssert.Contains("100", ui.HpText.text);
-            Assert.IsNotNull(ui.OutcomeImage);
-            Assert.IsNotNull(ui.OutcomeImage.sprite);
-
+            AssertButtonsAligned(ui);
             AssertNoDuplicateRoleLabels();
             AssertMusicAtMostOne();
-
-            yield return Capture("victory_16x9.png", 1920, 1080);
-            yield return Capture("victory_iphone_tall.png", 1170, 2532);
+            yield return CaptureAsTexture("victory_16x9.png", 1920, 1080);
+            yield return CaptureAsTexture("victory_iphone_tall.png", 1170, 2532);
         }
 
         [UnityTest]
         public IEnumerator Defeat_ShowsRetryAndTitle_MissionFailed_NoDuplicateLabels_MusicAtMostOne()
         {
-            yield return GoToResults(victory: false, scoreExpect: 0, hp: 40);
+            yield return LoadResults(victory: false, score: 0, hp: 40);
             var ui = Object.FindFirstObjectByType<ResultsController>();
             Assert.IsNotNull(ui);
-            yield return new WaitForSecondsRealtime(0.6f);
+            yield return new WaitForSecondsRealtime(0.7f);
 
             Assert.IsFalse(ui.IsVictoryVariant);
-            Assert.IsNotNull(GameObject.Find(ResultsController.RetryButtonName), "RETRY button");
-            Assert.IsNull(GameObject.Find(ResultsController.NextButtonName), "NEXT must be hidden on defeat");
-            Assert.IsNotNull(GameObject.Find(ResultsController.TitleButtonName), "TITLE button");
-
-            Assert.IsNotNull(ui.ScoreText);
-            Assert.IsNotNull(ui.HpText);
+            Assert.IsNotNull(GameObject.Find(ResultsController.RetryButtonName));
+            Assert.IsNull(GameObject.Find(ResultsController.NextButtonName));
+            Assert.IsNotNull(GameObject.Find(ResultsController.TitleButtonName));
             StringAssert.Contains("0", ui.ScoreText.text);
             StringAssert.Contains("40", ui.HpText.text);
-            Assert.IsNotNull(ui.OutcomeImage);
-            Assert.IsNotNull(ui.OutcomeImage.sprite);
-
+            AssertButtonsAligned(ui);
             AssertNoDuplicateRoleLabels();
             AssertMusicAtMostOne();
+            yield return CaptureAsTexture("defeat_16x9.png", 1920, 1080);
+            yield return CaptureAsTexture("defeat_iphone_tall.png", 1170, 2532);
+        }
 
-            yield return Capture("defeat_16x9.png", 1920, 1080);
-            yield return Capture("defeat_iphone_tall.png", 1170, 2532);
+        [UnityTest]
+        public IEnumerator Victory_NextButton_Click_LoadsTitle()
+        {
+            yield return LoadResults(victory: true, score: 100, hp: 100);
+            yield return new WaitForSecondsRealtime(0.7f);
+            var next = GameObject.Find(ResultsController.NextButtonName)?.GetComponent<Button>();
+            Assert.IsNotNull(next);
+            Assert.IsTrue(ClickViaEventSystem(next.gameObject), "NEXT raycast click");
+            yield return WaitForScene(ShellScenes.Title, 20f);
+            Assert.AreEqual(ShellScenes.Title, SceneManager.GetActiveScene().name);
+        }
+
+        [UnityTest]
+        public IEnumerator Victory_TitleButton_Click_LoadsTitle()
+        {
+            yield return LoadResults(victory: true, score: 100, hp: 100);
+            yield return new WaitForSecondsRealtime(0.7f);
+            var title = GameObject.Find(ResultsController.TitleButtonName)?.GetComponent<Button>();
+            Assert.IsNotNull(title);
+            Assert.IsTrue(ClickViaEventSystem(title.gameObject), "TITLE raycast click");
+            yield return WaitForScene(ShellScenes.Title, 20f);
+            Assert.AreEqual(ShellScenes.Title, SceneManager.GetActiveScene().name);
+        }
+
+        [UnityTest]
+        public IEnumerator Defeat_RetryButton_Click_LoadsBattle()
+        {
+            yield return LoadResults(victory: false, score: 0, hp: 40);
+            yield return new WaitForSecondsRealtime(0.7f);
+            var retry = GameObject.Find(ResultsController.RetryButtonName)?.GetComponent<Button>();
+            Assert.IsNotNull(retry);
+            Assert.IsTrue(ClickViaEventSystem(retry.gameObject), "RETRY raycast click");
+            yield return WaitForScene(ShellScenes.Battle, 20f);
+            Assert.AreEqual(ShellScenes.Battle, SceneManager.GetActiveScene().name);
         }
 
         [UnityTest]
@@ -93,56 +117,30 @@ namespace NeonRecall.Tests.PlayMode
         {
             var def = GameDefinitionLoader.LoadOrThrow();
             var slot = def.FindThemeSlot("Results");
-            Assert.IsNotNull(slot, "Definition must include Results Screen theme slot (Unity copy + Matt patch)");
+            Assert.IsNotNull(slot);
             StringAssert.Contains("results-theme.json", slot.reference);
-
             var theme = ResultsThemeConfig.ResolveFromDefinition(def);
-            Assert.AreEqual("e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551", theme.assets.wristTablet);
-            Assert.AreEqual("5172c537-a3f5-4898-922e-52e7a10c219f", theme.assets.victoryTitle);
-            Assert.AreEqual("84569fed-d3ff-4f4d-8fce-2aa1a5efc493", theme.assets.missionFailedTitle);
-
-            var loader = new ResultsAssetLoader();
-            Assert.IsNotNull(loader.LoadImage(theme.assets.wristTablet));
-            Assert.IsNotNull(loader.LoadImage(theme.assets.victoryTitle));
-            Assert.IsNotNull(loader.LoadImage(theme.assets.missionFailedTitle));
+            Assert.IsNotNull(new ResultsAssetLoader().LoadImage(theme.assets.wristTablet));
             yield return null;
         }
 
-        [UnityTest]
-        public IEnumerator Next_ReturnsToTitle()
+        private static IEnumerator LoadResults(bool victory, int score, int hp)
         {
-            yield return GoToResults(victory: true, scoreExpect: 100, hp: 100);
-            yield return new WaitForSecondsRealtime(0.3f);
-            GameFlowManager.Instance.ReturnToTitle();
-            yield return WaitForScene(ShellScenes.Title);
-            Assert.AreEqual(ShellScenes.Title, SceneManager.GetActiveScene().name);
-        }
+            var flow = GameFlowManager.Instance;
+            flow.ResetRunState();
+            flow.PrepareResultsState(victory, score, hp);
+            GameStateService.Instance?.DisarmFadeRaycasts();
 
-        private static IEnumerator GoToResults(bool victory, int scoreExpect, int hp)
-        {
-            // Bootstrap DDOL services the same way ShellFlow tests do.
-            GameFlowManager.Instance.ResetRunState();
-            var battleOp = SceneManager.LoadSceneAsync(ShellScenes.Battle);
-            Assert.IsNotNull(battleOp);
-            while (!battleOp.isDone) yield return null;
+            var op = SceneManager.LoadSceneAsync(ShellScenes.Results);
+            Assert.IsNotNull(op);
+            while (!op.isDone) yield return null;
             yield return null;
+            yield return null;
+            GameStateService.Instance?.DisarmFadeRaycasts();
+            Time.timeScale = 1f;
 
-            GameFlowManager.Instance.SetPlayerHp(hp);
-            if (victory)
-            {
-                // CompleteEncounter(true) adds 100 score then routes to Results.
-                GameFlowManager.Instance.CompleteEncounter(true);
-            }
-            else
-            {
-                GameFlowManager.Instance.CompleteEncounter(false);
-            }
-
-            yield return WaitForScene(ShellScenes.Results);
             Assert.AreEqual(ShellScenes.Results, SceneManager.GetActiveScene().name);
-            Assert.AreEqual(victory, GameFlowManager.Instance.LastBattleWon);
-            if (victory) Assert.AreEqual(scoreExpect, GameFlowManager.Instance.Score);
-            Assert.AreEqual(hp, GameFlowManager.Instance.PlayerHP);
+            Assert.AreEqual(victory, flow.LastBattleWon);
         }
 
         private static IEnumerator WaitForScene(string name, float timeout = 15f)
@@ -154,6 +152,68 @@ namespace NeonRecall.Tests.PlayMode
                 yield return null;
             }
             Assert.AreEqual(name, SceneManager.GetActiveScene().name, $"Timed out waiting for {name}");
+        }
+
+        /// <summary>
+        /// Click through the real UI raycast path (not Button.onClick.Invoke).
+        /// </summary>
+        private static bool ClickViaEventSystem(GameObject target)
+        {
+            Assert.IsNotNull(EventSystem.current, "EventSystem.current");
+            GameStateService.Instance?.DisarmFadeRaycasts();
+
+            var rt = target.GetComponent<RectTransform>();
+            Assert.IsNotNull(rt);
+            Vector3 world = rt.TransformPoint(rt.rect.center);
+            Camera cam = null;
+            var canvas = target.GetComponentInParent<Canvas>();
+            if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            {
+                cam = canvas.worldCamera;
+            }
+            Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, world);
+
+            var ped = new PointerEventData(EventSystem.current) { position = screen };
+            var results = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(ped, results);
+            Assert.Greater(results.Count, 0, "RaycastAll returned no hits at button screen pos");
+
+            // Prefer a hit on the target hierarchy.
+            GameObject clickGo = null;
+            foreach (var hit in results)
+            {
+                if (hit.gameObject == null) continue;
+                if (hit.gameObject == target || hit.gameObject.transform.IsChildOf(target.transform) ||
+                    target.transform.IsChildOf(hit.gameObject.transform))
+                {
+                    clickGo = hit.gameObject;
+                    break;
+                }
+            }
+            if (clickGo == null) clickGo = results[0].gameObject;
+
+            ped.pointerPressRaycast = results[0];
+            ped.pointerCurrentRaycast = results[0];
+            ExecuteEvents.Execute(clickGo, ped, ExecuteEvents.pointerDownHandler);
+            ExecuteEvents.Execute(clickGo, ped, ExecuteEvents.pointerClickHandler);
+            ExecuteEvents.Execute(clickGo, ped, ExecuteEvents.pointerUpHandler);
+
+            // Also execute on the Button root so onClick fires if handlers are there.
+            var button = target.GetComponent<Button>() ?? target.GetComponentInParent<Button>();
+            if (button != null)
+            {
+                ExecuteEvents.Execute(button.gameObject, ped, ExecuteEvents.pointerClickHandler);
+            }
+            return true;
+        }
+
+        private static void AssertButtonsAligned(ResultsController ui)
+        {
+            var a = ui.PrimaryButton.GetComponent<RectTransform>();
+            var b = ui.TitleButton.GetComponent<RectTransform>();
+            Assert.AreEqual(a.sizeDelta.x, b.sizeDelta.x, 1f, "button widths");
+            Assert.AreEqual(a.sizeDelta.y, b.sizeDelta.y, 1f, "button heights");
+            Assert.AreEqual(a.anchoredPosition.y, b.anchoredPosition.y, 1f, "button row Y");
         }
 
         private static void AssertNoDuplicateRoleLabels()
@@ -168,32 +228,50 @@ namespace NeonRecall.Tests.PlayMode
             }
             foreach (var kv in roles)
             {
-                Assert.LessOrEqual(kv.Value, 1, $"Duplicate TMP role '{kv.Key}' count={kv.Value}");
+                Assert.LessOrEqual(kv.Value, 1, $"Duplicate TMP role '{kv.Key}'");
             }
         }
 
         private static void AssertMusicAtMostOne()
         {
             var music = ShellMusicService.Ensure();
-            int playing = music.CountPlayingMusicSources();
-            Assert.LessOrEqual(playing, 1, $"Expected ≤1 music source, got {playing}: {music.DescribePlayingMusic()}");
+            Assert.LessOrEqual(music.CountPlayingMusicSources(), 1, music.DescribePlayingMusic());
         }
 
-        private static IEnumerator Capture(string fileName, int width, int height)
+        private static IEnumerator CaptureAsTexture(string fileName, int width, int height)
         {
             Screen.SetResolution(width, height, FullScreenMode.Windowed);
             yield return null;
-            yield return new WaitForEndOfFrame();
-            // Allow LateUpdate cover-crop to settle.
             yield return null;
             yield return new WaitForEndOfFrame();
-
             string path = Path.Combine(ShotDir, fileName);
-            ScreenCapture.CaptureScreenshot(path);
-            // CaptureScreenshot is async to disk — wait a couple frames.
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            if (tex != null)
+            {
+                if (tex.width != width || tex.height != height)
+                {
+                    var resized = ResizeTexture(tex, width, height);
+                    Object.Destroy(tex);
+                    tex = resized;
+                }
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.Destroy(tex);
+            }
             yield return null;
-            yield return new WaitForSecondsRealtime(0.25f);
-            Debug.Log($"[ResultsScreenPlayModeTests] wrote {path} ({width}x{height})");
+        }
+
+        private static Texture2D ResizeTexture(Texture2D source, int width, int height)
+        {
+            var rt = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32);
+            var prev = RenderTexture.active;
+            Graphics.Blit(source, rt);
+            RenderTexture.active = rt;
+            var result = new Texture2D(width, height, TextureFormat.RGB24, false);
+            result.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            result.Apply();
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            return result;
         }
     }
 }

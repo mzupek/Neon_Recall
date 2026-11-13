@@ -216,7 +216,7 @@ namespace NeonRecall.Shell
         private IEnumerator Fade(float from, float to, float duration)
         {
             EnsureFadeOverlay();
-            _fadeGroup.blocksRaycasts = true;
+            SetFadeRaycastBlocking(true);
             float t = 0f;
             _fadeGroup.alpha = from;
             while (t < duration)
@@ -227,7 +227,35 @@ namespace NeonRecall.Shell
             }
 
             _fadeGroup.alpha = to;
-            _fadeGroup.blocksRaycasts = to > 0.01f;
+            if (to > 0.01f) SetFadeRaycastBlocking(true);
+            else DisarmFadeRaycasts();
+        }
+
+        /// <summary>
+        /// SceneFadeCanvas sits at sort order 5000. After a route fade it must not keep
+        /// eating UI clicks on Title/Results — disable raycasts entirely when idle.
+        /// </summary>
+        public void DisarmFadeRaycasts()
+        {
+            SetFadeRaycastBlocking(false);
+        }
+
+        private void SetFadeRaycastBlocking(bool block)
+        {
+            EnsureFadeOverlay();
+            if (_fadeGroup != null)
+            {
+                _fadeGroup.blocksRaycasts = block;
+                _fadeGroup.interactable = block;
+            }
+
+            if (_fadeCanvas != null)
+            {
+                var raycaster = _fadeCanvas.GetComponent<GraphicRaycaster>();
+                if (raycaster != null) raycaster.enabled = block;
+                var img = _fadeCanvas.GetComponentInChildren<Image>(true);
+                if (img != null) img.raycastTarget = block;
+            }
         }
 
         /// <summary>EditMode / tests helper.</summary>
