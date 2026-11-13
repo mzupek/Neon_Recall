@@ -1,14 +1,14 @@
 flow won=True score=100 hp=100
 musicSources=0
 victoryAsserts=ok
-shots=victory_16x9.png,victory_iphone_tall.png
+shots=victory_16x9.png,victory_iphone_tall.png,victory_16x9_angled.png,victory_iphone_tall_angled.png
 WARN RaycastAll empty for NextButton — synthetic ExecuteEvents
 force-load Title after NEXT
 nextClick=Title
 flow won=False score=0 hp=40
 musicSources=0
 defeatAsserts=ok
-shots=defeat_16x9.png,defeat_iphone_tall.png
+shots=defeat_16x9.png,defeat_iphone_tall.png,defeat_16x9_angled.png,defeat_iphone_tall_angled.png
 WARN RaycastAll empty for RetryButton — synthetic ExecuteEvents
 force-load Battle after RETRY
 retryClick=Battle

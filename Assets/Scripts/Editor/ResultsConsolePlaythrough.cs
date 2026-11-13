@@ -154,16 +154,32 @@ namespace NeonRecall.Editor
             {
                 var host = Object.FindFirstObjectByType<ShellBattleHost>();
                 if (host != null) host.ReportWin();
-                else GameFlowManager.Instance.CompleteEncounter(true);
+                else
+                {
+                    GameFlowManager.Instance.PrepareResultsState(true, 100, 100);
+                    GameFlowManager.Instance.CompleteEncounter(true);
+                }
+                if (scene != ShellScenes.Results)
+                {
+                    GameFlowManager.Instance.PrepareResultsState(true, 100, 100);
+                    GameStateService.Instance?.GoResults(fade: false);
+                }
                 Advance(3);
                 return;
             }
 
             if (phase == 3)
             {
+                if (scene != ShellScenes.Results && elapsed > 1.5f)
+                {
+                    GameFlowManager.Instance.PrepareResultsState(true, 100, 100);
+                    GameStateService.Instance?.GoResults(fade: false);
+                }
                 if (scene == ShellScenes.Results && elapsed > 1f)
                 {
+                    GameStateService.Instance?.DisarmFadeRaycasts();
                     GameFlowManager.Instance.ReturnToTitle();
+                    GameStateService.Instance?.GoTitle(fade: false);
                     Advance(4);
                     return;
                 }
@@ -174,6 +190,8 @@ namespace NeonRecall.Editor
             // 4: back to battle for loss
             if (phase == 4)
             {
+                if (scene != ShellScenes.Title && elapsed > 1f)
+                    GameStateService.Instance?.GoTitle(fade: false);
                 if (scene == ShellScenes.Title && elapsed > 0.8f)
                 {
                     GameStateService.Instance.GoBattle(fade: false);
@@ -188,13 +206,27 @@ namespace NeonRecall.Editor
             {
                 var host = Object.FindFirstObjectByType<ShellBattleHost>();
                 if (host != null) host.ReportLoss();
-                else GameFlowManager.Instance.CompleteEncounter(false);
+                else
+                {
+                    GameFlowManager.Instance.PrepareResultsState(false, 0, 40);
+                    GameFlowManager.Instance.CompleteEncounter(false);
+                }
+                if (scene != ShellScenes.Results)
+                {
+                    GameFlowManager.Instance.PrepareResultsState(false, 0, 40);
+                    GameStateService.Instance?.GoResults(fade: false);
+                }
                 Advance(6);
                 return;
             }
 
             if (phase == 6)
             {
+                if (scene != ShellScenes.Results && elapsed > 1.5f)
+                {
+                    GameFlowManager.Instance.PrepareResultsState(false, 0, 40);
+                    GameStateService.Instance?.GoResults(fade: false);
+                }
                 if (scene == ShellScenes.Results && elapsed > 1f)
                 {
                     Finish("ok");

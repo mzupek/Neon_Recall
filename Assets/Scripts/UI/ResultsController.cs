@@ -236,53 +236,118 @@ namespace NeonRecall.UI
                 _tabletBg.color = new Color(0.05f, 0.08f, 0.14f, 1f);
             }
 
-            // Glass content panel — tilted with the device, padded inside the screen bezel.
-            const float rot = -8f;
+            // One content container for title + SCORE + HP + buttons. Rotated to match
+            // the wrist-tablet glass (top edge slopes down to the right).
             _screenPanel = new GameObject(ScreenPanelName, typeof(RectTransform)).GetComponent<RectTransform>();
             _screenPanel.SetParent(_tabletRoot, false);
             _screenPanel.anchorMin = _screenPanel.anchorMax = new Vector2(0.5f, 0.5f);
             _screenPanel.pivot = new Vector2(0.5f, 0.5f);
-            // Glass sits upper-center on the 1920×1080 wrist art.
             LayoutScreenPanel();
-            _screenPanel.localEulerAngles = new Vector3(0f, 0f, rot);
 
             _outcomeImage = CreateImage(OutcomeTitleName, _screenPanel, stretch: false);
             _outcomeImage.raycastTarget = false;
             var titleRt = _outcomeImage.rectTransform;
-            titleRt.anchorMin = new Vector2(0.5f, 1f);
-            titleRt.anchorMax = new Vector2(0.5f, 1f);
+            titleRt.anchorMin = titleRt.anchorMax = new Vector2(0.5f, 1f);
             titleRt.pivot = new Vector2(0.5f, 1f);
-            titleRt.anchoredPosition = new Vector2(0f, -8f);
-            titleRt.sizeDelta = new Vector2(520f, 150f);
+            titleRt.anchoredPosition = new Vector2(0f, -10f);
+            titleRt.localEulerAngles = Vector3.zero;
 
-            // Even vertical rhythm inside the glass: title → score → hp → buttons.
-            // yNorm is anchor-from-bottom; keep HP clearly above the button row.
-            _scoreText = CreateTmp(ScoreLabelName, _screenPanel, 58);
+            // Vertical rhythm inside the glass: title → score → hp → buttons.
+            _scoreText = CreateTmp(ScoreLabelName, _screenPanel, 52);
             _scoreText.color = CyanText;
             _scoreText.fontStyle = FontStyles.Bold;
-            PlaceInScreenColumn(_scoreText.rectTransform, yNorm: 0.58f, height: 72f);
+            _scoreText.rectTransform.localEulerAngles = Vector3.zero;
 
-            _hpText = CreateTmp(HpLabelName, _screenPanel, 56);
+            _hpText = CreateTmp(HpLabelName, _screenPanel, 50);
             _hpText.color = GreenHp;
             _hpText.fontStyle = FontStyles.Bold;
-            PlaceInScreenColumn(_hpText.rectTransform, yNorm: 0.42f, height: 72f);
+            _hpText.rectTransform.localEulerAngles = Vector3.zero;
 
-            // One row: primary (NEXT/RETRY) | TITLE — same size, same baseline.
             _primaryButton = CreateCleanButton("PrimaryButton", _screenPanel, "NEXT");
             _titleButton = CreateCleanButton(TitleButtonName, _screenPanel, "TITLE");
-            LayoutButtonRow();
+            LayoutContent();
         }
+
+        /// <summary>
+        /// Tablet glass tilt: top edge slopes down to the right (matches button row).
+        /// </summary>
+        private const float ScreenTiltZ = -8f;
+
+        /// <summary>
+        /// Inner-screen padding so VICTORY / MISSION FAILED stay inside the bezel.
+        /// </summary>
+        private const float TitleWidthPad = 0.72f;
 
         private void LayoutScreenPanel()
         {
             if (_screenPanel == null || _tabletRoot == null) return;
             float tw = _tabletRoot.rect.width > 1f ? _tabletRoot.rect.width : 1920f;
             float th = _tabletRoot.rect.height > 1f ? _tabletRoot.rect.height : 1080f;
-            // Screen glass fraction of the wrist tablet still (approx Forge composition).
-            float panelW = tw * 0.42f;
-            float panelH = th * 0.52f;
+            // Glass rect of the wrist art (fraction of the 16:9 plate).
+            float glassW = tw * 0.38f;
+            float glassH = th * 0.48f;
+            // Under tall cover-crop the plate is wider than the canvas — clamp so the
+            // content container tracks the *visible* screen area, not off-screen bezel.
+            var parent = _tabletRoot.parent as RectTransform;
+            float pw = parent != null && parent.rect.width > 1f ? parent.rect.width : tw;
+            float ph = parent != null && parent.rect.height > 1f ? parent.rect.height : th;
+            float panelW = Mathf.Min(glassW, pw * 0.70f);
+            float panelH = Mathf.Min(glassH, ph * 0.40f);
             _screenPanel.sizeDelta = new Vector2(panelW, panelH);
-            _screenPanel.anchoredPosition = new Vector2(tw * 0.02f, th * 0.04f);
+            _screenPanel.anchoredPosition = new Vector2(tw * 0.035f, th * 0.055f);
+            _screenPanel.localEulerAngles = new Vector3(0f, 0f, ScreenTiltZ);
+        }
+
+        private void LayoutContent()
+        {
+            if (_screenPanel == null) return;
+            LayoutTitle();
+            LayoutStatsColumn();
+            LayoutButtonRow();
+        }
+
+        private void LayoutTitle()
+        {
+            if (_outcomeImage == null || _screenPanel == null) return;
+            var titleRt = _outcomeImage.rectTransform;
+            titleRt.anchorMin = titleRt.anchorMax = new Vector2(0.5f, 1f);
+            titleRt.pivot = new Vector2(0.5f, 1f);
+            titleRt.anchoredPosition = new Vector2(0f, -10f);
+            titleRt.localEulerAngles = Vector3.zero;
+
+            float panelW = Mathf.Max(120f, _screenPanel.rect.width);
+            float panelH = Mathf.Max(120f, _screenPanel.rect.height);
+            float maxW = panelW * TitleWidthPad;
+            float maxH = panelH * 0.34f;
+
+            var sprite = _outcomeImage.sprite;
+            if (sprite != null && sprite.texture != null)
+            {
+                float tw = Mathf.Max(1f, sprite.rect.width);
+                float th = Mathf.Max(1f, sprite.rect.height);
+                float scale = Mathf.Min(maxW / tw, maxH / th);
+                titleRt.sizeDelta = new Vector2(tw * scale, th * scale);
+            }
+            else
+            {
+                titleRt.sizeDelta = new Vector2(maxW, Mathf.Min(maxH, maxW * 0.35f));
+            }
+            _outcomeImage.preserveAspect = true;
+        }
+
+        private void LayoutStatsColumn()
+        {
+            if (_scoreText == null || _hpText == null || _screenPanel == null) return;
+            float panelH = Mathf.Max(120f, _screenPanel.rect.height);
+            float lineH = Mathf.Clamp(panelH * 0.11f, 48f, 72f);
+            // Keep SCORE / HP between title and buttons, inside padded column.
+            PlaceInScreenColumn(_scoreText.rectTransform, yNorm: 0.52f, height: lineH);
+            PlaceInScreenColumn(_hpText.rectTransform, yNorm: 0.38f, height: lineH);
+            _scoreText.rectTransform.localEulerAngles = Vector3.zero;
+            _hpText.rectTransform.localEulerAngles = Vector3.zero;
+            float font = Mathf.Clamp(panelH * 0.085f, 36f, 56f);
+            _scoreText.fontSize = font;
+            _hpText.fontSize = font;
         }
 
         private void LayoutButtonRow()
@@ -290,11 +355,11 @@ namespace NeonRecall.UI
             if (_primaryButton == null || _titleButton == null || _screenPanel == null) return;
             float panelW = Mathf.Max(200f, _screenPanel.rect.width);
             float panelH = Mathf.Max(200f, _screenPanel.rect.height);
-            float btnW = Mathf.Clamp(panelW * 0.40f, 170f, 250f);
-            float btnH = Mathf.Clamp(btnW * 0.40f, 60f, 92f);
-            float gap = Mathf.Clamp(panelW * 0.05f, 16f, 36f);
+            float btnW = Mathf.Clamp(panelW * 0.40f, 150f, 230f);
+            float btnH = Mathf.Clamp(btnW * 0.40f, 56f, 88f);
+            float gap = Mathf.Clamp(panelW * 0.05f, 14f, 32f);
             // Shared baseline near the bottom of the glass — clear of HP.
-            float y = -panelH * 0.34f;
+            float y = -panelH * 0.32f;
 
             var left = _primaryButton.GetComponent<RectTransform>();
             var right = _titleButton.GetComponent<RectTransform>();
@@ -304,6 +369,7 @@ namespace NeonRecall.UI
             left.sizeDelta = right.sizeDelta = new Vector2(btnW, btnH);
             left.anchoredPosition = new Vector2(-(btnW + gap) * 0.5f, y);
             right.anchoredPosition = new Vector2(+(btnW + gap) * 0.5f, y);
+            // Local zero — share ScreenPanel tilt with title/SCORE/HP.
             left.localEulerAngles = Vector3.zero;
             right.localEulerAngles = Vector3.zero;
             left.SetAsLastSibling();
@@ -330,11 +396,9 @@ namespace NeonRecall.UI
             {
                 _outcomeImage.sprite = SpriteFromTexture(titleTex);
                 _outcomeImage.color = Color.white;
-                _outcomeImage.preserveAspect = true;
-                float maxW = _screenPanel != null ? _screenPanel.rect.width * 0.92f : 520f;
-                float scale = maxW / Mathf.Max(1, titleTex.width);
-                _outcomeImage.rectTransform.sizeDelta = new Vector2(titleTex.width * scale, titleTex.height * scale);
             }
+
+            LayoutContent();
 
             int score = flow != null ? flow.Score : 0;
             int hp = flow != null ? flow.PlayerHP : 0;
@@ -439,8 +503,9 @@ namespace NeonRecall.UI
         private void LateUpdate()
         {
             if (_tabletRoot != null) ApplyCoverCrop(_tabletRoot, 16f / 9f);
+            // Re-track glass rect under cover-crop and keep title clamped inside the bezel.
             LayoutScreenPanel();
-            LayoutButtonRow();
+            LayoutContent();
         }
 
         private static Button CreateCleanButton(string name, Transform parent, string label)
