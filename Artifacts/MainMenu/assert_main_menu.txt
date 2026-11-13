@@ -1,0 +1,11 @@
+continue=disabled
+musicSources=1
+startCount=1
+continueCount=1
+shots=title_16x9.png,title_iphone_tall.png canvas=TitleCanvas
+settings=open
+classic=under-settings
+start=clicked
+battle=ok
+themeSlot=ok
+status=PASS

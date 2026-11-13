@@ -20,8 +20,8 @@
     {
       "id": "f54df41a-0b1f-4667-8be3-1a955b50bdce",
       "name": "Title Screen",
-      "description": "Adventure + Classic mode buttons",
-      "reference": "Title.unity scene, TitleController"
+      "description": "Main Menu Start Page. Full-bleed Forge background with live Start / Continue (disabled until saves) / Quit column, Settings icon (top-left), Help deferred/hidden, footer credit. Classic Arcade lives under Settings (Classic mode itself untouched). Logo Energized\u2192Glitch\u2192Energized flourish + short-circuit SFX + shake once, non-blocking; buttons live immediately (no timer auto-advance). One Title music bed on ShellMusicService only. Cover-crop on tall phones. Assets from Forge scene 523752e5 / storyboard 4899757c via main-menu-theme.json + main-menu-storyboard.json sidecar.",
+      "reference": "Title.unity; main-menu-theme.json; main-menu-storyboard.json; scene=523752e5-fb79-4451-82a8-04cdfeea4745; storyboard=4899757c-031d-4128-8bc2-c689cb8f71c5; background=56783b6c-8f02-46a4-bd19-27e8ed61d885; logo=66194a46-a264-468c-a400-220f1c5bb5cc; start=b7b5d209-d222-4b42-9da8-80aacb291207; continue=f98cffbd-56e9-4be4-ac54-462fe6e45948; quit=43331007-913c-48dd-8533-eb22bc1c3162; settings=555415cb-ad8a-42a1-86d0-395b442c67e2; help=bc159c87-35b4-4add-bfab-264b981464e6; sfx=fe3cafb6-1784-4252-92f4-5cae1002fad2"
     },
     {
       "id": "bc675c18-28e8-4063-9fa4-f6005c2ce32e",

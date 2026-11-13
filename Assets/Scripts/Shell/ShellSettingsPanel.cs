@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using NeonRecall.Game.Modes;
 #if TMP_PRESENT || UNITY_TEXTMESHPRO
 using TMPro;
 #endif
@@ -7,18 +8,30 @@ using TMPro;
 namespace NeonRecall.Shell
 {
     /// <summary>
-    /// Settings overlay with music and SFX volume sliders.
+    /// Settings overlay with music/SFX volume sliders and Classic Arcade entry.
+    /// Classic mode itself is untouched — this only routes to LoadClassicMode.
     /// </summary>
     public class ShellSettingsPanel : MonoBehaviour
     {
+        public const string ClassicButtonName = "ClassicArcadeButton";
+
         private GameObject _root;
         private Slider _musicSlider;
         private Slider _sfxSlider;
+        private Button _classicButton;
 
         public bool IsOpen => _root != null && _root.activeSelf;
+        public Button ClassicButton => _classicButton;
 
         public void Build(Transform parent)
         {
+            // Rebuild cleanly if called again (Title rebuild).
+            if (_root != null)
+            {
+                Destroy(_root);
+                _root = null;
+            }
+
             _root = new GameObject("SettingsPanel");
             _root.transform.SetParent(parent, false);
             var rt = _root.AddComponent<RectTransform>();
@@ -32,21 +45,30 @@ namespace NeonRecall.Shell
             var cardRt = card.AddComponent<RectTransform>();
             cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRt.sizeDelta = new Vector2(520, 320);
+            cardRt.sizeDelta = new Vector2(520, 380);
             card.AddComponent<Image>().color = new Color(0.08f, 0.12f, 0.18f, 0.96f);
 
             CreateTitle(card.transform, "SETTINGS");
-            _musicSlider = CreateVolumeRow(card.transform, "Music", new Vector2(0, 40), AudioVolumeService.MusicVolume, v =>
+            _musicSlider = CreateVolumeRow(card.transform, "Music", new Vector2(0, 70), AudioVolumeService.MusicVolume, v =>
             {
                 AudioVolumeService.SetMusicVolume(v);
             });
-            _sfxSlider = CreateVolumeRow(card.transform, "SFX", new Vector2(0, -40), AudioVolumeService.SfxVolume, v =>
+            _sfxSlider = CreateVolumeRow(card.transform, "SFX", new Vector2(0, 0), AudioVolumeService.SfxVolume, v =>
             {
                 AudioVolumeService.SetSfxVolume(v);
             });
 
-            var back = CreateButton(card.transform, "BackButton", "BACK", new Vector2(0, -120), Close);
+            _classicButton = CreateButton(card.transform, ClassicButtonName, "CLASSIC ARCADE", new Vector2(0, -80), OnClassic);
+            CreateButton(card.transform, "BackButton", "BACK", new Vector2(0, -150), Close);
             _root.SetActive(false);
+        }
+
+        private void OnClassic()
+        {
+            Debug.Log("[ShellSettingsPanel] Classic Arcade → Gameplay");
+            Close();
+            GameStateService.Instance?.DisarmFadeRaycasts();
+            GameFlowManager.Instance.LoadClassicMode();
         }
 
         public void Open()

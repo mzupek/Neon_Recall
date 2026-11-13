@@ -12,6 +12,9 @@ namespace NeonRecall.Editor
     {
         private const string ResultsFlag = "TestResults/run-results-playmode.flag";
         private const string CaptureFlag = "TestResults/run-results-capture.flag";
+        private const string MainMenuFlag = "TestResults/run-mainmenu-playmode.flag";
+        private const string MainMenuCaptureFlag = "TestResults/run-mainmenu-capture.flag";
+        private const string MainMenuConsoleFlag = "TestResults/run-mainmenu-console.flag";
 
         [InitializeOnLoadMethod]
         private static void Boot()
@@ -47,6 +50,30 @@ namespace NeonRecall.Editor
                 try { File.Delete(CaptureFlag); } catch { /* ignore */ }
                 Debug.Log("[AgentPlayModeTestTrigger] Capturing Results screenshots…");
                 ResultsScreenCapture.Run();
+                return;
+            }
+
+            if (File.Exists(MainMenuFlag))
+            {
+                try { File.Delete(MainMenuFlag); } catch { /* ignore */ }
+                Debug.Log("[AgentPlayModeTestTrigger] Running Main Menu PlayMode tests…");
+                RunShellTests.RunMainMenuPlayMode();
+                return;
+            }
+
+            if (File.Exists(MainMenuCaptureFlag))
+            {
+                try { File.Delete(MainMenuCaptureFlag); } catch { /* ignore */ }
+                Debug.Log("[AgentPlayModeTestTrigger] Capturing Main Menu screenshots…");
+                MainMenuScreenCapture.Run();
+                return;
+            }
+
+            if (File.Exists(MainMenuConsoleFlag))
+            {
+                try { File.Delete(MainMenuConsoleFlag); } catch { /* ignore */ }
+                Debug.Log("[AgentPlayModeTestTrigger] Main Menu console playthrough…");
+                MainMenuConsolePlaythrough.Run();
             }
         }
     }

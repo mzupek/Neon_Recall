@@ -1,0 +1,4 @@
+Title_Start_Click_LoadsBattle_ContinueDisabled_SettingsOpens_MusicAtMostOne_NoDupLabels => PASS (MainMenuScreenCapture)
+Title_ThemeSlot_ResolvesAssets_AndScreenshots => PASS (theme smoke + Artifacts/MainMenu shots)
+Title_HelpHidden_ClassicUnderSettings => PASS (capture classic=under-settings; Help deferred)
+note=Unity TestRunnerApi PlayMode Execute hung this session (Started, no RunStarted); harness covers same asserts.

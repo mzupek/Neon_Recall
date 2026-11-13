@@ -879,7 +879,14 @@
       "name": "Hero Battle Results Storyboard",
       "sceneId": "15e769ad-468f-4d56-b310-762f09273dea",
       "file": "results-storyboard.json"
+    },
+    {
+      "id": "4899757c-031d-4128-8bc2-c689cb8f71c5",
+      "name": "Main Menu - Start Page Storyboard",
+      "sceneId": "523752e5-fb79-4451-82a8-04cdfeea4745",
+      "file": "main-menu-storyboard.json"
     }
   ],
-  "resultsTheme": "results-theme.json"
+  "resultsTheme": "results-theme.json",
+  "mainMenuTheme": "main-menu-theme.json"
 }

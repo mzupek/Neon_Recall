@@ -1,0 +1,668 @@
+{
+  "schemaVersion": 1,
+  "gameId": "game-neon-recall",
+  "scene": {
+    "id": "523752e5-fb79-4451-82a8-04cdfeea4745",
+    "name": "Main Menu - Start Page",
+    "description": "Where the game begins, allows access to modes, settings, controls, help etc",
+    "cast": [
+      "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+      "a2366477-6dbf-430b-83d3-51acb78e0fb8"
+    ],
+    "storyText": "Welcome to Neon Recall, where AI has taken over and you are here to take it back",
+    "attachedPresets": [
+      "93086927-27ad-48a9-912d-a312a1328a30"
+    ]
+  },
+  "storyboard": {
+    "id": "4899757c-031d-4128-8bc2-c689cb8f71c5",
+    "name": "Main Menu - Start Page Storyboard",
+    "shotIds": [
+      "60222793-2789-4792-8b36-04ab1f3fb604"
+    ]
+  },
+  "shots": [
+    {
+      "id": "60222793-2789-4792-8b36-04ab1f3fb604",
+      "name": "Main Menu State 1",
+      "startSec": 0,
+      "durationSec": 3,
+      "aspect": "16:9",
+      "notes": "",
+      "background": {
+        "image": null,
+        "visualAssetId": "56783b6c-8f02-46a4-bd19-27e8ed61d885",
+        "clipId": null
+      },
+      "stageTreatment": null,
+      "layers": [
+        {
+          "id": "4b23311d-c5e1-48a6-a34e-c401c28b6d2a",
+          "z": 1,
+          "x": 0.49905896632251745,
+          "y": 0.23562248121119722,
+          "scale": 2.4,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "66194a46-a264-468c-a400-220f1c5bb5cc",
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": [
+            {
+              "id": "a2e84341-02ce-46e8-9d31-0e068e2060e8",
+              "t": 1.054030696902655,
+              "action": {
+                "type": "setState",
+                "stateId": "b140b27e-f116-498e-a4c4-1df52fbc4644"
+              }
+            },
+            {
+              "id": "4b77658c-3705-4702-ab67-66f3be5248ed",
+              "t": 1.6872234513274336,
+              "action": {
+                "type": "setState",
+                "stateId": "eea90cbd-0d18-44d3-9b19-c50bd4618c2e"
+              }
+            },
+            {
+              "id": "fc5adadb-12f8-4e33-9857-209f9824dff7",
+              "t": 2.4086582780235988,
+              "action": {
+                "type": "setState",
+                "stateId": "b140b27e-f116-498e-a4c4-1df52fbc4644"
+              }
+            }
+          ]
+        },
+        {
+          "id": "abda45dc-f0db-4450-93a8-786d484468da",
+          "z": 2,
+          "x": 0.503925454768928,
+          "y": 0.5212531314671602,
+          "scale": 1,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "b7b5d209-d222-4b42-9da8-80aacb291207",
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "67a2f30f-d89e-4979-9147-b82cb001b369",
+          "z": 3,
+          "x": 0.5047128502949849,
+          "y": 0.6291185600697088,
+          "scale": 1,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "f98cffbd-56e9-4be4-ac54-462fe6e45948",
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "6ee39f77-94cd-42f8-a2a2-4aa89ce46ea8",
+          "z": 4,
+          "x": 0.5055386553588985,
+          "y": 0.7551396906655045,
+          "scale": 1,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "43331007-913c-48dd-8533-eb22bc1c3162",
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "bf8051b2-708d-4965-9ded-cf006bce9b20",
+          "z": 5,
+          "x": 0.9340930739921335,
+          "y": 0.11465935083324273,
+          "scale": 0.4,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "bc159c87-35b4-4add-bfab-264b981464e6",
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "bb657ba9-45d2-4389-800d-8b19bf2fe1e8",
+          "z": 6,
+          "x": 0.054710545722713895,
+          "y": 0.11034337218167957,
+          "scale": 0.4,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": "555415cb-ad8a-42a1-86d0-395b442c67e2",
+          "assetStateId": null,
+          "text": null,
+          "clipId": null,
+          "fx": null,
+          "keys": []
+        },
+        {
+          "id": "6d644e41-69b0-4d96-851c-408d7a796258",
+          "z": 7,
+          "x": 0.5056269972959679,
+          "y": 0.9412781832044438,
+          "scale": 0.4,
+          "rotation": 0,
+          "flipX": false,
+          "opacity": 1,
+          "visible": true,
+          "visibleFromSec": null,
+          "visibleToSec": null,
+          "characterId": null,
+          "poseId": null,
+          "visualAssetId": null,
+          "assetStateId": null,
+          "text": "Adventure Lens Games  2026",
+          "clipId": null,
+          "fx": null,
+          "keys": [],
+          "fontRef": "default",
+          "paletteRef": "default"
+        }
+      ],
+      "clipBlocks": [],
+      "audioBlocks": [
+        {
+          "id": "19fb5230-2304-463d-8497-c82779c85fae",
+          "audioId": "fe3cafb6-1784-4252-92f4-5cae1002fad2",
+          "role": "sfx",
+          "t": 1,
+          "durationSec": 2,
+          "sourceInSec": 0,
+          "sourceOutSec": 2,
+          "loop": false,
+          "volume": 1,
+          "fadeInSec": 0,
+          "fadeOutSec": 0,
+          "schemaVersion": 1
+        }
+      ],
+      "eventCues": [],
+      "backgroundKeys": [],
+      "camera": [],
+      "effects": [
+        {
+          "t": 1.6881337573746311,
+          "presetId": "5a490e73-50b7-4f63-a168-7783952dcb0d",
+          "moment": null
+        }
+      ]
+    }
+  ],
+  "bindings": [],
+  "events": [],
+  "assets": [
+    {
+      "id": "56783b6c-8f02-46a4-bd19-27e8ed61d885",
+      "name": "Main Menu - Background",
+      "category": "prop",
+      "tags": [
+        "main-menu",
+        "ui-background"
+      ],
+      "defaultStateId": null,
+      "image": "assets/56783b6c-8f02-46a4-bd19-27e8ed61d885/image.png",
+      "thumbnail": "assets/56783b6c-8f02-46a4-bd19-27e8ed61d885/thumbnail.png",
+      "states": []
+    },
+    {
+      "id": "66194a46-a264-468c-a400-220f1c5bb5cc",
+      "name": "Neon Recall Arcade Main Menu Logo",
+      "category": "logo",
+      "tags": [],
+      "defaultStateId": null,
+      "image": "assets/66194a46-a264-468c-a400-220f1c5bb5cc/image.png",
+      "thumbnail": "assets/66194a46-a264-468c-a400-220f1c5bb5cc/thumbnail.png",
+      "states": [
+        {
+          "id": "b140b27e-f116-498e-a4c4-1df52fbc4644",
+          "name": "Energized Glow",
+          "file": "assets/66194a46-a264-468c-a400-220f1c5bb5cc/state_b140b27e-f116-498e-a4c4-1df52fbc4644.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "eea90cbd-0d18-44d3-9b19-c50bd4618c2e",
+          "name": "Glitch Surge",
+          "file": "assets/66194a46-a264-468c-a400-220f1c5bb5cc/state_eea90cbd-0d18-44d3-9b19-c50bd4618c2e.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "b7b5d209-d222-4b42-9da8-80aacb291207",
+      "name": "Main Menu - Start Game Button",
+      "category": "prop",
+      "tags": [
+        "main-menu",
+        "ui",
+        "start"
+      ],
+      "defaultStateId": null,
+      "image": "assets/b7b5d209-d222-4b42-9da8-80aacb291207/image.png",
+      "thumbnail": "assets/b7b5d209-d222-4b42-9da8-80aacb291207/thumbnail.png",
+      "states": [
+        {
+          "id": "f63607fb-72ed-4d0a-a6b8-a462e32b1e86",
+          "name": "Idle",
+          "file": "assets/b7b5d209-d222-4b42-9da8-80aacb291207/state_f63607fb-72ed-4d0a-a6b8-a462e32b1e86.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        },
+        {
+          "id": "6c3288e3-081b-478c-893b-27ffa97c5ff3",
+          "name": "Hover",
+          "file": "assets/b7b5d209-d222-4b42-9da8-80aacb291207/state_6c3288e3-081b-478c-893b-27ffa97c5ff3.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        },
+        {
+          "id": "3574f0f5-060a-4979-bacf-dc3b071d342f",
+          "name": "Pressed",
+          "file": "assets/b7b5d209-d222-4b42-9da8-80aacb291207/state_3574f0f5-060a-4979-bacf-dc3b071d342f.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        },
+        {
+          "id": "fbc32719-9487-49b5-884a-caafaf7f6a99",
+          "name": "Disabled",
+          "file": "assets/b7b5d209-d222-4b42-9da8-80aacb291207/state_fbc32719-9487-49b5-884a-caafaf7f6a99.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        }
+      ]
+    },
+    {
+      "id": "f98cffbd-56e9-4be4-ac54-462fe6e45948",
+      "name": "Main Menu - Continue Button",
+      "category": "prop",
+      "tags": [
+        "main-menu",
+        "ui",
+        "continue"
+      ],
+      "defaultStateId": null,
+      "image": "assets/f98cffbd-56e9-4be4-ac54-462fe6e45948/image.png",
+      "thumbnail": "assets/f98cffbd-56e9-4be4-ac54-462fe6e45948/thumbnail.png",
+      "states": [
+        {
+          "id": "c4c57ac1-a27c-437c-a52e-d2e89402785a",
+          "name": "Idle",
+          "file": "assets/f98cffbd-56e9-4be4-ac54-462fe6e45948/state_c4c57ac1-a27c-437c-a52e-d2e89402785a.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        },
+        {
+          "id": "84503625-6cba-4c61-9bc1-bfe4a1ef138f",
+          "name": "Hover",
+          "file": "assets/f98cffbd-56e9-4be4-ac54-462fe6e45948/state_84503625-6cba-4c61-9bc1-bfe4a1ef138f.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        },
+        {
+          "id": "4e8e1f05-0ebe-4f73-be6b-0e701fdeab1c",
+          "name": "Pressed",
+          "file": "assets/f98cffbd-56e9-4be4-ac54-462fe6e45948/state_4e8e1f05-0ebe-4f73-be6b-0e701fdeab1c.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        },
+        {
+          "id": "f1e08a11-5eb1-4462-bdb0-1a9fac0842c3",
+          "name": "Disabled",
+          "file": "assets/f98cffbd-56e9-4be4-ac54-462fe6e45948/state_f1e08a11-5eb1-4462-bdb0-1a9fac0842c3.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        }
+      ]
+    },
+    {
+      "id": "43331007-913c-48dd-8533-eb22bc1c3162",
+      "name": "Main Menu - Quit Button",
+      "category": "prop",
+      "tags": [
+        "main-menu",
+        "ui",
+        "quit"
+      ],
+      "defaultStateId": null,
+      "image": "assets/43331007-913c-48dd-8533-eb22bc1c3162/image.png",
+      "thumbnail": "assets/43331007-913c-48dd-8533-eb22bc1c3162/thumbnail.png",
+      "states": [
+        {
+          "id": "75fb6988-041e-406f-b50e-8ce26b3dd436",
+          "name": "Idle",
+          "file": "assets/43331007-913c-48dd-8533-eb22bc1c3162/state_75fb6988-041e-406f-b50e-8ce26b3dd436.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        },
+        {
+          "id": "14deb90d-7c18-4655-a905-ef4d9a910597",
+          "name": "Hover",
+          "file": "assets/43331007-913c-48dd-8533-eb22bc1c3162/state_14deb90d-7c18-4655-a905-ef4d9a910597.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        },
+        {
+          "id": "079c146e-1ad7-4a3a-ac9e-ca4bdbce52fc",
+          "name": "Pressed",
+          "file": "assets/43331007-913c-48dd-8533-eb22bc1c3162/state_079c146e-1ad7-4a3a-ac9e-ca4bdbce52fc.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        },
+        {
+          "id": "66e79ae7-6b26-4545-ab04-9d47c2108c23",
+          "name": "Disabled",
+          "file": "assets/43331007-913c-48dd-8533-eb22bc1c3162/state_66e79ae7-6b26-4545-ab04-9d47c2108c23.png",
+          "boundingBox": {
+            "width": 520,
+            "height": 110
+          }
+        }
+      ]
+    },
+    {
+      "id": "bc159c87-35b4-4add-bfab-264b981464e6",
+      "name": "Main Menu - Help Icon",
+      "category": "prop",
+      "tags": [
+        "main-menu",
+        "ui",
+        "help"
+      ],
+      "defaultStateId": null,
+      "image": "assets/bc159c87-35b4-4add-bfab-264b981464e6/image.png",
+      "thumbnail": "assets/bc159c87-35b4-4add-bfab-264b981464e6/thumbnail.png",
+      "states": [
+        {
+          "id": "462da857-223b-4b21-aec4-3bba557436f0",
+          "name": "Idle",
+          "file": "assets/bc159c87-35b4-4add-bfab-264b981464e6/state_462da857-223b-4b21-aec4-3bba557436f0.png",
+          "boundingBox": {
+            "width": 128,
+            "height": 128
+          }
+        },
+        {
+          "id": "5314fcb0-09c2-4a55-9206-e31b73846f02",
+          "name": "Hover",
+          "file": "assets/bc159c87-35b4-4add-bfab-264b981464e6/state_5314fcb0-09c2-4a55-9206-e31b73846f02.png",
+          "boundingBox": {
+            "width": 128,
+            "height": 128
+          }
+        },
+        {
+          "id": "fe2fac92-1073-4493-b9ee-e4a66b508c8b",
+          "name": "Pressed",
+          "file": "assets/bc159c87-35b4-4add-bfab-264b981464e6/state_fe2fac92-1073-4493-b9ee-e4a66b508c8b.png",
+          "boundingBox": {
+            "width": 128,
+            "height": 128
+          }
+        }
+      ]
+    },
+    {
+      "id": "555415cb-ad8a-42a1-86d0-395b442c67e2",
+      "name": "Main Menu - Settings Icon",
+      "category": "prop",
+      "tags": [
+        "main-menu",
+        "ui",
+        "settings"
+      ],
+      "defaultStateId": null,
+      "image": "assets/555415cb-ad8a-42a1-86d0-395b442c67e2/image.png",
+      "thumbnail": "assets/555415cb-ad8a-42a1-86d0-395b442c67e2/thumbnail.png",
+      "states": [
+        {
+          "id": "76ed2041-48de-4d96-9d6c-4a3ab7885659",
+          "name": "Idle",
+          "file": "assets/555415cb-ad8a-42a1-86d0-395b442c67e2/state_76ed2041-48de-4d96-9d6c-4a3ab7885659.png",
+          "boundingBox": {
+            "width": 128,
+            "height": 128
+          }
+        },
+        {
+          "id": "2859b3d6-fe72-41f0-bc82-e2e7cbca9b9b",
+          "name": "Hover",
+          "file": "assets/555415cb-ad8a-42a1-86d0-395b442c67e2/state_2859b3d6-fe72-41f0-bc82-e2e7cbca9b9b.png",
+          "boundingBox": {
+            "width": 128,
+            "height": 128
+          }
+        },
+        {
+          "id": "bab8c69c-e9eb-4bea-a5f8-72f7eda3d86c",
+          "name": "Pressed",
+          "file": "assets/555415cb-ad8a-42a1-86d0-395b442c67e2/state_bab8c69c-e9eb-4bea-a5f8-72f7eda3d86c.png",
+          "boundingBox": {
+            "width": 128,
+            "height": 128
+          }
+        }
+      ]
+    },
+    {
+      "id": "d96f2317-ccf0-4086-af6a-c1d2ff941acc",
+      "name": "Gate Security Lock Indicator",
+      "category": "symbol",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "lock",
+        "icon"
+      ],
+      "defaultStateId": "3296205b-9bd7-4f93-aed0-df17c7f035ef",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "3296205b-9bd7-4f93-aed0-df17c7f035ef",
+          "name": "Locked",
+          "file": "assets/d96f2317-ccf0-4086-af6a-c1d2ff941acc/state_3296205b-9bd7-4f93-aed0-df17c7f035ef.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "d3ba6587-e596-4fc8-a530-db1ff5a4538f",
+          "name": "Unlocking",
+          "file": "assets/d96f2317-ccf0-4086-af6a-c1d2ff941acc/state_d3ba6587-e596-4fc8-a530-db1ff5a4538f.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "aedf6534-b337-4c31-9cd9-611e1ed5197a",
+          "name": "Unlocked",
+          "file": "assets/d96f2317-ccf0-4086-af6a-c1d2ff941acc/state_aedf6534-b337-4c31-9cd9-611e1ed5197a.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    },
+    {
+      "id": "088c4235-4c6c-449f-a0ff-41b330448273",
+      "name": "Gate Security Lock Progress",
+      "category": "prop",
+      "tags": [
+        "gate-security",
+        "v2",
+        "keypad",
+        "lock",
+        "progress",
+        "precomposite"
+      ],
+      "defaultStateId": "21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd",
+      "image": null,
+      "thumbnail": null,
+      "states": [
+        {
+          "id": "21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd",
+          "name": "0 Open",
+          "file": "assets/088c4235-4c6c-449f-a0ff-41b330448273/state_21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "c5027839-3641-4699-a5bd-e23d37589945",
+          "name": "1 Open",
+          "file": "assets/088c4235-4c6c-449f-a0ff-41b330448273/state_c5027839-3641-4699-a5bd-e23d37589945.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "cce398c6-bfb8-4d3d-a0ae-b1b4ac2dd988",
+          "name": "2 Open",
+          "file": "assets/088c4235-4c6c-449f-a0ff-41b330448273/state_cce398c6-bfb8-4d3d-a0ae-b1b4ac2dd988.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        },
+        {
+          "id": "631415e7-80f5-411b-a78f-a5ab1e8ce385",
+          "name": "3 Open",
+          "file": "assets/088c4235-4c6c-449f-a0ff-41b330448273/state_631415e7-80f5-411b-a78f-a5ab1e8ce385.png",
+          "boundingBox": {
+            "width": 256,
+            "height": 256
+          }
+        }
+      ]
+    }
+  ],
+  "audio": [
+    {
+      "id": "fe3cafb6-1784-4252-92f4-5cae1002fad2",
+      "name": "Gate Security Panel Short Circuit",
+      "kind": "sfx",
+      "tags": [
+        "gate-security",
+        "keypad",
+        "shock",
+        "short-circuit",
+        "drone"
+      ],
+      "file": "audio/fe3cafb6-1784-4252-92f4-5cae1002fad2/audio.wav",
+      "durationSec": 2,
+      "engineNotes": "2.0s one-shot; plays when the Gate Drone shorts the keypad panel (Keypad Housing Shorted state). Runway mirelo_sfx_2_0 task ee661201-699e-4991-ac51-8745a6dd0efc."
+    }
+  ],
+  "clips": [],
+  "presets": [
+    {
+      "id": "93086927-27ad-48a9-912d-a312a1328a30",
+      "type": "shake",
+      "params": {
+        "intensity": 10,
+        "durationMs": 500,
+        "frequency": 20
+      },
+      "tags": [
+        "gate-drone",
+        "miss"
+      ]
+    },
+    {
+      "id": "5a490e73-50b7-4f63-a168-7783952dcb0d",
+      "type": "shake",
+      "params": {
+        "intensity": 10,
+        "durationMs": 500,
+        "frequency": 20
+      },
+      "tags": []
+    }
+  ],
+  "poses": []
+}

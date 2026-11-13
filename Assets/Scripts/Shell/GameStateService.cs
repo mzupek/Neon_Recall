@@ -151,25 +151,32 @@ namespace NeonRecall.Shell
 
         private void LoadSceneInternal(string sceneName, GameState next, bool fade)
         {
-            if (_loading) return;
             if (!Application.isPlaying)
             {
                 State = next;
                 return;
             }
 
-            if (fade)
+            // Non-fade loads always win (editor harnesses / click recovery). Cancel a stuck fade.
+            if (!fade)
             {
-                if (_fadeRoutine != null) StopCoroutine(_fadeRoutine);
-                _fadeRoutine = StartCoroutine(FadeAndLoad(sceneName, next));
-            }
-            else
-            {
-                _loading = true;
+                if (_fadeRoutine != null)
+                {
+                    StopCoroutine(_fadeRoutine);
+                    _fadeRoutine = null;
+                }
+                _loading = false;
+                DisarmFadeRaycasts();
+                if (_fadeGroup != null) _fadeGroup.alpha = 0f;
                 State = next;
                 SceneManager.LoadScene(sceneName);
-                _loading = false;
+                return;
             }
+
+            if (_loading) return;
+
+            if (_fadeRoutine != null) StopCoroutine(_fadeRoutine);
+            _fadeRoutine = StartCoroutine(FadeAndLoad(sceneName, next));
         }
 
         private IEnumerator FadeAndLoad(string sceneName, GameState next)

@@ -39,6 +39,16 @@ namespace NeonRecall.Editor
                 });
         }
 
+        /// <summary>Batch/agent entry: PlayMode MainMenu* tests only.</summary>
+        public static void RunMainMenuPlayMode()
+        {
+            Run(TestMode.PlayMode, "NeonRecall.PlayModeTests",
+                groupNames: new[]
+                {
+                    "NeonRecall.Tests.PlayMode.MainMenuPlayModeTests"
+                });
+        }
+
         public static void Run(TestMode mode, string assemblyName, string[] groupNames = null, string[] testNames = null)
         {
             if (_api != null && _sink != null)
