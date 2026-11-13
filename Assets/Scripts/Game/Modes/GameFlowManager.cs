@@ -144,6 +144,7 @@ namespace NeonRecall.Game.Modes
         {
             LogTimestamp("[GameFlowManager] StartNewGame called");
             ResetRunState();
+            NeonRecall.Shell.Framework.GateDroneBootFlags.MarkFreshStart();
             // Shell flow: Title → Battle. Backstory/Walk are skipped (Walk stays in project).
             LogTimestamp($"[GameFlowManager] Shell route → {SCENE_PUZZLE}");
             GameStateService.Instance.GoBattle(fade: true);
@@ -338,6 +339,7 @@ namespace NeonRecall.Game.Modes
         {
             Debug.Log("[GameFlowManager] Retry → Battle (same Gate Drone encounter)");
             ResetRunState();
+            NeonRecall.Shell.Framework.GateDroneBootFlags.MarkRetry();
             GameStateService.Instance.GoBattle(fade: true);
         }
         

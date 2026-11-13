@@ -10,6 +10,9 @@ namespace NeonRecall.Shell.Framework
 
         public const string Establish = "Establish";
         public const string VsIntro = "VS Intro";
+        public const string StoryIntro = BattleStoryIntroPlayer.StoryCueId;
+        public const string HowToIntro = BattleStoryIntroPlayer.HowToCueId;
+        public const string HackCountdown = BattleStoryIntroPlayer.CountdownCueId;
         public const string WatchPattern = "Watch Pattern";
         public const string PlayerInput = "Player Input";
         public const string Hit = "Hit";

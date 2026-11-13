@@ -361,6 +361,14 @@ namespace NeonRecall.Shell.GateHack
             _background.enabled = true;
         }
 
+        /// <summary>Multiply plate brightness (1 = full, 0.75 ≈ 25% dim).</summary>
+        public void SetBackgroundDim(float whiteScale)
+        {
+            if (_background == null) return;
+            float s = Mathf.Clamp01(whiteScale);
+            _background.color = new Color(s, s, s, 1f);
+        }
+
         public void LayoutVersusFighters()
         {
             EnsurePersistentFighters();

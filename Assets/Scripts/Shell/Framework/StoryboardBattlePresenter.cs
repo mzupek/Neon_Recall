@@ -16,6 +16,7 @@ namespace NeonRecall.Shell.Framework
         private StoryboardPlayer _player;
         private ShellMusicService _music;
         private CuePlayer _cues;
+        private BattleStoryIntroPlayer _storyIntro;
         private Coroutine _queuedCue;
         private bool _cuePlaying;
         private bool _bootDone;
@@ -41,6 +42,7 @@ namespace NeonRecall.Shell.Framework
             presenter._loader = loader;
             presenter._player = StoryboardPlayer.Create(go.transform, loader);
             presenter._cues = CuePlayer.Create(go.transform);
+            presenter._storyIntro = BattleStoryIntroPlayer.Create(go.transform, presenter._player);
             presenter._music = ShellMusicService.Ensure();
             presenter._music.SilenceForeignAudio();
             return presenter;
@@ -124,10 +126,19 @@ namespace NeonRecall.Shell.Framework
             _bootDone = true;
             _cuePlaying = true;
 
+            // Retry reloads Battle — skip Establish/VS/story and go straight to the pattern.
+            bool skipPresentation = GateDroneBootFlags.ConsumeSkipPresentation();
+
             try
             {
                 _music.SilenceForeignAudio();
-                // Establish → tap → VS (World 2) → tap. No duration auto-advance.
+                if (skipPresentation)
+                {
+                    Debug.Log("[StoryboardBattlePresenter] Boot presentation skipped (retry)");
+                    yield break;
+                }
+
+                // Establish → VS → story → how-to → countdown. Cards are tap-gated; countdown auto-runs.
                 yield return _cues.PlayAndHold(
                     PresentationShotCues.Establish,
                     PlayEstablishContent(),
@@ -147,13 +158,51 @@ namespace NeonRecall.Shell.Framework
                         _player.FreezeVideoAtCurrentFrame();
                     },
                     onDismiss: () => DismissCueAudio());
+
+                // Lock-1 story intro only (locks 2/3 never re-enter boot).
+                yield return _cues.PlayAndHold(
+                    PresentationShotCues.StoryIntro,
+                    PlayStoryIntroContent(),
+                    CuePlayer.DefaultInputDebounceSec,
+                    onEnterHold: () => _storyIntro.SnapStoryOrHowToHold(),
+                    onDismiss: () => DismissCueAudio());
+
+                yield return _cues.PlayAndHold(
+                    PresentationShotCues.HowToIntro,
+                    PlayHowToIntroContent(),
+                    CuePlayer.DefaultInputDebounceSec,
+                    onEnterHold: () => _storyIntro.SnapStoryOrHowToHold(),
+                    onDismiss: () => DismissCueAudio());
+
+                // Pre-gameplay beat (Matt-approved auto-run — not a cutscene).
+                CuePlayer.NotifyFullscreen(true);
+                try
+                {
+                    yield return _storyIntro.PlayCountdown();
+                }
+                finally
+                {
+                    CuePlayer.NotifyFullscreen(false);
+                }
             }
             finally
             {
+                _storyIntro?.ClearOverlay();
                 RestageBattleAfterBoot();
                 // World 3 waits for first OnWatchStart — do not swap music here.
                 _cuePlaying = false;
             }
+        }
+
+        private IEnumerator PlayStoryIntroContent()
+        {
+            // Tap during typewriter → CuePlayer skip-to-hold; onEnterHold snaps full text.
+            yield return _storyIntro.PlayStoryTypewriter();
+        }
+
+        private IEnumerator PlayHowToIntroContent()
+        {
+            yield return _storyIntro.PlayHowToTypewriter();
         }
 
         public IEnumerator CoAwaitPendingCue()
@@ -176,11 +225,14 @@ namespace NeonRecall.Shell.Framework
                 _queuedCue = null;
             }
             StopAllCoroutines();
+            _storyIntro?.ClearOverlay();
             _player?.StopAll();
             RestageBattleAfterBoot();
             EnsureLockMusic();
             _cuePlaying = false;
         }
+
+        public BattleStoryIntroPlayer StoryIntro => _storyIntro;
 
         public bool DebugFightersVisible()
         {

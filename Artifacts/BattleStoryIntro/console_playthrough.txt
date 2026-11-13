@@ -1,0 +1,9 @@
+status=ok
+storySeen=True
+howtoSeen=True
+hackSeen=True
+storyOnRetry=False
+errors=0
+warnings=0
+--- ERRORS ---
+--- WARNINGS ---

@@ -152,7 +152,7 @@ namespace NeonRecall.Editor
                 else if (presenter.ActiveCuePhase == CuePhase.Holding)
                     presenter.DebugTapContinue();
 
-                if (elapsed > 60f)
+                if (elapsed > 90f)
                 {
                     Fail("timeout establish→vs active=" + presenter.ActiveCueId + " phase=" + presenter.ActiveCuePhase);
                     return;
@@ -227,13 +227,22 @@ namespace NeonRecall.Editor
                 return;
             }
 
-            // 2: Dismiss VS / enter WATCH → force win path
+            // 2: Dismiss VS / story / how-to / countdown → force win path
             if (phase == 2)
             {
                 if (presenter != null && presenter.IsCuePlaying)
                 {
                     presenter.DebugTapContinue();
                     return;
+                }
+                // Countdown is not a CuePlayer beat — force-end boot if still stuck before watch.
+                if (presenter != null && presenter.IsCuePlaying == false &&
+                    GateDroneEncounter.Active != null &&
+                    GateDroneEncounter.Active.Core != null &&
+                    GateDroneEncounter.Active.Core.Phase == MemoryPhase.Idle &&
+                    elapsed > 4f)
+                {
+                    presenter.DebugForceEndBoot();
                 }
                 if (enc != null && enc.Core != null && enc.Core.Phase == MemoryPhase.Watch)
                     enc.DebugFinishWatchImmediate();

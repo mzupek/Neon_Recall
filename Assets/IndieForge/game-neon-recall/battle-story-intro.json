@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "name": "Gate Drone Story Intro",
+  "backgroundImage": "backgrounds/1793895282754-02_vs_intro.png",
+  "typewriterCharsPerSec": 38,
+  "linePauseSec": 0.28,
+  "countdownBeatSec": 0.7,
+  "storyLines": [
+    "The city gate. Sealed tight, and guarded.",
+    "A Gate Drone locks onto you. Its keypad is the only way in.",
+    "Crack all three locks to fry the drone and open the gate."
+  ],
+  "howTo": {
+    "lines": [
+      "WATCH the pattern. REPEAT it on the keypad.",
+      "Each lock you crack makes the next pattern longer."
+    ],
+    "emphasize": ["WATCH", "REPEAT"]
+  },
+  "countdownBeats": ["READY...", "SET..."],
+  "countdownSlamBeat": "HACK!",
+  "notes": "Loaded by BattleStoryIntroConfig. Future: Game Definition theme slot / localization."
+}

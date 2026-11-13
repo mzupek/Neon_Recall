@@ -43,6 +43,9 @@ namespace NeonRecall.Shell.Framework
         /// <summary>Raised when a fullscreen cue starts (true) or ends (false). Encounter hides pad/HUD.</summary>
         public static event Action<bool> FullscreenCueActiveChanged;
 
+        /// <summary>Raise chrome-hide for non-CuePlayer beats (e.g. HACK! countdown).</summary>
+        public static void NotifyFullscreen(bool active) => FullscreenCueActiveChanged?.Invoke(active);
+
         public static CuePlayer Create(Transform parent)
         {
             var go = new GameObject("CuePlayer");
