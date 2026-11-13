@@ -239,7 +239,8 @@ namespace NeonRecall.Shell.Framework
             var dimRt = dimGo.AddComponent<RectTransform>();
             BattleLayerStack.StretchFull(dimRt);
             var dimImg = dimGo.AddComponent<Image>();
-            dimImg.color = new Color(0f, 0f, 0f, 0.35f);
+            // Light veil only — VS/Results cards own their own plate dim/vignette.
+            dimImg.color = new Color(0f, 0f, 0f, 0.12f);
             dimImg.raycastTarget = false;
             _dimmerGroup = dimGo.AddComponent<CanvasGroup>();
             _dimmerGroup.alpha = 0f;

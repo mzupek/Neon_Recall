@@ -15,6 +15,8 @@ namespace NeonRecall.Editor
         private const string MainMenuFlag = "TestResults/run-mainmenu-playmode.flag";
         private const string MainMenuCaptureFlag = "TestResults/run-mainmenu-capture.flag";
         private const string MainMenuConsoleFlag = "TestResults/run-mainmenu-console.flag";
+        private const string GateDroneFlag = "TestResults/run-gatedrone-playmode.flag";
+        private const string BattleIntroCaptureFlag = "TestResults/run-battleintro-capture.flag";
 
         [InitializeOnLoadMethod]
         private static void Boot()
@@ -74,6 +76,22 @@ namespace NeonRecall.Editor
                 try { File.Delete(MainMenuConsoleFlag); } catch { /* ignore */ }
                 Debug.Log("[AgentPlayModeTestTrigger] Main Menu console playthrough…");
                 MainMenuConsolePlaythrough.Run();
+                return;
+            }
+
+            if (File.Exists(GateDroneFlag))
+            {
+                try { File.Delete(GateDroneFlag); } catch { /* ignore */ }
+                Debug.Log("[AgentPlayModeTestTrigger] Running Gate Drone PlayMode tests…");
+                RunShellTests.RunGateDronePlayMode();
+                return;
+            }
+
+            if (File.Exists(BattleIntroCaptureFlag))
+            {
+                try { File.Delete(BattleIntroCaptureFlag); } catch { /* ignore */ }
+                Debug.Log("[AgentPlayModeTestTrigger] Capturing Battle Intro VS card…");
+                BattleIntroCapture.Run();
             }
         }
     }

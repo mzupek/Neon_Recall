@@ -141,7 +141,11 @@ namespace NeonRecall.Shell.Framework
                     PresentationShotCues.VsIntro,
                     PlayVsContent(),
                     CuePlayer.DefaultInputDebounceSec,
-                    onEnterHold: () => _player.FreezeVideoAtCurrentFrame(),
+                    onEnterHold: () =>
+                    {
+                        _player.SnapVersusCardToHold();
+                        _player.FreezeVideoAtCurrentFrame();
+                    },
                     onDismiss: () => DismissCueAudio());
             }
             finally
@@ -221,8 +225,8 @@ namespace NeonRecall.Shell.Framework
         private IEnumerator PlayEstablishContent()
         {
             var shot = TryGetShot(PresentationShotCues.Establish);
-            _player.SetFightersVisible(true);
-            SetIdlePoses();
+            // Logo + title plate only — fighters reserved for the VS card.
+            _player.SetFightersVisible(false);
             if (shot != null)
             {
                 yield return _player.PlayCueContent(shot, ignoreAuthoredCamera: true);
@@ -237,18 +241,11 @@ namespace NeonRecall.Shell.Framework
         private IEnumerator PlayVsContent()
         {
             var shot = TryGetShot(PresentationShotCues.VsIntro);
-            _player.LayoutVersusFighters();
             SetIdlePoses();
             _player.SetFightersVisible(true);
-            if (shot != null)
-            {
-                StoryboardPlayer.EnsureEffect(shot, _loader.FindPresetByType("versus"), 0.05f);
-                yield return _player.PlayCueContent(shot, ignoreAuthoredCamera: true);
-            }
-            else
-            {
-                yield return _player.PlayVersusIntro(0.8f);
-            }
+            // Fighting-game VS card (TMP glow VS — Forge has no VS emblem assets).
+            // No PlayCueContent / versus preset here: that would spawn a second plain "VS" text.
+            yield return _player.PlayVersusCard(shot, StoryboardPlayer.VersusCardDurationSec);
         }
 
         private IEnumerator PlayHitContent()

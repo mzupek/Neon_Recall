@@ -1,0 +1,3 @@
+EDITMODE_FRAMES
+mid+hold_16x9+hold_tall
+DONE

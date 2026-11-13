@@ -28,11 +28,31 @@ namespace NeonRecall.Shell.GateHack
         private readonly Dictionary<string, Image> _layerImages = new Dictionary<string, Image>();
         private readonly List<GameObject> _spawnedLayers = new List<GameObject>();
 
+        // Fighting-game VS card overlays (built at runtime — Forge has text "VS" only, no emblem art).
+        private RectTransform _versusFxRoot;      // dim + vignette behind fighters
+        private RectTransform _versusTextRoot;    // title + VS above fighters
+        private Image _versusDim;
+        private Image _versusVignette;
+        private RectTransform _versusTitleRt;
+        private RectTransform _versusEmblemRt;
+        private CanvasGroup _versusEmblemGroup;
+        private Image _heroRim;
+        private Image _droneRim;
+        private bool _versusCardActive;
+
+        public const float VersusFighterScale = 1.6f;
+        public const float VersusPushInScale = 1.08f;
+        public const float VersusCardDurationSec = 1.5f;
+        private static readonly Color VersusCyan = new Color(0.45f, 1f, 1f, 1f);
+        private static readonly Color HeroRimColor = new Color(1f, 0.15f, 0.85f, 0.85f);
+        private static readonly Color DroneRimColor = new Color(0.2f, 1f, 1f, 0.85f);
+
         public Image HeroImage { get; private set; }
         public Image DroneImage { get; private set; }
         public CanvasGroup RootGroup => _rootGroup;
         public bool HasVideoBackground { get; private set; }
         public bool VideoReachedEnd { get; private set; }
+        public bool VersusCardActive => _versusCardActive;
         public bool IsVideoPlaying =>
             _video != null && _video.isPlaying && !_video.isLooping;
 
@@ -256,6 +276,8 @@ namespace NeonRecall.Shell.GateHack
             }
             if (_videoImage != null) _videoImage.enabled = false;
             ClearLayers();
+            ClearVersusCard();
+            ResetCameraWide();
         }
 
         public void EnsurePersistentFighters()
@@ -292,6 +314,7 @@ namespace NeonRecall.Shell.GateHack
 
         public void LayoutBattleFighters()
         {
+            ClearVersusCard();
             EnsurePersistentFighters();
             float hPx = BattleLayerStack.FighterPixelHeight();
             // ~40% of 1080 reference height, bottom-left / bottom-right — clear of centered pad.
@@ -304,6 +327,8 @@ namespace NeonRecall.Shell.GateHack
             HeroImage.color = Color.white;
             HeroImage.raycastTarget = false;
             HeroImage.preserveAspect = true;
+            var heroOutline = HeroImage.GetComponent<Outline>();
+            if (heroOutline != null) heroOutline.enabled = false;
 
             var d = DroneImage.rectTransform;
             d.anchorMin = new Vector2(1f, 0f);
@@ -314,6 +339,8 @@ namespace NeonRecall.Shell.GateHack
             DroneImage.color = Color.white;
             DroneImage.raycastTarget = false;
             DroneImage.preserveAspect = true;
+            var droneOutline = DroneImage.GetComponent<Outline>();
+            if (droneOutline != null) droneOutline.enabled = false;
         }
 
         public void SetStillBackground(string relativePath)
@@ -337,20 +364,26 @@ namespace NeonRecall.Shell.GateHack
         public void LayoutVersusFighters()
         {
             EnsurePersistentFighters();
-            float hPx = BattleLayerStack.FighterPixelHeight();
+            EnsureFighterRims();
+            float hPx = BattleLayerStack.FighterPixelHeight() * VersusFighterScale;
+            // Feet grounded on the bottom edge, framed inward around center VS.
             var h = HeroImage.rectTransform;
-            h.anchorMin = h.anchorMax = h.pivot = new Vector2(0.5f, 0.5f);
+            h.anchorMin = h.anchorMax = new Vector2(0.5f, 0f);
+            h.pivot = new Vector2(0.5f, 0f);
             h.sizeDelta = new Vector2(hPx, hPx);
-            h.anchoredPosition = new Vector2(-480f, -80f);
+            h.anchoredPosition = VersusHeroHoldPos(hPx);
             HeroImage.color = Color.white;
             HeroImage.preserveAspect = true;
+            SyncRim(HeroImage, _heroRim, HeroRimColor);
 
             var d = DroneImage.rectTransform;
-            d.anchorMin = d.anchorMax = d.pivot = new Vector2(0.5f, 0.5f);
+            d.anchorMin = d.anchorMax = new Vector2(0.5f, 0f);
+            d.pivot = new Vector2(0.5f, 0f);
             d.sizeDelta = new Vector2(hPx * 1.05f, hPx * 1.05f);
-            d.anchoredPosition = new Vector2(480f, -60f);
+            d.anchoredPosition = VersusDroneHoldPos(hPx);
             DroneImage.color = Color.white;
             DroneImage.preserveAspect = true;
+            SyncRim(DroneImage, _droneRim, DroneRimColor);
         }
 
         public IEnumerator PlayZoomPunch(float amount = 1.1f, float duration = 0.3f)
@@ -399,38 +432,95 @@ namespace NeonRecall.Shell.GateHack
             _flash.alpha = 0f;
         }
 
-        public IEnumerator PlayVersusIntro(float duration = 1.2f)
+        /// <summary>
+        /// Fighting-game VS card: dim+vignette BG, title, rim-glowed fighters slide in,
+        /// styled TMP VS slam, ~8% camera push-in over ~1.5s. Call SnapVersusCardToHold on skip.
+        /// Forge inventory has no VS emblem art — only a text "VS" layer — so we use TMP glow.
+        /// </summary>
+        public IEnumerator PlayVersusCard(StoryboardShot shot, float duration = VersusCardDurationSec)
         {
-            LayoutVersusFighters();
-            if (HeroImage != null)
-            {
-                var h = HeroImage.rectTransform;
-                h.anchoredPosition = new Vector2(-900, h.anchoredPosition.y);
-            }
-            if (DroneImage != null)
-            {
-                var d = DroneImage.rectTransform;
-                d.anchoredPosition = new Vector2(900, d.anchoredPosition.y);
-            }
+            ClearLayersKeepVideoShell();
+            VideoReachedEnd = false;
+            if (_video != null) _video.Stop();
+            if (_videoImage != null) _videoImage.enabled = false;
 
+            string bgPath = shot?.background != null && !string.IsNullOrEmpty(shot.background.image)
+                ? shot.background.image
+                : "backgrounds/1793895282754-02_vs_intro.png";
+            SetStillBackground(bgPath);
+            // ~25% dim on the plate (Forge stageTreatment is stronger; Matt asked ~25%).
+            if (_background != null)
+                _background.color = new Color(0.75f, 0.75f, 0.75f, 1f);
+
+            EnsureVersusOverlay();
+            LayoutVersusFighters();
+            SetFightersVisible(true);
+            PrepareVersusCardStart();
+            _versusCardActive = true;
+
+            duration = Mathf.Max(0.35f, duration);
             float t = 0f;
             while (t < duration)
             {
-                t += Time.deltaTime;
-                float u = Mathf.SmoothStep(0f, 1f, t / duration);
-                if (HeroImage != null)
-                {
-                    var h = HeroImage.rectTransform;
-                    h.anchoredPosition = Vector2.Lerp(new Vector2(-900, -40f), new Vector2(-520, -40f), u);
-                }
-                if (DroneImage != null)
-                {
-                    var d = DroneImage.rectTransform;
-                    d.anchoredPosition = Vector2.Lerp(new Vector2(900, -40f), new Vector2(520, -40f), u);
-                }
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(t / duration);
+                ApplyVersusCardProgress(u);
                 yield return null;
             }
-            yield return PlayFlash(0.15f, 0.9f);
+
+            SnapVersusCardToHold();
+        }
+
+        /// <summary>Legacy preset hook — routes to the VS card animation.</summary>
+        public IEnumerator PlayVersusIntro(float duration = VersusCardDurationSec)
+        {
+            yield return PlayVersusCard(null, duration);
+        }
+
+        public void SnapVersusCardToHold()
+        {
+            EnsureVersusOverlay();
+            LayoutVersusFighters();
+            SetFightersVisible(true);
+            ApplyVersusCardProgress(1f);
+            _versusCardActive = true;
+        }
+
+        /// <summary>Test/capture: pose the VS card at a normalized animation progress.</summary>
+        public void DebugSetVersusCardProgress(float u)
+        {
+            EnsureVersusOverlay();
+            LayoutVersusFighters();
+            SetFightersVisible(true);
+            _versusCardActive = true;
+            if (_background != null && _background.sprite != null)
+                _background.color = new Color(0.75f, 0.75f, 0.75f, 1f);
+            ApplyVersusCardProgress(u);
+        }
+
+        public void ClearVersusCard()
+        {
+            _versusCardActive = false;
+            if (_versusFxRoot != null)
+            {
+                Destroy(_versusFxRoot.gameObject);
+                _versusFxRoot = null;
+                _versusDim = null;
+                _versusVignette = null;
+            }
+            if (_versusTextRoot != null)
+            {
+                Destroy(_versusTextRoot.gameObject);
+                _versusTextRoot = null;
+                _versusTitleRt = null;
+                _versusEmblemRt = null;
+                _versusEmblemGroup = null;
+            }
+            if (_heroRim != null) { Destroy(_heroRim.gameObject); _heroRim = null; }
+            if (_droneRim != null) { Destroy(_droneRim.gameObject); _droneRim = null; }
+            if (_background != null && _background.sprite != null)
+                _background.color = Color.white;
+            ResetCameraWide();
         }
 
         public void PlaySfx(AudioClip clip, float volume = 1f)
@@ -721,7 +811,7 @@ namespace NeonRecall.Shell.GateHack
                         yield return new WaitForSeconds(ReadFloat(preset, "durationMs", 250f) / 1000f);
                         break;
                     case "versus":
-                        yield return PlayVersusIntro();
+                        // VS card is driven by PlayVersusCard from the presenter — avoid a second slam.
                         break;
                 }
             }
@@ -827,6 +917,14 @@ namespace NeonRecall.Shell.GateHack
 
         private void CreateTextLayer(StoryboardLayer layer)
         {
+            // VS card owns a single styled TMP "VS" — skip Forge text layer to avoid duplicate VS.
+            if (_versusCardActive &&
+                !string.IsNullOrEmpty(layer.text) &&
+                string.Equals(layer.text.Trim(), "VS", System.StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
             var go = new GameObject("Text_" + layer.id);
             go.transform.SetParent(_stage, false);
             var rt = go.AddComponent<RectTransform>();
@@ -848,6 +946,231 @@ namespace NeonRecall.Shell.GateHack
             label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 #endif
             _spawnedLayers.Add(go);
+        }
+
+        private void EnsureVersusOverlay()
+        {
+            if (_versusFxRoot == null)
+            {
+                var fxGo = new GameObject("VersusFx");
+                fxGo.transform.SetParent(_cameraRig, false);
+                _versusFxRoot = fxGo.AddComponent<RectTransform>();
+                StretchFull(_versusFxRoot);
+                BattleLayerStack.ApplyNestedCanvas(fxGo, BattleLayerStack.WorldFx);
+
+                var dimGo = new GameObject("Dim");
+                dimGo.transform.SetParent(_versusFxRoot, false);
+                _versusDim = dimGo.AddComponent<Image>();
+                StretchFull(_versusDim.rectTransform);
+                // Light extra shade — plate already at 0.75 white (~25% dim).
+                _versusDim.color = new Color(0f, 0f, 0f, 0.08f);
+                _versusDim.raycastTarget = false;
+
+                var vigGo = new GameObject("Vignette");
+                vigGo.transform.SetParent(_versusFxRoot, false);
+                _versusVignette = vigGo.AddComponent<Image>();
+                StretchFull(_versusVignette.rectTransform);
+                _versusVignette.sprite = SpriteFromTexture(BuildVignetteTexture(128));
+                _versusVignette.type = Image.Type.Simple;
+                _versusVignette.color = new Color(0f, 0f, 0f, 0.7f);
+                _versusVignette.raycastTarget = false;
+                _versusVignette.preserveAspect = false;
+            }
+
+            if (_versusTextRoot != null) return;
+
+            var textGo = new GameObject("VersusText");
+            textGo.transform.SetParent(_cameraRig, false);
+            _versusTextRoot = textGo.AddComponent<RectTransform>();
+            StretchFull(_versusTextRoot);
+            // Above fighters so title / VS read over the portraits.
+            BattleLayerStack.ApplyNestedCanvas(textGo, BattleLayerStack.Cues);
+
+            var titleGo = new GameObject("BattleTitle");
+            titleGo.transform.SetParent(_versusTextRoot, false);
+            _versusTitleRt = titleGo.AddComponent<RectTransform>();
+            _versusTitleRt.anchorMin = new Vector2(0.5f, 1f);
+            _versusTitleRt.anchorMax = new Vector2(0.5f, 1f);
+            _versusTitleRt.pivot = new Vector2(0.5f, 1f);
+            _versusTitleRt.sizeDelta = new Vector2(1600f, 110f);
+            _versusTitleRt.anchoredPosition = new Vector2(0f, -36f);
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+            var title = titleGo.AddComponent<TextMeshProUGUI>();
+            title.text = "BATTLE AT THE GATE";
+            title.fontSize = 58;
+            title.fontStyle = FontStyles.Bold;
+            title.alignment = TextAlignmentOptions.Center;
+            title.color = VersusCyan;
+            title.outlineWidth = 0.28f;
+            title.outlineColor = new Color(0f, 0.75f, 1f, 0.85f);
+            title.raycastTarget = false;
+            var titleFont = Resources.Load<TMP_FontAsset>("Fonts/LegacyRuntime SDF");
+            if (titleFont != null) title.font = titleFont;
+#else
+            var title = titleGo.AddComponent<Text>();
+            title.text = "BATTLE AT THE GATE";
+            title.fontSize = 42;
+            title.fontStyle = FontStyle.Bold;
+            title.alignment = TextAnchor.MiddleCenter;
+            title.color = VersusCyan;
+            title.raycastTarget = false;
+            title.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+#endif
+
+            var vsGo = new GameObject("VsEmblem");
+            vsGo.transform.SetParent(_versusTextRoot, false);
+            _versusEmblemRt = vsGo.AddComponent<RectTransform>();
+            _versusEmblemRt.anchorMin = _versusEmblemRt.anchorMax = new Vector2(0.5f, 0.5f);
+            _versusEmblemRt.pivot = new Vector2(0.5f, 0.5f);
+            _versusEmblemRt.sizeDelta = new Vector2(420f, 220f);
+            _versusEmblemRt.anchoredPosition = new Vector2(0f, 40f);
+            _versusEmblemGroup = vsGo.AddComponent<CanvasGroup>();
+            _versusEmblemGroup.alpha = 0f;
+#if TMP_PRESENT || UNITY_TEXTMESHPRO
+            var vs = vsGo.AddComponent<TextMeshProUGUI>();
+            vs.text = "VS";
+            vs.fontSize = 180;
+            vs.fontStyle = FontStyles.Bold;
+            vs.alignment = TextAlignmentOptions.Center;
+            vs.color = new Color(1f, 0.95f, 1f, 1f);
+            vs.outlineWidth = 0.55f;
+            vs.outlineColor = new Color(1f, 0.1f, 0.75f, 1f);
+            vs.raycastTarget = false;
+            var vsFont = Resources.Load<TMP_FontAsset>("Fonts/LegacyRuntime SDF");
+            if (vsFont != null) vs.font = vsFont;
+#else
+            var vs = vsGo.AddComponent<Text>();
+            vs.text = "VS";
+            vs.fontSize = 128;
+            vs.fontStyle = FontStyle.Bold;
+            vs.alignment = TextAnchor.MiddleCenter;
+            vs.color = Color.white;
+            vs.raycastTarget = false;
+            vs.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+#endif
+        }
+
+        private void EnsureFighterRims()
+        {
+            if (HeroImage != null && _heroRim == null)
+                _heroRim = CreateRimBehind(HeroImage, "HeroRim");
+            if (DroneImage != null && _droneRim == null)
+                _droneRim = CreateRimBehind(DroneImage, "DroneRim");
+        }
+
+        private static Image CreateRimBehind(Image fighter, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(fighter.transform, false);
+            go.transform.SetAsFirstSibling();
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(-18f, -18f);
+            rt.offsetMax = new Vector2(18f, 18f);
+            var img = go.AddComponent<Image>();
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            img.sprite = fighter.sprite;
+            return img;
+        }
+
+        private static void SyncRim(Image fighter, Image rim, Color glow)
+        {
+            if (fighter == null || rim == null) return;
+            rim.sprite = fighter.sprite;
+            rim.color = glow;
+            rim.enabled = fighter.enabled && fighter.gameObject.activeInHierarchy;
+            var outline = fighter.GetComponent<Outline>();
+            if (outline == null) outline = fighter.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(glow.r, glow.g, glow.b, 0.95f);
+            outline.effectDistance = new Vector2(5f, -5f);
+            outline.useGraphicAlpha = true;
+        }
+
+        private void PrepareVersusCardStart()
+        {
+            float hPx = BattleLayerStack.FighterPixelHeight() * VersusFighterScale;
+            if (HeroImage != null)
+                HeroImage.rectTransform.anchoredPosition = VersusHeroStartPos(hPx);
+            if (DroneImage != null)
+                DroneImage.rectTransform.anchoredPosition = VersusDroneStartPos(hPx);
+            if (_versusEmblemRt != null)
+                _versusEmblemRt.localScale = Vector3.one * 2.6f;
+            if (_versusEmblemGroup != null)
+                _versusEmblemGroup.alpha = 0f;
+            if (_cameraRig != null)
+                _cameraRig.localScale = Vector3.one;
+        }
+
+        private void ApplyVersusCardProgress(float u)
+        {
+            u = Mathf.Clamp01(u);
+            float slide = SmoothStep(Mathf.Clamp01(u / 0.72f));
+            float slam = Mathf.Clamp01((u - 0.28f) / 0.45f);
+            slam = 1f - Mathf.Pow(1f - slam, 3f);
+            float push = SmoothStep(u);
+
+            float hPx = BattleLayerStack.FighterPixelHeight() * VersusFighterScale;
+            if (HeroImage != null)
+            {
+                HeroImage.rectTransform.anchoredPosition = Vector2.Lerp(
+                    VersusHeroStartPos(hPx), VersusHeroHoldPos(hPx), slide);
+                SyncRim(HeroImage, _heroRim, HeroRimColor);
+            }
+            if (DroneImage != null)
+            {
+                DroneImage.rectTransform.anchoredPosition = Vector2.Lerp(
+                    VersusDroneStartPos(hPx), VersusDroneHoldPos(hPx), slide);
+                SyncRim(DroneImage, _droneRim, DroneRimColor);
+            }
+
+            if (_versusEmblemRt != null)
+            {
+                // Overshoot slam then settle at 1 — only one VS reads.
+                float scale = Mathf.Lerp(2.6f, 0.92f, slam);
+                if (slam >= 1f) scale = 1f;
+                else if (slam > 0.85f) scale = Mathf.Lerp(0.92f, 1f, (slam - 0.85f) / 0.15f);
+                _versusEmblemRt.localScale = Vector3.one * scale;
+            }
+            if (_versusEmblemGroup != null)
+                _versusEmblemGroup.alpha = Mathf.Clamp01(slam * 1.35f);
+
+            if (_cameraRig != null)
+                _cameraRig.localScale = Vector3.one * Mathf.Lerp(1f, VersusPushInScale, push);
+        }
+
+        private static Vector2 VersusHeroHoldPos(float hPx) => new Vector2(-(hPx * 0.52f + 40f), 36f);
+        private static Vector2 VersusDroneHoldPos(float hPx) => new Vector2(hPx * 0.52f + 40f, 48f);
+        private static Vector2 VersusHeroStartPos(float hPx) =>
+            new Vector2(VersusHeroHoldPos(hPx).x - 720f, VersusHeroHoldPos(hPx).y);
+        private static Vector2 VersusDroneStartPos(float hPx) =>
+            new Vector2(VersusDroneHoldPos(hPx).x + 720f, VersusDroneHoldPos(hPx).y);
+
+        private static float SmoothStep(float t) => t * t * (3f - 2f * t);
+
+        private static Texture2D BuildVignetteTexture(int size)
+        {
+            size = Mathf.Clamp(size, 32, 256);
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            float cx = (size - 1) * 0.5f;
+            float cy = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - cx) / cx;
+                    float dy = (y - cy) / cy;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01((d - 0.35f) / 0.75f);
+                    a = a * a;
+                    tex.SetPixel(x, y, new Color(0f, 0f, 0f, a));
+                }
+            }
+            tex.Apply(false, true);
+            return tex;
         }
 
         private static void PlaceNormalized(RectTransform rt, float x, float y, float size)

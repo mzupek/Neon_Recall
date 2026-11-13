@@ -49,6 +49,16 @@ namespace NeonRecall.Editor
                 });
         }
 
+        /// <summary>Batch/agent entry: PlayMode Gate Drone encounter / battle-flow tests.</summary>
+        public static void RunGateDronePlayMode()
+        {
+            Run(TestMode.PlayMode, "NeonRecall.PlayModeTests",
+                groupNames: new[]
+                {
+                    "NeonRecall.Tests.PlayMode.GateDroneEncounterPlayModeTests"
+                });
+        }
+
         public static void Run(TestMode mode, string assemblyName, string[] groupNames = null, string[] testNames = null)
         {
             if (_api != null && _sink != null)

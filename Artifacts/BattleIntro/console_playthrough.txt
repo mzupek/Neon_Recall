@@ -1,0 +1,7 @@
+status=ok
+errors=0
+warnings=0
+rawErrors=0
+rawWarnings=0
+--- ERRORS ---
+--- WARNINGS ---
