@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!181963792 &-6586846206979889815
+--- !u!181963792 &-4845761076500592648
 Preset:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -38,11 +38,11 @@ Preset:
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: fileNameGenerator.m_Path.m_Root
-    value: 5
+    value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: fileNameGenerator.m_Path.m_Leaf
-    value: Recordings
+    value: /Recordings
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: fileNameGenerator.m_Path.m_ForceAssetFolder
@@ -58,7 +58,7 @@ Preset:
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: encoderSettings
-    value: 7508327724922437841
+    value: 7508327727910617175
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: captureAlpha
@@ -250,7 +250,7 @@ Preset:
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: _accumulationSettings
-    value: 7508327724922437842
+    value: 7508327727910617176
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: outputFormat
@@ -297,147 +297,147 @@ Preset:
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: 'managedReferences[7508327724922437841]'
+    propertyPath: 'managedReferences[7508327727910617175]'
     value: Unity.Recorder.Editor UnityEditor.Recorder.Encoder.CoreEncoderSettings
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437841].targetBitRate
+    propertyPath: managedReferences[7508327727910617175].targetBitRate
     value: 8
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437841].gopSize
+    propertyPath: managedReferences[7508327727910617175].gopSize
     value: 25
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437841].numConsecutiveBFrames
+    propertyPath: managedReferences[7508327727910617175].numConsecutiveBFrames
     value: 2
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437841].encodingProfile
+    propertyPath: managedReferences[7508327727910617175].encodingProfile
     value: 2
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437841].keyframeDistance
+    propertyPath: managedReferences[7508327727910617175].keyframeDistance
     value: 25
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437841].codec
+    propertyPath: managedReferences[7508327727910617175].codec
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437841].encodingQuality
-    value: 2
+    propertyPath: managedReferences[7508327727910617175].encodingQuality
+    value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: 'managedReferences[7508327724922437842]'
+    propertyPath: 'managedReferences[7508327727910617176]'
     value: Unity.Recorder.Editor AccumulationSettings
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].captureAccumulation
+    propertyPath: managedReferences[7508327727910617176].captureAccumulation
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].samples
+    propertyPath: managedReferences[7508327727910617176].samples
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterInterval
+    propertyPath: managedReferences[7508327727910617176].shutterInterval
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileType
+    propertyPath: managedReferences[7508327727910617176].shutterProfileType
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.size
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.size
     value: 2
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[0].time
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[0].time
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[0].value
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[0].value
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[0].inSlope
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[0].inSlope
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[0].outSlope
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[0].outSlope
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[0].tangentMode
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[0].tangentMode
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[0].weightedMode
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[0].weightedMode
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[0].inWeight
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[0].inWeight
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[0].outWeight
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[0].outWeight
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[1].time
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[1].time
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[1].value
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[1].value
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[1].inSlope
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[1].inSlope
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[1].outSlope
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[1].outSlope
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[1].tangentMode
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[1].tangentMode
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[1].weightedMode
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[1].weightedMode
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[1].inWeight
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[1].inWeight
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_Curve.Array.data[1].outWeight
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_Curve.Array.data[1].outWeight
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_PreInfinity
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_PreInfinity
     value: 2
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_PostInfinity
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_PostInfinity
     value: 2
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterProfileCurve.m_RotationOrder
+    propertyPath: managedReferences[7508327727910617176].shutterProfileCurve.m_RotationOrder
     value: 4
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterFullyOpen
+    propertyPath: managedReferences[7508327727910617176].shutterFullyOpen
     value: 0.25
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].shutterBeginsClosing
+    propertyPath: managedReferences[7508327727910617176].shutterBeginsClosing
     value: 0.75
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437842].useSubPixelJitter
+    propertyPath: managedReferences[7508327727910617176].useSubPixelJitter
     value: 1
     objectReference: {fileID: 0}
   m_ExcludedProperties: []
@@ -446,7 +446,97 @@ Preset:
     m_ManagedTypePPtr: {fileID: 0}
     m_ManagedTypeFallback: 
   m_CoupledProperties: []
---- !u!181963792 &-917167174387438068
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5537212fe2c4414c9a0cdd7ba0728908, type: 3}
+  m_Name: NeonRecallPlaythroughPreset
+  m_EditorClassIdentifier: Unity.Recorder.Editor::UnityEditor.Recorder.RecorderControllerSettingsPreset
+  m_Model: {fileID: 368037712547208814}
+  m_RecorderPresets:
+  - {fileID: 8177122059489717676}
+  - {fileID: -4845761076500592648}
+--- !u!181963792 &368037712547208814
+Preset:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: NeonRecallPlaythroughSettings
+  m_TargetType:
+    m_NativeTypeID: 114
+    m_ManagedTypePPtr: {fileID: 11500000, guid: a0888db1d9f84d6da3b0d5de41f42c2d, type: 3}
+    m_ManagedTypeFallback: 
+  m_Properties:
+  - target: {fileID: 0}
+    propertyPath: m_Enabled
+    value: 1
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_EditorHideFlags
+    value: 0
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_EditorClassIdentifier
+    value: Unity.Recorder.Editor::UnityEditor.Recorder.RecorderControllerSettings
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_RecordMode
+    value: 0
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_FrameRatePlayback
+    value: 0
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_FrameRateType
+    value: 8
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_CustomFrameRateValue
+    value: 30
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_StartFrame
+    value: 0
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_EndFrame
+    value: 0
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_StartTime
+    value: 0
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_EndTime
+    value: 0
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_CapFrameRate
+    value: 1
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_ExitPlayMode
+    value: 0
+    objectReference: {fileID: 0}
+  - target: {fileID: 0}
+    propertyPath: m_RecorderSettings.Array.size
+    value: 0
+    objectReference: {fileID: 0}
+  m_ExcludedProperties: []
+  m_CoupledType:
+    m_NativeTypeID: 0
+    m_ManagedTypePPtr: {fileID: 0}
+    m_ManagedTypeFallback: 
+  m_CoupledProperties: []
+--- !u!181963792 &8177122059489717676
 Preset:
   m_ObjectHideFlags: 1
   m_CorrespondingSourceObject: {fileID: 0}
@@ -484,11 +574,11 @@ Preset:
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: fileNameGenerator.m_Path.m_Root
-    value: 5
+    value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: fileNameGenerator.m_Path.m_Leaf
-    value: Recordings
+    value: /Recordings
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: fileNameGenerator.m_Path.m_ForceAssetFolder
@@ -504,7 +594,7 @@ Preset:
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: encoderSettings
-    value: 7508327724922437839
+    value: 7508327727910617177
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: captureAlpha
@@ -696,7 +786,7 @@ Preset:
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: _accumulationSettings
-    value: 7508327724922437840
+    value: 7508327727910617178
     objectReference: {fileID: 0}
   - target: {fileID: 0}
     propertyPath: outputFormat
@@ -743,238 +833,148 @@ Preset:
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: 'managedReferences[7508327724922437839]'
+    propertyPath: 'managedReferences[7508327727910617177]'
     value: Unity.Recorder.Editor UnityEditor.Recorder.Encoder.CoreEncoderSettings
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437839].targetBitRate
+    propertyPath: managedReferences[7508327727910617177].targetBitRate
     value: 8
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437839].gopSize
+    propertyPath: managedReferences[7508327727910617177].gopSize
     value: 25
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437839].numConsecutiveBFrames
+    propertyPath: managedReferences[7508327727910617177].numConsecutiveBFrames
     value: 2
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437839].encodingProfile
+    propertyPath: managedReferences[7508327727910617177].encodingProfile
     value: 2
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437839].keyframeDistance
+    propertyPath: managedReferences[7508327727910617177].keyframeDistance
     value: 25
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437839].codec
+    propertyPath: managedReferences[7508327727910617177].codec
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437839].encodingQuality
-    value: 2
+    propertyPath: managedReferences[7508327727910617177].encodingQuality
+    value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: 'managedReferences[7508327724922437840]'
+    propertyPath: 'managedReferences[7508327727910617178]'
     value: Unity.Recorder.Editor AccumulationSettings
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].captureAccumulation
+    propertyPath: managedReferences[7508327727910617178].captureAccumulation
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].samples
+    propertyPath: managedReferences[7508327727910617178].samples
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterInterval
+    propertyPath: managedReferences[7508327727910617178].shutterInterval
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileType
+    propertyPath: managedReferences[7508327727910617178].shutterProfileType
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.size
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.size
     value: 2
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[0].time
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[0].time
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[0].value
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[0].value
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[0].inSlope
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[0].inSlope
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[0].outSlope
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[0].outSlope
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[0].tangentMode
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[0].tangentMode
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[0].weightedMode
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[0].weightedMode
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[0].inWeight
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[0].inWeight
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[0].outWeight
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[0].outWeight
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[1].time
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[1].time
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[1].value
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[1].value
     value: 1
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[1].inSlope
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[1].inSlope
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[1].outSlope
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[1].outSlope
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[1].tangentMode
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[1].tangentMode
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[1].weightedMode
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[1].weightedMode
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[1].inWeight
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[1].inWeight
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_Curve.Array.data[1].outWeight
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_Curve.Array.data[1].outWeight
     value: 0
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_PreInfinity
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_PreInfinity
     value: 2
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_PostInfinity
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_PostInfinity
     value: 2
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterProfileCurve.m_RotationOrder
+    propertyPath: managedReferences[7508327727910617178].shutterProfileCurve.m_RotationOrder
     value: 4
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterFullyOpen
+    propertyPath: managedReferences[7508327727910617178].shutterFullyOpen
     value: 0.25
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].shutterBeginsClosing
+    propertyPath: managedReferences[7508327727910617178].shutterBeginsClosing
     value: 0.75
     objectReference: {fileID: 0}
   - target: {fileID: 0}
-    propertyPath: managedReferences[7508327724922437840].useSubPixelJitter
+    propertyPath: managedReferences[7508327727910617178].useSubPixelJitter
     value: 1
-    objectReference: {fileID: 0}
-  m_ExcludedProperties: []
-  m_CoupledType:
-    m_NativeTypeID: 0
-    m_ManagedTypePPtr: {fileID: 0}
-    m_ManagedTypeFallback: 
-  m_CoupledProperties: []
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5537212fe2c4414c9a0cdd7ba0728908, type: 3}
-  m_Name: NeonRecallPlaythroughPreset
-  m_EditorClassIdentifier: Unity.Recorder.Editor::UnityEditor.Recorder.RecorderControllerSettingsPreset
-  m_Model: {fileID: 5087367320039384446}
-  m_RecorderPresets:
-  - {fileID: -917167174387438068}
-  - {fileID: -6586846206979889815}
---- !u!181963792 &5087367320039384446
-Preset:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: NeonRecallPlaythroughSettings
-  m_TargetType:
-    m_NativeTypeID: 114
-    m_ManagedTypePPtr: {fileID: 11500000, guid: a0888db1d9f84d6da3b0d5de41f42c2d, type: 3}
-    m_ManagedTypeFallback: 
-  m_Properties:
-  - target: {fileID: 0}
-    propertyPath: m_Enabled
-    value: 1
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_EditorHideFlags
-    value: 0
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_EditorClassIdentifier
-    value: Unity.Recorder.Editor::UnityEditor.Recorder.RecorderControllerSettings
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_RecordMode
-    value: 0
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_FrameRatePlayback
-    value: 0
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_FrameRateType
-    value: 8
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_CustomFrameRateValue
-    value: 30
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_StartFrame
-    value: 0
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_EndFrame
-    value: 0
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_StartTime
-    value: 0
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_EndTime
-    value: 0
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_CapFrameRate
-    value: 1
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_ExitPlayMode
-    value: 0
-    objectReference: {fileID: 0}
-  - target: {fileID: 0}
-    propertyPath: m_RecorderSettings.Array.size
-    value: 0
     objectReference: {fileID: 0}
   m_ExcludedProperties: []
   m_CoupledType:

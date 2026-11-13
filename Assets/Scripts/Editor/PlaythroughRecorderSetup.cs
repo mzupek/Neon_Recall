@@ -18,12 +18,18 @@ namespace NeonRecall.Editor
         public const string PresetAssetPath = AssetFolder + "/NeonRecallPlaythroughPreset.asset";
         public const string DesktopRecorderName = "Neon Recall 1080p";
         public const string TallRecorderName = "Neon Recall Tall iPhone";
+        public const int DesktopWidth = 1920;
+        public const int DesktopHeight = 1080;
+        public const int TallWidth = 1170;
+        public const int TallHeight = 2532;
 
         [MenuItem("Neon Recall/Record Playthrough", false, 10)]
         public static void OpenRecordPlaythrough()
         {
+            EnsureRecordingsFolder();
             EnsureAssets();
             ApplyPresetToGlobal();
+            ForceGameViewSize(DesktopWidth, DesktopHeight);
             var window = EditorWindow.GetWindow(typeof(RecorderWindow), false, "Recorder");
             if (window is RecorderWindow recorderWindow)
             {
@@ -32,14 +38,16 @@ namespace NeonRecall.Editor
                     recorderWindow.SetRecorderControllerSettings(settings);
             }
             window.Focus();
-            Debug.Log("[PlaythroughRecorder] Recorder window opened with Neon Recall playthrough preset. Press Start Recording (or F10) while in Play Mode.");
+            Debug.Log("[PlaythroughRecorder] Recorder window opened with Neon Recall playthrough preset (1920x1080, absolute Recordings/ path). Enter Play Mode, then Start Recording.");
         }
 
         [MenuItem("Neon Recall/Recording/Start Recording", false, 11)]
         public static void StartRecording()
         {
+            EnsureRecordingsFolder();
             EnsureAssets();
             ApplyPresetToGlobal();
+            ForceGameViewSize(DesktopWidth, DesktopHeight);
             var window = (RecorderWindow)EditorWindow.GetWindow(typeof(RecorderWindow), false, "Recorder");
             var settings = LoadControllerSettings();
             if (settings != null)
@@ -51,7 +59,7 @@ namespace NeonRecall.Editor
             }
             if (!window.IsRecording())
                 window.StartRecording();
-            Debug.Log("[PlaythroughRecorder] Recording started.");
+            Debug.Log($"[PlaythroughRecorder] Recording started → {GetRecordingsFolder()}");
         }
 
         [MenuItem("Neon Recall/Recording/Stop Recording", false, 12)]
@@ -72,6 +80,7 @@ namespace NeonRecall.Editor
         [MenuItem("Neon Recall/Recording/Rebuild Preset Assets", false, 50)]
         public static void RebuildPresetAssets()
         {
+            EnsureRecordingsFolder();
             CreateOrRefreshAssets(force: true);
             ApplyPresetToGlobal();
             Debug.Log($"[PlaythroughRecorder] Rebuilt {ControllerAssetPath} and {PresetAssetPath}");
@@ -82,6 +91,7 @@ namespace NeonRecall.Editor
         {
             EditorApplication.delayCall += () =>
             {
+                EnsureRecordingsFolder();
                 if (AssetDatabase.LoadAssetAtPath<RecorderControllerSettings>(ControllerAssetPath) == null)
                     CreateOrRefreshAssets(force: false);
             };
@@ -111,26 +121,61 @@ namespace NeonRecall.Editor
             preset.ApplyTo(global);
         }
 
+        public static string GetRecordingsFolder()
+        {
+            var projectRoot = Directory.GetParent(Application.dataPath)!.FullName;
+            return Path.Combine(projectRoot, "Recordings");
+        }
+
+        public static void EnsureRecordingsFolder()
+        {
+            Directory.CreateDirectory(GetRecordingsFolder());
+        }
+
+        /// <summary>
+        /// Absolute output stem under Recordings/. Must include the project root so
+        /// FileNameGenerator resolves Root=Project (relative "Recordings/..." wrongly
+        /// becomes Absolute → "/NeonRecall_…" at filesystem root, which AVAssetWriter
+        /// rejects with NSURLErrorDomain -3000 / OSStatus -12143).
+        /// Date wildcard is yyyy-MM-dd (no ':' or '/').
+        /// </summary>
+        public static string BuildOutputStem(string fileSuffix)
+        {
+            var folder = GetRecordingsFolder().Replace('\\', '/');
+            return folder + "/NeonRecall_" + DefaultWildcard.Take + "_" + DefaultWildcard.Date + fileSuffix;
+        }
+
+        public static void ForceGameViewSize(int width, int height)
+        {
+            // Keep Game View on a fixed even size so H.264 encode stays stable across scenes.
+            PlayModeWindow.SetViewType(PlayModeWindow.PlayModeViewTypes.GameView);
+            PlayModeWindow.SetPlayModeFocused(true);
+            PlayModeWindow.SetCustomRenderingResolution((uint)width, (uint)height, "Neon Recall Recording");
+        }
+
         public static RecorderControllerSettings BuildControllerSettings()
         {
+            EnsureRecordingsFolder();
+
             var controller = ScriptableObject.CreateInstance<RecorderControllerSettings>();
             controller.name = "NeonRecallPlaythroughSettings";
             controller.SetRecordModeToManual();
             controller.FrameRate = 30f;
             controller.FrameRatePlayback = FrameRatePlayback.Constant;
             controller.CapFrameRate = true;
+            // Let Matt stop recording himself; RecorderWindow still stops cleanly on exit Play.
             controller.ExitPlayMode = false;
 
             var desktop = BuildMovieRecorder(
                 DesktopRecorderName,
-                1920,
-                1080,
+                DesktopWidth,
+                DesktopHeight,
                 enabled: true,
                 fileSuffix: "");
             var tall = BuildMovieRecorder(
                 TallRecorderName,
-                1170,
-                2532,
+                TallWidth,
+                TallHeight,
                 enabled: false,
                 fileSuffix: "_Tall");
 
@@ -145,9 +190,10 @@ namespace NeonRecall.Editor
             settings.name = name;
             settings.Enabled = enabled;
             settings.CaptureAudio = true;
+            // Unity Media Encoder H.264 MP4 — Medium is stable for multi-minute Apple Silicon captures.
             settings.EncoderSettings = new CoreEncoderSettings
             {
-                EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.High,
+                EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Medium,
                 Codec = CoreEncoderSettings.OutputCodec.MP4
             };
             settings.ImageInputSettings = new GameViewInputSettings
@@ -155,8 +201,7 @@ namespace NeonRecall.Editor
                 OutputWidth = width,
                 OutputHeight = height
             };
-            // Project-relative: <project>/Recordings/NeonRecall_<Take>_<Date>[suffix]
-            settings.OutputFile = "Recordings/NeonRecall_" + DefaultWildcard.Take + "_" + DefaultWildcard.Date + fileSuffix;
+            settings.OutputFile = BuildOutputStem(fileSuffix);
             return settings;
         }
 
@@ -175,7 +220,6 @@ namespace NeonRecall.Editor
 
             var controller = BuildControllerSettings();
 
-            // Persist controller + nested MovieRecorderSettings as a multi-object asset.
             AssetDatabase.CreateAsset(controller, ControllerAssetPath);
             foreach (var recorder in controller.RecorderSettings)
             {
@@ -185,7 +229,6 @@ namespace NeonRecall.Editor
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
 
-            // Official Recorder List preset (reloadable into the Recorder window).
             RecorderControllerSettingsPreset.SaveAtPath(controller, PresetAssetPath);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();

@@ -13,14 +13,17 @@ using NeonRecall.Game.Modes;
 namespace NeonRecall.Editor
 {
     /// <summary>
-    /// Short Title → VS card recording smoke test (~5s) for Unity Recorder audio+video.
+    /// Title → Battle → Results recording soak (≥90s) for Unity Recorder audio+video.
     /// </summary>
     public static class PlaythroughRecorderVerify
     {
         const string ArmedKey = "NeonRecall.PlaythroughRecorderVerify.Armed";
         const string PhaseKey = "NeonRecall.PlaythroughRecorderVerify.Phase";
+        const string RecordStartKey = "NeonRecall.PlaythroughRecorderVerify.RecordStart";
         const string LogPath = "Artifacts/Recorder/verify.txt";
         const string OutMarker = "Artifacts/Recorder/last_output.txt";
+        const string OutputStem = "NeonRecall_LongVerify";
+        const double MinRecordSeconds = 90.0;
 
         static RecorderController _controller;
         static MovieRecorderSettings _movie;
@@ -28,42 +31,96 @@ namespace NeonRecall.Editor
         static double _recordStart;
         static bool _subscribed;
         static int _errors;
+        static int _encodeErrors;
+        static bool _sawBattle;
+        static bool _sawResults;
+
+        static string AutoArmFlag => Path.Combine(Directory.GetParent(Application.dataPath)!.FullName, "Artifacts/Recorder/auto_arm_90s.flag");
+        static string StopFlagPath => Path.Combine(Directory.GetParent(Application.dataPath)!.FullName, "Artifacts/Recorder/stop.flag");
 
         [InitializeOnLoadMethod]
         static void Boot()
         {
             EditorApplication.playModeStateChanged -= OnPlay;
             EditorApplication.playModeStateChanged += OnPlay;
+            EditorApplication.update -= WatchAutoArmFlag;
+            EditorApplication.update += WatchAutoArmFlag;
             if (EditorApplication.isPlaying && SessionState.GetBool(ArmedKey, false))
             {
+                // Domain reload mid-run: restore record clock and keep ticking.
+                if (double.TryParse(SessionState.GetString(RecordStartKey, "0"), out var restored))
+                    _recordStart = restored;
                 EditorApplication.update -= Tick;
                 EditorApplication.update += Tick;
             }
         }
 
-        [MenuItem("Neon Recall/Recording/Verify 5s Title→VS", false, 60)]
+        /// <summary>
+        /// Agent-friendly arming: drop auto_arm_90s.flag and the editor enters Play on Title.
+        /// Polled on EditorApplication.update so MCP can arm without calling isPlaying directly.
+        /// </summary>
+        static void WatchAutoArmFlag()
+        {
+            if (File.Exists(StopFlagPath) && EditorApplication.isPlaying)
+            {
+                try { File.Delete(StopFlagPath); } catch { /* ignore */ }
+                SessionState.SetBool(ArmedKey, false);
+                Debug.Log("[PlaythroughRecorderVerify] Stop flag — exiting Play Mode.");
+                EditorApplication.delayCall += () => { EditorApplication.isPlaying = false; };
+                return;
+            }
+
+            if (!File.Exists(AutoArmFlag)) return;
+            if (EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (SessionState.GetBool(ArmedKey, false)) return;
+            try { File.Delete(AutoArmFlag); } catch { /* ignore */ }
+            Debug.Log("[PlaythroughRecorderVerify] Auto-arm flag detected — starting 90s verify.");
+            // Cannot toggle Play Mode from EditorApplication.update; defer via delayCall.
+            EditorApplication.delayCall += Run;
+        }
+
+        [MenuItem("Neon Recall/Recording/Verify 90s Title→Battle→Results", false, 60)]
         public static void Run()
         {
             Directory.CreateDirectory("Artifacts/Recorder");
-            Directory.CreateDirectory("Recordings");
+            PlaythroughRecorderSetup.EnsureRecordingsFolder();
             File.WriteAllText(LogPath, "ARMED\n");
             SessionState.SetBool(ArmedKey, true);
             SessionState.SetInt(PhaseKey, 0);
             PlaythroughRecorderSetup.EnsureAssets();
             PlaythroughRecorderSetup.ApplyPresetToGlobal();
-            if (EditorApplication.isPlaying)
+            // Defer Game View sizing + Play Mode enter (both unsafe mid-update).
+            EditorApplication.delayCall += () =>
             {
-                EditorApplication.isPlaying = false;
-                EditorApplication.delayCall += Enter;
-                return;
-            }
-            Enter();
+                try
+                {
+                    PlaythroughRecorderSetup.ForceGameViewSize(
+                        PlaythroughRecorderSetup.DesktopWidth,
+                        PlaythroughRecorderSetup.DesktopHeight);
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning("[PlaythroughRecorderVerify] ForceGameViewSize: " + e.Message);
+                    File.AppendAllText(LogPath, "FORCE_GV_WARN=" + e.Message + "\n");
+                }
+
+                if (EditorApplication.isPlaying)
+                {
+                    EditorApplication.isPlaying = false;
+                    EditorApplication.delayCall += Enter;
+                }
+                else
+                {
+                    Enter();
+                }
+            };
         }
 
         static void Enter()
         {
             SessionState.SetBool(ArmedKey, true);
-            EditorSceneManager.OpenScene("Assets/Scenes/Title.unity");
+            if (SceneManager.GetActiveScene().path != "Assets/Scenes/Title.unity")
+                EditorSceneManager.OpenScene("Assets/Scenes/Title.unity");
             EditorApplication.isPlaying = true;
         }
 
@@ -83,6 +140,9 @@ namespace NeonRecall.Editor
             if (change != PlayModeStateChange.EnteredPlayMode) return;
             if (!SessionState.GetBool(ArmedKey, false)) return;
             _errors = 0;
+            _encodeErrors = 0;
+            _sawBattle = false;
+            _sawResults = false;
             Subscribe();
             SessionState.SetInt(PhaseKey, 0);
             _phaseStart = EditorApplication.timeSinceStartup;
@@ -107,7 +167,17 @@ namespace NeonRecall.Editor
         static void OnLog(string condition, string stackTrace, LogType type)
         {
             if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+            {
                 _errors++;
+                if (condition.Contains("Unable to encode") ||
+                    condition.Contains("appendPixelBuffer") ||
+                    condition.Contains("Cannot create file") ||
+                    condition.Contains("Failed to add video") ||
+                    condition.Contains("Failed to produce encoded"))
+                {
+                    _encodeErrors++;
+                }
+            }
         }
 
         static void Tick()
@@ -118,13 +188,33 @@ namespace NeonRecall.Editor
                 return;
             }
 
+            if (File.Exists(StopFlagPath))
+            {
+                try { File.Delete(StopFlagPath); } catch { /* ignore */ }
+                File.AppendAllText(LogPath, "STOP_FLAG\n");
+                StopAndExit();
+                return;
+            }
+
             int phase = SessionState.GetInt(PhaseKey, 0);
             float elapsed = (float)(EditorApplication.timeSinceStartup - _phaseStart);
             string scene = SceneManager.GetActiveScene().name;
+            if (_recordStart <= 0 &&
+                double.TryParse(SessionState.GetString(RecordStartKey, "0"), out var restoredStart))
+                _recordStart = restoredStart;
+            double recorded = _recordStart > 0
+                ? EditorApplication.timeSinceStartup - _recordStart
+                : 0;
+
+            if (scene == ShellScenes.Battle) _sawBattle = true;
+            if (scene == ShellScenes.Results) _sawResults = true;
 
             // Phase 0: start recorder + click Start
-            if (phase == 0 && elapsed > 0.6f)
+            if (phase == 0 && elapsed > 0.8f)
             {
+                PlaythroughRecorderSetup.ForceGameViewSize(
+                    PlaythroughRecorderSetup.DesktopWidth,
+                    PlaythroughRecorderSetup.DesktopHeight);
                 StartRecorder();
                 GameStateService.Instance?.DisarmFadeRaycasts();
                 var ui = Object.FindFirstObjectByType<TitleMenuController>();
@@ -136,53 +226,80 @@ namespace NeonRecall.Editor
                 return;
             }
 
-            // Phase 1: wait for Battle / VS card, then hold ~5s from record start
+            // Phase 1: reach Battle (skip backstory if needed), soak VS / intro
             if (phase == 1)
             {
                 if (scene == ShellScenes.Backstory || scene == "Backstory")
-                {
                     GameStateService.Instance.GoBattle(fade: false);
-                }
                 else if (scene != ShellScenes.Battle && elapsed > 6f)
-                {
                     GameStateService.Instance.GoBattle(fade: false);
-                }
 
-                bool vsUp = false;
-                var board = Object.FindFirstObjectByType<StoryboardPlayer>();
-                if (board != null && board.VersusCardActive)
-                    vsUp = true;
-
-                double recorded = EditorApplication.timeSinceStartup - _recordStart;
-                bool longEnough = recorded >= 5.0;
-                bool timeout = elapsed > 18f;
-
-                if ((vsUp && longEnough) || (longEnough && scene == ShellScenes.Battle && recorded >= 5.0) || timeout)
+                if (scene == ShellScenes.Battle && recorded >= 25.0)
                 {
-                    StopRecorder();
                     Advance(2);
-                    EditorApplication.isPlaying = false;
+                    return;
                 }
+                if (elapsed > 45f && scene == ShellScenes.Battle)
+                {
+                    Advance(2);
+                    return;
+                }
+                if (elapsed > 60f)
+                {
+                    // Force battle then continue
+                    GameStateService.Instance.GoBattle(fade: false);
+                    Advance(2);
+                }
+                return;
+            }
+
+            // Phase 2: win → Results
+            if (phase == 2)
+            {
+                if (scene != ShellScenes.Results)
+                {
+                    var host = Object.FindFirstObjectByType<ShellBattleHost>();
+                    if (host != null) host.ReportWin();
+                    GameFlowManager.Instance.PrepareResultsState(true, 100, 100);
+                    GameFlowManager.Instance.CompleteEncounter(true);
+                    if (SceneManager.GetActiveScene().name != ShellScenes.Results)
+                        GameStateService.Instance?.GoResults(fade: false);
+                }
+                if (scene == ShellScenes.Results && recorded >= MinRecordSeconds)
+                {
+                    StopAndExit();
+                    return;
+                }
+                // Hold on Results until 90s of recording
+                if (scene == ShellScenes.Results && recorded < MinRecordSeconds)
+                    return;
+                if (elapsed > 40f)
+                {
+                    GameStateService.Instance?.GoResults(fade: false);
+                }
+                if (recorded >= MinRecordSeconds + 15.0)
+                    StopAndExit();
             }
         }
 
         static void StartRecorder()
         {
             var controllerSettings = PlaythroughRecorderSetup.BuildControllerSettings();
-            // Use a fixed test filename so we can find the MP4 easily.
             foreach (var rec in controllerSettings.RecorderSettings)
             {
-                if (rec is MovieRecorderSettings movie && movie.Enabled)
+                if (rec is MovieRecorderSettings movie)
                 {
-                    movie.OutputFile = Path.Combine(
-                        Directory.GetParent(Application.dataPath)!.FullName,
-                        "Recordings",
-                        "NeonRecall_VerifyTest");
-                    _movie = movie;
-                }
-                else if (rec is MovieRecorderSettings disabled)
-                {
-                    disabled.Enabled = false;
+                    if (movie.Enabled)
+                    {
+                        movie.OutputFile = Path.Combine(
+                            PlaythroughRecorderSetup.GetRecordingsFolder(),
+                            OutputStem).Replace('\\', '/');
+                        _movie = movie;
+                    }
+                    else
+                    {
+                        movie.Enabled = false;
+                    }
                 }
             }
 
@@ -190,8 +307,16 @@ namespace NeonRecall.Editor
             _controller.PrepareRecording();
             _controller.StartRecording();
             _recordStart = EditorApplication.timeSinceStartup;
-            File.AppendAllText(LogPath, "RECORD_START\n");
-            Debug.Log("[PlaythroughRecorderVerify] Recording started → Recordings/NeonRecall_VerifyTest.mp4");
+            SessionState.SetString(RecordStartKey, _recordStart.ToString("R"));
+            File.AppendAllText(LogPath, $"RECORD_START path={_movie?.OutputFile}\n");
+            Debug.Log($"[PlaythroughRecorderVerify] Recording started → {_movie?.OutputFile}.mp4");
+        }
+
+        static void StopAndExit()
+        {
+            StopRecorder();
+            Advance(3);
+            EditorApplication.isPlaying = false;
         }
 
         static void StopRecorder()
@@ -204,27 +329,19 @@ namespace NeonRecall.Editor
 
         static void FinishEditMode()
         {
-            var projectRoot = Directory.GetParent(Application.dataPath)!.FullName;
-            var recordings = Path.Combine(projectRoot, "Recordings");
+            var recordings = PlaythroughRecorderSetup.GetRecordingsFolder();
             var candidates = Directory.Exists(recordings)
-                ? Directory.GetFiles(recordings, "NeonRecall_VerifyTest*.mp4")
-                    .Concat(Directory.GetFiles(recordings, "NeonRecall_VerifyTest.mp4"))
-                    .Distinct()
+                ? Directory.GetFiles(recordings, OutputStem + "*.mp4")
+                    .OrderByDescending(File.GetLastWriteTimeUtc)
                     .ToArray()
                 : System.Array.Empty<string>();
-
-            // Recorder may append extension or take number — also scan recent mp4s
-            if (candidates.Length == 0 && Directory.Exists(recordings))
-            {
-                candidates = Directory.GetFiles(recordings, "*.mp4")
-                    .OrderByDescending(File.GetLastWriteTimeUtc)
-                    .Take(3)
-                    .ToArray();
-            }
 
             using (var sw = new StreamWriter(LogPath, append: true))
             {
                 sw.WriteLine($"ERRORS={_errors}");
+                sw.WriteLine($"ENCODE_ERRORS={_encodeErrors}");
+                sw.WriteLine($"SAW_BATTLE={_sawBattle}");
+                sw.WriteLine($"SAW_RESULTS={_sawResults}");
                 if (candidates.Length == 0)
                 {
                     sw.WriteLine("RESULT=FAIL no mp4");
@@ -239,9 +356,9 @@ namespace NeonRecall.Editor
                 sw.WriteLine($"SIZE={info.Length}");
                 File.WriteAllText(OutMarker, path);
 
-                bool nontrivial = info.Length > 50_000;
-                sw.WriteLine(nontrivial ? "RESULT=OK nontrivial" : "RESULT=WARN small");
-                Debug.Log($"[PlaythroughRecorderVerify] MP4={path} size={info.Length} errors={_errors}");
+                bool ok = info.Length > 500_000 && _encodeErrors == 0 && _sawBattle && _sawResults;
+                sw.WriteLine(ok ? "RESULT=OK" : "RESULT=WARN");
+                Debug.Log($"[PlaythroughRecorderVerify] MP4={path} size={info.Length} encodeErr={_encodeErrors} battle={_sawBattle} results={_sawResults}");
             }
         }
 
