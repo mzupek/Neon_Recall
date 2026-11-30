@@ -1,10 +1,11 @@
 {
-  "schemaVersion": 2,
-  "exportedAt": "2026-11-13T02:37:26.000Z",
+  "schemaVersion": 3,
+  "exportedAt": "2026-11-30T08:52:25.690Z",
   "game": {
     "id": "game-neon-recall",
     "name": "Neon Recall",
-    "engine": "unity"
+    "engine": "unity",
+    "startWorldId": "ab016fd8-315f-4bdd-a2c7-e280994242e2"
   },
   "characters": [
     {
@@ -22,35 +23,72 @@
           "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_defeat.png",
           "width": 1024,
           "height": 1024,
-          "status": "approved"
+          "status": "approved",
+          "sha256": "8c265cabaa2f40af4bddcdaf505af94f21b3771eca039313f2dc1832d3afe3aa"
         },
         {
           "slot": "hurt",
           "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_hurt.png",
           "width": 1024,
           "height": 1024,
-          "status": "approved"
+          "status": "approved",
+          "sha256": "1e1050926521179d124756e765172db9dfa63a5a75675665f84c2e263a03ea79"
         },
         {
           "slot": "ready",
           "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_ready.png",
           "width": 1024,
           "height": 1024,
-          "status": "approved"
+          "status": "approved",
+          "sha256": "3a53b992ec2bc473056583f5e471e22ebb4f9ef688eaf976052e1181e8a3fb09"
         },
         {
           "slot": "success",
           "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_success.png",
           "width": 1024,
           "height": 1024,
-          "status": "approved"
+          "status": "approved",
+          "sha256": "4bb58b1ec89dece1417d4cc724350fdaa7f5a74e2ca68b12c735335d18fde2e2"
         },
         {
           "slot": "win",
           "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_win.png",
           "width": 1024,
           "height": 1024,
-          "status": "approved"
+          "status": "approved",
+          "sha256": "b5975161b461789026fe81fe1f2c808fd17d8f080cb343168b076ca434adc4e1"
+        },
+        {
+          "slot": "ride",
+          "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_ride.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "327c9d0de894464e9edc5ed9b1aa7324d6ff71a1e13f32bbfe2bd1fe215fc734"
+        },
+        {
+          "slot": "listen",
+          "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_listen.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "7a9d1873869fa9f6122e5c90ce2f4405957590b57f9ee9ae79a48ebae4d22294"
+        },
+        {
+          "slot": "question",
+          "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_question.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "5ce21ae9a2517e17f3ff8fe1b0b1fc5fbf37461498d97c37160650d2a3c06f99"
+        },
+        {
+          "slot": "nod",
+          "file": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_nod.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "57866731ab6f264c8f0629861c443e2f284760f79cc5f4e1f79bb3178eea37bc"
         }
       ]
     },
@@ -70,35 +108,112 @@
           "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_defeat.png",
           "width": 1024,
           "height": 1024,
-          "status": "approved"
+          "status": "approved",
+          "sha256": "5fff636ba3d881995a61351df026d7604d49538d1b5b50a4ad0a29935fe86162"
         },
         {
           "slot": "hurt",
           "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_hurt.png",
           "width": 1024,
           "height": 1024,
-          "status": "approved"
+          "status": "approved",
+          "sha256": "6bf7a247e189319c7543ca7f63dcea7f30b87ed3eab6a61b9457bb4faca321ac"
         },
         {
           "slot": "ready",
           "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_ready.png",
           "width": 1024,
           "height": 1024,
-          "status": "approved"
+          "status": "approved",
+          "sha256": "76286667c3e69c0863bc84c1346bbf6b6c738e0c0bb114ede2215c2b862a0bcf"
         },
         {
           "slot": "success",
           "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_success.png",
           "width": 1024,
           "height": 1024,
-          "status": "approved"
+          "status": "approved",
+          "sha256": "506bb23df51b5e07b6ae4f688bb0c86de5eaff8aef44831bea6782032eb59d13"
         },
         {
           "slot": "win",
           "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_win.png",
           "width": 1024,
           "height": 1024,
-          "status": "approved"
+          "status": "approved",
+          "sha256": "b11670d129ddea2ace1982b2fdcb9cac5725518b62b8f7ddbb648961367e5a1c"
+        },
+        {
+          "slot": "attack_arch",
+          "file": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_attack_arch.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "6055ef682f66bbc5f759535575534a9ed55f73077db588a1c00a769e4fe750ff"
+        }
+      ]
+    },
+    {
+      "id": "ababee32-debd-461d-9a39-02db71eaed09",
+      "name": "Mentor",
+      "role": "npc",
+      "tags": [],
+      "poses": [
+        {
+          "slot": "ready",
+          "file": "poses/ababee32-debd-461d-9a39-02db71eaed09_ready.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "8825cc54874f52dacd71f73732f12a698f6c8109a55d2ae7e08b60d8ac746aa3"
+        },
+        {
+          "slot": "success",
+          "file": "poses/ababee32-debd-461d-9a39-02db71eaed09_success.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "e4fcd5d6055f2c7cf68aa9f7f39a3e551a1a795c470dc1bb4d68496565d3f3ab"
+        },
+        {
+          "slot": "hurt",
+          "file": "poses/ababee32-debd-461d-9a39-02db71eaed09_hurt.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "02c7cbf30538a665c99e3c7d2ae9166c6c062814dda196b5de463b92e9ed4d41"
+        },
+        {
+          "slot": "win",
+          "file": "poses/ababee32-debd-461d-9a39-02db71eaed09_win.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "139a50c7aec9894c30f7979c49385c0ffd9eae9d4cfe52ecadd65f458f6fe510"
+        },
+        {
+          "slot": "defeat",
+          "file": "poses/ababee32-debd-461d-9a39-02db71eaed09_defeat.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "3ad7a148f9b54355e667e05c8c9bb7f01657c4c415faf78e99d2ccd1a719d867"
+        },
+        {
+          "slot": "hand_over",
+          "file": "poses/ababee32-debd-461d-9a39-02db71eaed09_hand_over.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "1e792927901e83d6cb89e57d3cf9c9ebee6c1ffd331b5ba5d6318d2e35d0ea10"
+        },
+        {
+          "slot": "warn",
+          "file": "poses/ababee32-debd-461d-9a39-02db71eaed09_warn.png",
+          "width": 1024,
+          "height": 1024,
+          "status": "approved",
+          "sha256": "66caae888a98fc4011332f5e3e7cd09fb643ea3f1ee5a83273f01865d37fc47c"
         }
       ]
     }
@@ -126,6 +241,86 @@
       "tags": [
         "gate-drone",
         "test"
+      ]
+    },
+    {
+      "id": "7f6e5d9a-853f-4b34-a46f-d39d67b2cb99",
+      "moment": "intro",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "durationSec": 3.042,
+      "file": "clips/7f6e5d9a-853f-4b34-a46f-d39d67b2cb99_clip.mp4",
+      "thumbnail": "clips/7f6e5d9a-853f-4b34-a46f-d39d67b2cb99_thumb.png",
+      "tags": [
+        "gate-drone",
+        "runway",
+        "v2"
+      ]
+    },
+    {
+      "id": "3a1883ae-9923-446c-a8f0-16a5d6559c04",
+      "moment": "hit",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "durationSec": 3.042,
+      "file": "clips/3a1883ae-9923-446c-a8f0-16a5d6559c04_clip.mp4",
+      "thumbnail": "clips/3a1883ae-9923-446c-a8f0-16a5d6559c04_thumb.png",
+      "tags": [
+        "gate-drone",
+        "runway",
+        "v2"
+      ]
+    },
+    {
+      "id": "9ea13fd5-6ec6-44c9-8312-038dde6ba2d3",
+      "moment": "finisher",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "durationSec": 4.042,
+      "file": "clips/9ea13fd5-6ec6-44c9-8312-038dde6ba2d3_clip.mp4",
+      "thumbnail": "clips/9ea13fd5-6ec6-44c9-8312-038dde6ba2d3_thumb.png",
+      "tags": [
+        "gate-drone",
+        "runway",
+        "v2"
+      ]
+    },
+    {
+      "id": "319f2c7f-3a02-49f5-af00-53e12458a519",
+      "moment": "defeat",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "durationSec": 4.042,
+      "file": "clips/319f2c7f-3a02-49f5-af00-53e12458a519_clip.mp4",
+      "thumbnail": "clips/319f2c7f-3a02-49f5-af00-53e12458a519_thumb.png",
+      "tags": [
+        "gate-drone",
+        "runway",
+        "v2"
+      ]
+    },
+    {
+      "id": "df24ee5e-4f67-4b46-9a6b-5b41ea393fd9",
+      "moment": "story_beat",
+      "durationSec": 2,
+      "file": "clips/df24ee5e-4f67-4b46-9a6b-5b41ea393fd9_clip.mp4",
+      "thumbnail": "clips/df24ee5e-4f67-4b46-9a6b-5b41ea393fd9_thumb.png",
+      "tags": [
+        "intro",
+        "board",
+        "mvp",
+        "composite",
+        "recommended"
+      ]
+    },
+    {
+      "id": "929da8ac-e186-4cf8-905c-785cb2dd9b30",
+      "moment": "story_beat",
+      "durationSec": 2.042,
+      "file": "clips/929da8ac-e186-4cf8-905c-785cb2dd9b30_clip.mp4",
+      "thumbnail": "clips/929da8ac-e186-4cf8-905c-785cb2dd9b30_thumb.png",
+      "tags": [
+        "intro",
+        "board",
+        "mvp",
+        "runway",
+        "alt"
       ]
     }
   ],
@@ -325,6 +520,36 @@
         "color": "#ffffff",
         "durationMs": 200,
         "opacity": 0.8
+      },
+      "tags": []
+    },
+    {
+      "id": "5a490e73-50b7-4f63-a168-7783952dcb0d",
+      "type": "shake",
+      "params": {
+        "intensity": 10,
+        "durationMs": 500,
+        "frequency": 20
+      },
+      "tags": []
+    },
+    {
+      "id": "050e12e4-7a49-48dd-a8a6-c33aafb72aac",
+      "type": "flash",
+      "params": {
+        "color": "#ffffff",
+        "durationMs": 200,
+        "opacity": 0.8
+      },
+      "tags": []
+    },
+    {
+      "id": "6f04a064-afbd-4a28-b308-6f80b1b54565",
+      "type": "shake",
+      "params": {
+        "intensity": 10,
+        "durationMs": 500,
+        "frequency": 20
       },
       "tags": []
     }
@@ -877,16 +1102,2390 @@
     {
       "id": "9108d042-5ed3-4f60-b350-73e0fef6927f",
       "name": "Hero Battle Results Storyboard",
-      "sceneId": "15e769ad-468f-4d56-b310-762f09273dea",
-      "file": "results-storyboard.json"
+      "shots": [
+        {
+          "id": "9d88ccd7-fcef-483b-aae4-6ddec76b21e5",
+          "name": "Battle Results",
+          "durationSec": 3,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551",
+          "backgroundFile": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/image.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "15971c74-4ff0-4e03-9109-87b6dce3173e",
+              "zOrder": 1,
+              "x": 0.5031111725663714,
+              "y": 0.3432292233961446,
+              "scale": 1,
+              "rotation": 352,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "e0f307e6-74ff-4d6b-a593-9fc9cafb131f",
+              "zOrder": 2,
+              "x": 0.5147723082595871,
+              "y": 0.4587395163925497,
+              "scale": 0.7,
+              "rotation": 352,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "6528097c-f1f7-4625-889b-27aab92ae546",
+              "zOrder": 3,
+              "x": 0.5206566494591939,
+              "y": 0.543779272410413,
+              "scale": 0.8,
+              "rotation": 352,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "cdbaf019-b09d-436d-9001-7d0af52c19bd",
+              "zOrder": 4,
+              "x": 0.45645894788593916,
+              "y": 0.6455996078858511,
+              "scale": 0.7,
+              "rotation": 352,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "ff64bdd9-1bb4-4902-8f9f-bdcd6875fa95",
+              "zOrder": 5,
+              "x": 0.6142798979842676,
+              "y": 0.6076067421849469,
+              "scale": 0.7,
+              "rotation": 352,
+              "flipX": false,
+              "opacity": 1
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": []
+        },
+        {
+          "id": "8190c37e-dbe5-45a7-b505-cd684c91bb37",
+          "name": "Battle Results Win",
+          "durationSec": 3,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551",
+          "backgroundFile": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/image.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "3a2abf92-7c30-4559-969a-316ce8684273",
+              "zOrder": 1,
+              "x": 0.5046129854965585,
+              "y": 0.3429433068293214,
+              "scale": 1,
+              "rotation": 353,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "23f175f0-74fc-4b10-bf11-9bc252875d6c",
+              "zOrder": 2,
+              "x": 0.511234789823009,
+              "y": 0.435798115673674,
+              "scale": 0.7,
+              "rotation": 353,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "6059350d-9695-4639-86f7-10924f24ac70",
+              "zOrder": 3,
+              "x": 0.5216514564896756,
+              "y": 0.5153373815488508,
+              "scale": 0.7,
+              "rotation": 353,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "cfe9d216-4fba-4121-b9d0-d8932fbf99b3",
+              "zOrder": 5,
+              "x": 0.6154859574729598,
+              "y": 0.5959726609301822,
+              "scale": 0.7,
+              "rotation": 352,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "8f17375e-e2bf-4f4a-a65f-d3a1580c7229",
+              "zOrder": 6,
+              "x": 0.46132927728613565,
+              "y": 0.6327742076026576,
+              "scale": 0.7,
+              "rotation": 352,
+              "flipX": false,
+              "opacity": 1
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": []
+        }
+      ]
     },
     {
       "id": "4899757c-031d-4128-8bc2-c689cb8f71c5",
       "name": "Main Menu - Start Page Storyboard",
-      "sceneId": "523752e5-fb79-4451-82a8-04cdfeea4745",
-      "file": "main-menu-storyboard.json"
+      "shots": [
+        {
+          "id": "60222793-2789-4792-8b36-04ab1f3fb604",
+          "name": "Main Menu State 1",
+          "durationSec": 3,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "56783b6c-8f02-46a4-bd19-27e8ed61d885",
+          "backgroundFile": "assets/56783b6c-8f02-46a4-bd19-27e8ed61d885/image.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "4b23311d-c5e1-48a6-a34e-c401c28b6d2a",
+              "zOrder": 1,
+              "x": 0.49905896632251745,
+              "y": 0.23562248121119722,
+              "scale": 2.4,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "abda45dc-f0db-4450-93a8-786d484468da",
+              "zOrder": 2,
+              "x": 0.503925454768928,
+              "y": 0.5212531314671602,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "67a2f30f-d89e-4979-9147-b82cb001b369",
+              "zOrder": 3,
+              "x": 0.5047128502949849,
+              "y": 0.6291185600697088,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "6ee39f77-94cd-42f8-a2a2-4aa89ce46ea8",
+              "zOrder": 4,
+              "x": 0.5055386553588985,
+              "y": 0.7551396906655045,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "bf8051b2-708d-4965-9ded-cf006bce9b20",
+              "zOrder": 5,
+              "x": 0.9340930739921335,
+              "y": 0.11465935083324273,
+              "scale": 0.4,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "bb657ba9-45d2-4389-800d-8b19bf2fe1e8",
+              "zOrder": 6,
+              "x": 0.054710545722713895,
+              "y": 0.11034337218167957,
+              "scale": 0.4,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "6d644e41-69b0-4d96-851c-408d7a796258",
+              "zOrder": 7,
+              "x": 0.5056269972959679,
+              "y": 0.9412781832044438,
+              "scale": 0.4,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": [
+            {
+              "t": 1.6881337573746311,
+              "presetId": "5a490e73-50b7-4f63-a168-7783952dcb0d"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "f6f40976-7fcf-4fe1-aee0-d0b6087ab223",
+      "name": "Intro Storyboard",
+      "shots": [
+        {
+          "id": "146b780b-3e40-4a37-8a14-481862376633",
+          "name": "Screen 1",
+          "durationSec": 5,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "14a80111-47ff-4a52-9270-79c59fe5d062",
+          "backgroundFile": "assets/14a80111-47ff-4a52-9270-79c59fe5d062/image.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "096c4e26-4597-4f86-9325-48c580d3a3a9",
+              "zOrder": 1,
+              "x": 0.4986479842674534,
+              "y": 0.8912291689358457,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": []
+        },
+        {
+          "id": "93fc3e6b-64b7-4e85-88c6-b9e5b0bf3d51",
+          "name": "Screen 2",
+          "durationSec": 3,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "7b1240b3-170e-4e32-9bba-8b92e242c341",
+          "backgroundFile": "assets/7b1240b3-170e-4e32-9bba-8b92e242c341/image.png",
+          "backgroundKeys": [],
+          "layers": [],
+          "cameraTrack": [],
+          "effectsTrack": [
+            {
+              "t": 0.002120206489675516,
+              "presetId": "050e12e4-7a49-48dd-a8a6-c33aafb72aac"
+            }
+          ]
+        },
+        {
+          "id": "6e46d051-6fa3-4df8-92d3-3adb309eb3c0",
+          "name": "Screen 3",
+          "durationSec": 5,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "c6177a14-d170-4855-9c17-ca2a41ba6523",
+          "backgroundFile": "assets/c6177a14-d170-4855-9c17-ca2a41ba6523/image.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "f5e26865-237d-430e-a26c-90b08f76124f",
+              "zOrder": 1,
+              "x": 0.506299164208456,
+              "y": 0.10909078531750359,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": [
+            {
+              "t": 0.374492994100295,
+              "presetId": "6f04a064-afbd-4a28-b308-6f80b1b54565"
+            }
+          ]
+        },
+        {
+          "id": "150f8542-ee60-4471-b632-0055253d0098",
+          "name": "Screen 4",
+          "durationSec": 5,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "88ea2d23-f410-4bb4-a2d4-10ca3391a939",
+          "backgroundFile": "assets/88ea2d23-f410-4bb4-a2d4-10ca3391a939/image.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "dccf77c0-7425-4750-bf55-6f22bbf66bd5",
+              "zOrder": 1,
+              "x": 0.4981486602753195,
+              "y": 0.8960625204226119,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": []
+        },
+        {
+          "id": "ed471474-c735-490f-8fe8-ab445f6d7022",
+          "name": "Screen 5",
+          "durationSec": 3,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "7a55bcb6-dceb-4237-8364-3305efc920fc",
+          "backgroundFile": "assets/7a55bcb6-dceb-4237-8364-3305efc920fc/image.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "75cf6e01-4b66-4c0d-8760-39a28ce5535b",
+              "zOrder": 1,
+              "x": 0.8011499815634215,
+              "y": 0.6474921032567255,
+              "scale": 1.4395947426304405,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            },
+            {
+              "id": "308a98a6-5750-4d78-ad69-6a297aaab909",
+              "zOrder": 2,
+              "x": 0.8051791420845626,
+              "y": 0.8517862977889121,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": []
+        }
+      ]
+    },
+    {
+      "id": "c7e2d15b-ab80-4f7c-90ba-5961407cdf47",
+      "name": "Hoverboard Gift Mini Game Storyboard",
+      "shots": [
+        {
+          "id": "0ff4a40f-44bf-4e7c-ae78-fee26b026abb",
+          "name": "Screen 1",
+          "durationSec": 3,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "98bd573e-c735-432d-a7fe-104825c418f2",
+          "backgroundFile": "assets/98bd573e-c735-432d-a7fe-104825c418f2/image.png",
+          "backgroundKeys": [],
+          "layers": [
+            {
+              "id": "89a32613-8a63-45f7-89ed-4ca5394fbbea",
+              "zOrder": 1,
+              "x": 0.6670930125368729,
+              "y": 0.6516719311621829,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": true,
+              "opacity": 1,
+              "characterId": "ababee32-debd-461d-9a39-02db71eaed09",
+              "poseId": "10551381-c225-4b55-a0a9-109b229b231e",
+              "poseFile": "poses/ababee32-debd-461d-9a39-02db71eaed09_ready.png"
+            },
+            {
+              "id": "b8050451-c92a-4d8b-9d78-6dbdf8d1d49b",
+              "zOrder": 2,
+              "x": 0.19369929941002964,
+              "y": 0.7163979958610179,
+              "scale": 1.820051383986839,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "characterId": "974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762",
+              "poseId": "720de922-a09d-4b9c-a068-f74102d41572",
+              "poseFile": "poses/974cc4f0-643d-4b5a-a6c5-b7f5e0bb2762_listen.png"
+            }
+          ],
+          "cameraTrack": [],
+          "effectsTrack": []
+        }
+      ]
     }
   ],
-  "resultsTheme": "results-theme.json",
-  "mainMenuTheme": "main-menu-theme.json"
+  "schemaMinor": 0,
+  "forgeVersion": "d7cb6928acd9766e1f9092901343866374714190",
+  "contentHash": "sha256:f9ad4de8b40cac55bccadbc495f50aba36f98ff6894fa224d6e358c226b7c30f",
+  "validation": {
+    "ok": true,
+    "at": "2026-11-30T08:52:25.782Z",
+    "errors": [],
+    "warnings": [],
+    "checks": [
+      {
+        "id": "v3-ok",
+        "ok": true,
+        "level": "warning",
+        "message": "v3 ref and effect checks passed"
+      }
+    ]
+  },
+  "settings": {
+    "poseSlots": [
+      {
+        "key": "ride",
+        "label": "Ride"
+      }
+    ],
+    "assetCategories": [],
+    "encounterTypes": [
+      "battle",
+      "puzzle",
+      "minigame",
+      "story"
+    ],
+    "modules": [
+      {
+        "id": "memory_pad",
+        "label": "memory_pad",
+        "typeIds": [
+          "battle"
+        ],
+        "starKinds": [
+          "win",
+          "nomisses",
+          "timerunder"
+        ],
+        "winConditions": [
+          "locks",
+          "enemyHp",
+          "either"
+        ],
+        "attackKinds": [
+          {
+            "key": "damage",
+            "label": "Hits the Hero"
+          },
+          {
+            "key": "extendPattern",
+            "label": "Next Pattern is Longer",
+            "params": [
+              {
+                "key": "by",
+                "type": "number",
+                "min": 1,
+                "max": 3
+              }
+            ]
+          }
+        ],
+        "counterKinds": [
+          {
+            "key": "perfectRound",
+            "label": "Solve the Round with now misses"
+          }
+        ]
+      },
+      {
+        "id": "hover_test",
+        "label": "Hover test",
+        "typeIds": [
+          "minigame"
+        ],
+        "winConditions": [
+          "reachEnd",
+          "survive"
+        ],
+        "paramSpecs": [
+          {
+            "key": "lanes",
+            "type": "int",
+            "min": 1,
+            "max": 4,
+            "required": true,
+            "default": 2
+          },
+          {
+            "key": "lengthSec",
+            "type": "float",
+            "min": 0,
+            "default": 30
+          },
+          {
+            "key": "durationSec",
+            "type": "float",
+            "min": 0,
+            "default": 30
+          },
+          {
+            "key": "debrisDamage",
+            "type": "float",
+            "min": 0,
+            "default": 20
+          }
+        ]
+      }
+    ],
+    "playerLife": {
+      "pointsPerHeart": 20,
+      "startingHearts": 5,
+      "heartsDisplay": "half",
+      "refillOnEncounterStart": true,
+      "maxHearts": 10,
+      "newContainerArrivesFull": true
+    }
+  },
+  "difficultyProfiles": [
+    {
+      "id": "d9408193-78d3-45eb-8c00-357436b2cfc9",
+      "gameId": "game-neon-recall",
+      "name": "Story",
+      "heroHpMultiplier": 1.5,
+      "playbackSpeed": 0.85,
+      "attackWeightScale": 0.75,
+      "hintCharges": 3,
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "story"
+    },
+    {
+      "id": "a8602f65-ea9f-45e4-b9d1-778c8f7d0155",
+      "gameId": "game-neon-recall",
+      "name": "Normal",
+      "heroHpMultiplier": 1,
+      "playbackSpeed": 1,
+      "attackWeightScale": 1,
+      "hintCharges": 1,
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "normal"
+    },
+    {
+      "id": "ec4d9dc4-85f8-4e35-9dd0-618ff162873c",
+      "gameId": "game-neon-recall",
+      "name": "Hard",
+      "heroHpMultiplier": 0.7,
+      "playbackSpeed": 1.15,
+      "attackWeightScale": 1.25,
+      "hintCharges": 0,
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "hard"
+    }
+  ],
+  "worlds": [
+    {
+      "id": "ab016fd8-315f-4bdd-a2c7-e280994242e2",
+      "gameId": "game-neon-recall",
+      "name": "World 1",
+      "order": 1,
+      "schemaVersion": 2,
+      "createdAt": "2026-11-19T20:41:47.635Z",
+      "updatedAt": "2026-11-28T01:55:48.269Z",
+      "key": "world-1",
+      "description": "starting world",
+      "map": {
+        "backgroundAssetId": "df22e7b0-4146-41f9-94c9-b006c40cebfc",
+        "nodes": [
+          {
+            "id": "n-intro",
+            "stageId": "e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6",
+            "pos": [
+              0.04782295501840884,
+              0.9485292215351978
+            ]
+          },
+          {
+            "id": "n-the_gate",
+            "stageId": "41f22efa-b53c-428a-84af-33f3d874561f",
+            "pos": [
+              0.33262147649053364,
+              0.8216438568804492
+            ]
+          },
+          {
+            "id": "n-meet_your_mentor",
+            "stageId": "7339ad2e-41ba-4afc-bbbb-3016fce2c49e",
+            "pos": [
+              0.1647663605803513,
+              0.8415194163454325
+            ]
+          }
+        ],
+        "paths": [
+          {
+            "id": "p-n-intro-n-meet_your_mentor",
+            "from": "n-intro",
+            "to": "n-meet_your_mentor"
+          },
+          {
+            "id": "p-n-meet_your_mentor-n-the_gate",
+            "from": "n-meet_your_mentor",
+            "to": "n-the_gate"
+          }
+        ],
+        "startNodeId": "n-intro"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "id": "41f22efa-b53c-428a-84af-33f3d874561f",
+      "gameId": "game-neon-recall",
+      "worldId": "ab016fd8-315f-4bdd-a2c7-e280994242e2",
+      "name": "The Gate",
+      "order": 3,
+      "schemaVersion": 2,
+      "createdAt": "2026-11-19T20:42:30.328Z",
+      "updatedAt": "2026-11-28T01:55:32.676Z",
+      "key": "the_gate",
+      "optional": false,
+      "entryRegionId": "234fb12b-ea87-40f3-b747-1200bf57631b",
+      "entryAnchor": "a-start",
+      "clearedBy": [
+        "c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1"
+      ],
+      "unlockCondition": {
+        "flag": {
+          "flagId": "e4c0eff7-fa17-4450-a923-56a3252e19aa",
+          "op": "eq",
+          "value": true
+        }
+      },
+      "unlockAfter": [
+        "7339ad2e-41ba-4afc-bbbb-3016fce2c49e"
+      ]
+    },
+    {
+      "id": "e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6",
+      "gameId": "game-neon-recall",
+      "worldId": "ab016fd8-315f-4bdd-a2c7-e280994242e2",
+      "name": "Intro",
+      "order": 1,
+      "schemaVersion": 2,
+      "createdAt": "2026-11-20T01:04:49.898Z",
+      "updatedAt": "2026-11-28T01:53:01.442Z",
+      "key": "intro",
+      "optional": false,
+      "entryRegionId": "267db9b2-9c87-4735-a3e4-352e918fde00",
+      "entryAnchor": "a-start",
+      "clearedBy": [
+        "c533065e-c2d7-46a7-89a1-f8e7c2b0369a"
+      ]
+    },
+    {
+      "id": "7339ad2e-41ba-4afc-bbbb-3016fce2c49e",
+      "gameId": "game-neon-recall",
+      "worldId": "ab016fd8-315f-4bdd-a2c7-e280994242e2",
+      "name": "Meet Your Mentor",
+      "order": 2,
+      "schemaVersion": 2,
+      "createdAt": "2026-11-28T01:52:57.002Z",
+      "updatedAt": "2026-11-28T01:55:05.615Z",
+      "key": "meet_your_mentor",
+      "optional": false,
+      "unlockAfter": [
+        "e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6"
+      ]
+    }
+  ],
+  "regions": [
+    {
+      "id": "267db9b2-9c87-4735-a3e4-352e918fde00",
+      "gameId": "game-neon-recall",
+      "name": "Yard",
+      "backgroundAssetId": "df22e7b0-4146-41f9-94c9-b006c40cebfc",
+      "anchors": [
+        {
+          "id": "a-start",
+          "pos": [
+            0.12,
+            0.78
+          ]
+        },
+        {
+          "id": "a-mentor",
+          "pos": [
+            0.4,
+            0.7
+          ]
+        },
+        {
+          "id": "a-test",
+          "pos": [
+            0.7,
+            0.68
+          ]
+        }
+      ],
+      "edges": [
+        [
+          "a-start",
+          "a-mentor"
+        ],
+        [
+          "a-mentor",
+          "a-test"
+        ]
+      ],
+      "spawn": "a-start",
+      "hotspots": [
+        {
+          "id": "hs-mentor",
+          "anchor": "a-mentor",
+          "prompt": "Talk",
+          "triggerId": "7d67a38f-250e-4a43-8d22-bf56ad5a2a72"
+        },
+        {
+          "id": "hs-hover-test",
+          "anchor": "a-test",
+          "prompt": "Test the board",
+          "encounterId": "c533065e-c2d7-46a7-89a1-f8e7c2b0369a",
+          "triggerId": "36e6d36d-9799-4d25-97e1-e4bb1c4794bd"
+        }
+      ],
+      "exits": [
+        {
+          "id": "x-map",
+          "anchor": "a-start",
+          "toWorldMap": true
+        }
+      ],
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "region-intro-yard",
+      "stageId": "e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6"
+    },
+    {
+      "id": "234fb12b-ea87-40f3-b747-1200bf57631b",
+      "gameId": "game-neon-recall",
+      "name": "Gate approach",
+      "backgroundAssetId": "df22e7b0-4146-41f9-94c9-b006c40cebfc",
+      "anchors": [
+        {
+          "id": "a-start",
+          "pos": [
+            0.12,
+            0.78
+          ]
+        },
+        {
+          "id": "a-gate",
+          "pos": [
+            0.8,
+            0.7
+          ]
+        }
+      ],
+      "edges": [
+        [
+          "a-start",
+          "a-gate"
+        ]
+      ],
+      "spawn": "a-start",
+      "hotspots": [
+        {
+          "id": "hs-gate",
+          "anchor": "a-gate",
+          "prompt": "Hack the gate",
+          "encounterId": "c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1"
+        }
+      ],
+      "exits": [
+        {
+          "id": "x-map",
+          "anchor": "a-start",
+          "toWorldMap": true
+        }
+      ],
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "region-gate-approach",
+      "stageId": "41f22efa-b53c-428a-84af-33f3d874561f"
+    }
+  ],
+  "encounters": [
+    {
+      "id": "c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1",
+      "gameId": "game-neon-recall",
+      "stageId": "41f22efa-b53c-428a-84af-33f3d874561f",
+      "name": "Gate Drone",
+      "typeId": "battle",
+      "moduleId": "memory_pad",
+      "stars": [
+        {
+          "id": "s1",
+          "label": "Open the gate",
+          "kind": "win"
+        },
+        {
+          "id": "s2",
+          "label": "Flawless hack",
+          "kind": "nomisses"
+        },
+        {
+          "id": "s3",
+          "label": "Beat it in under 60s",
+          "kind": "timerunder"
+        }
+      ],
+      "order": 1,
+      "schemaVersion": 2,
+      "createdAt": "2026-11-19T20:49:19.761Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "sceneId": "9272113e-6dd2-48cd-a437-35c5a2659720",
+      "tuningProfileId": "80b4ff4b-3975-4e2a-986e-757936036f82",
+      "key": "enc-gate-drone",
+      "enemies": [
+        {
+          "enemyId": "8de82c52-bb8b-4af0-b2a0-e81271131b57"
+        }
+      ]
+    },
+    {
+      "id": "c533065e-c2d7-46a7-89a1-f8e7c2b0369a",
+      "gameId": "game-neon-recall",
+      "stageId": "e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6",
+      "name": "Hoverboard test",
+      "typeId": "minigame",
+      "moduleId": "hover_test",
+      "stars": [
+        {
+          "id": "s1",
+          "label": "Finish",
+          "kind": "win"
+        }
+      ],
+      "order": 1,
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "enc-hover-test",
+      "onWin": [
+        {
+          "setFlag": {
+            "flagId": "e4c0eff7-fa17-4450-a923-56a3252e19aa",
+            "value": true
+          }
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "8de82c52-bb8b-4af0-b2a0-e81271131b57",
+      "gameId": "game-neon-recall",
+      "name": "Gate Drone",
+      "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+      "moduleId": "memory_pad",
+      "winCondition": {
+        "kind": "locks",
+        "params": {
+          "count": 3
+        }
+      },
+      "stats": {},
+      "poses": {
+        "hit": "hurt",
+        "defeat": "defeat",
+        "attack": "attack_arch"
+      },
+      "schemaVersion": 2,
+      "createdAt": "2026-11-20T04:10:07.746Z",
+      "updatedAt": "2026-11-20T05:10:29.775Z",
+      "attackTableId": "0bf65a06-8c0d-4857-a6a4-602351b16811"
+    }
+  ],
+  "attackTables": [
+    {
+      "id": "0bf65a06-8c0d-4857-a6a4-602351b16811",
+      "gameId": "game-neon-recall",
+      "name": "Gate Drone attacks",
+      "moduleId": "memory_pad",
+      "selection": "weighted",
+      "noRepeatInARow": true,
+      "reveal": "roundStart",
+      "skipFinalRound": true,
+      "rows": [
+        {
+          "id": "taser_arc",
+          "label": "Taser Arc",
+          "telegraph": "",
+          "kind": "damage",
+          "weight": 60,
+          "damage": 10,
+          "counter": {
+            "kind": "perfectRound",
+            "result": "cancel"
+          },
+          "poseSlot": "attack_arch",
+          "heroPoseSlot": "hurt"
+        },
+        {
+          "id": "scan_jam",
+          "label": "Scan Jam",
+          "telegraph": "",
+          "kind": "extendPattern",
+          "weight": 25,
+          "params": {
+            "by": 1
+          },
+          "minRound": 2,
+          "counter": {
+            "kind": "perfectRound",
+            "result": "cancel"
+          }
+        },
+        {
+          "id": "alarm_pulse",
+          "label": "Alarm Pulse",
+          "telegraph": "",
+          "kind": "damage",
+          "weight": 15,
+          "damage": 20,
+          "minRound": 2,
+          "counter": {
+            "kind": "perfectRound",
+            "result": "halve"
+          }
+        }
+      ],
+      "schemaVersion": 2,
+      "createdAt": "2026-11-20T05:08:43.215Z",
+      "updatedAt": "2026-11-30T05:36:14.053Z",
+      "key": "gate_drone_attacks"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "7162109f-3b01-408d-92db-33e882c87f73",
+      "gameId": "game-neon-recall",
+      "characterId": "ababee32-debd-461d-9a39-02db71eaed09",
+      "displayName": "Mentor",
+      "role": "mentor",
+      "placements": [
+        {
+          "regionId": "267db9b2-9c87-4735-a3e4-352e918fde00",
+          "anchorId": "a-mentor",
+          "interactTriggerId": "7d67a38f-250e-4a43-8d22-bf56ad5a2a72"
+        }
+      ],
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "mentor",
+      "defaultDialogueId": "b39c1428-073f-4bef-aa7f-65f25fb6e8e5"
+    }
+  ],
+  "dialogues": [
+    {
+      "id": "b39c1428-073f-4bef-aa7f-65f25fb6e8e5",
+      "gameId": "game-neon-recall",
+      "name": "Mentor hands over the board",
+      "startNodeId": "offer",
+      "nodes": [
+        {
+          "id": "offer",
+          "speaker": "7162109f-3b01-408d-92db-33e882c87f73",
+          "text": "Take this hoverboard. Flag only — the item record comes later.",
+          "choices": [
+            {
+              "text": "Thanks",
+              "next": "give",
+              "effects": [
+                {
+                  "setFlag": {
+                    "flagId": "89d1babe-53fe-4b01-9daf-c570de0bbcd6",
+                    "value": true
+                  }
+                }
+              ]
+            },
+            {
+              "text": "Not yet",
+              "next": "later"
+            }
+          ]
+        },
+        {
+          "id": "give",
+          "speaker": "7162109f-3b01-408d-92db-33e882c87f73",
+          "text": "Try it on the lane.",
+          "effects": [
+            {
+              "returnToWorldMap": true
+            }
+          ],
+          "choices": []
+        },
+        {
+          "id": "later",
+          "speaker": "narrator",
+          "text": "The mentor waits.",
+          "choices": []
+        },
+        {
+          "id": "already",
+          "speaker": "7162109f-3b01-408d-92db-33e882c87f73",
+          "text": "You already have the board. Hit the test lane.",
+          "choices": []
+        }
+      ],
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "dlg-mentor-board",
+      "entryVariants": [
+        {
+          "condition": {
+            "flag": {
+              "flagId": "89d1babe-53fe-4b01-9daf-c570de0bbcd6",
+              "op": "eq",
+              "value": true
+            }
+          },
+          "startNodeId": "already"
+        }
+      ]
+    }
+  ],
+  "flags": [
+    {
+      "id": "89d1babe-53fe-4b01-9daf-c570de0bbcd6",
+      "gameId": "game-neon-recall",
+      "name": "Has hoverboard",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "has_hoverboard",
+      "description": "Set when the mentor hands over the board. Item records arrive in Step 5."
+    },
+    {
+      "id": "e4c0eff7-fa17-4450-a923-56a3252e19aa",
+      "gameId": "game-neon-recall",
+      "name": "Hoverboard test passed",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "hoverboard_test_passed"
+    },
+    {
+      "id": "cba1fe23-ca49-4331-a696-4f3ed7776e68",
+      "gameId": "game-neon-recall",
+      "key": "revealed_fragment_gate",
+      "name": "Gate fragment",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "description": "Auto flag for reveal token fragment_gate",
+      "schemaVersion": 2,
+      "createdAt": "2026-11-24T15:52:45.876Z",
+      "updatedAt": "2026-11-24T15:52:45.876Z"
+    },
+    {
+      "id": "c3aa95a5-0344-4243-b72f-6d78eceddbd7",
+      "gameId": "game-neon-recall",
+      "key": "life_heart_containers",
+      "name": "Heart containers",
+      "type": "int",
+      "default": 0,
+      "scope": "game",
+      "description": "Auto number flag for earned life heart containers",
+      "schemaVersion": 1,
+      "createdAt": "2026-11-30T05:36:14.053Z",
+      "updatedAt": "2026-11-30T05:36:14.053Z"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "7d67a38f-250e-4a43-8d22-bf56ad5a2a72",
+      "gameId": "game-neon-recall",
+      "name": "Talk to mentor",
+      "kind": "onHotspot",
+      "sourceRef": "hs-mentor",
+      "once": false,
+      "effects": [
+        {
+          "startDialogue": {
+            "dialogueId": "b39c1428-073f-4bef-aa7f-65f25fb6e8e5"
+          }
+        }
+      ],
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "tr-mentor-talk"
+    },
+    {
+      "id": "36e6d36d-9799-4d25-97e1-e4bb1c4794bd",
+      "gameId": "game-neon-recall",
+      "name": "Start hover test",
+      "kind": "onHotspot",
+      "sourceRef": "hs-hover-test",
+      "once": false,
+      "effects": [
+        {
+          "startEncounter": {
+            "encounterId": "c533065e-c2d7-46a7-89a1-f8e7c2b0369a"
+          }
+        }
+      ],
+      "schemaVersion": 2,
+      "createdAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "key": "tr-hover-test",
+      "condition": {
+        "flag": {
+          "flagId": "89d1babe-53fe-4b01-9daf-c570de0bbcd6",
+          "op": "eq",
+          "value": true
+        }
+      }
+    },
+    {
+      "id": "07211f91-f9db-488e-ba8c-359a5c2d6a2d",
+      "gameId": "game-neon-recall",
+      "name": "Grant Gate fragment",
+      "kind": "onEncounterWin",
+      "sourceRef": "c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1",
+      "once": false,
+      "effects": [
+        {
+          "grantRevealToken": {
+            "tokenId": "f6fddb1d-95d2-4300-ab67-38f7c01ee995"
+          }
+        },
+        {
+          "addHeartContainer": {
+            "count": 1
+          }
+        }
+      ],
+      "schemaVersion": 2,
+      "createdAt": "2026-11-24T15:52:45.874Z",
+      "updatedAt": "2026-11-30T05:36:14.053Z",
+      "key": "trg-gate-drone-win-fragment"
+    }
+  ],
+  "revealTokens": [
+    {
+      "id": "f6fddb1d-95d2-4300-ab67-38f7c01ee995",
+      "gameId": "game-neon-recall",
+      "title": "Gate fragment",
+      "text": "The last lock didn't feel like a password. It felt like something you'd lived. [TBD: final wording depends on the Gate twist, A the lock is your memory / B the drone knows you / C it's the Mentor's memory.]",
+      "order": 1,
+      "flagId": "cba1fe23-ca49-4331-a696-4f3ed7776e68",
+      "schemaVersion": 2,
+      "createdAt": "2026-11-24T15:52:45.874Z",
+      "updatedAt": "2026-11-24T15:52:45.874Z",
+      "key": "fragment_gate",
+      "chapter": "1",
+      "unlockedBy": {
+        "all": [
+          {
+            "encounterWon": {
+              "encounterId": "c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1"
+            }
+          }
+        ]
+      },
+      "canonStatus": "draft"
+    }
+  ],
+  "revealTokenRules": {
+    "held": "savedCountPerType",
+    "spenders": []
+  },
+  "tuningProfiles": [
+    {
+      "id": "0dbd5adc-dedc-4e63-a883-320730efd40a",
+      "name": "Hero Stats",
+      "params": {
+        "hp": 100,
+        "maxHP": 100,
+        "damagePerHit": 10
+      },
+      "notes": "Hero HP 100. A miss costs 10 HP and resets the current lock's input. Opened locks stay open. 0 HP is Defeat → Results."
+    },
+    {
+      "id": "80b4ff4b-3975-4e2a-986e-757936036f82",
+      "name": "Gate Drone Encounter",
+      "params": {
+        "rounds": 3,
+        "locks": 3,
+        "patternLengthLock1": 3,
+        "patternLengthLock2": 4,
+        "patternLengthLock3": 5,
+        "startPattern": "1-5-7",
+        "missDamage": 10,
+        "missResetsCurrentLock": true,
+        "openedLocksPersist": true,
+        "watchReplaysAfterLock": true,
+        "showHeroHpNextToLockStrip": true,
+        "winGoesToResults": true
+      },
+      "notes": "3 locks / 3 rounds. Pattern grows 3, then 4, then 5 from authored 1-5-7. Miss: -10 HP (of 100) and reset current lock; opened locks stay. All 3 open → gate opens, drone destroyed, Results. 0 HP → Defeat → Results. Watch replays after each lock. Replaces old enemyHP 20 / rounds 10 / patternLength 4 / target 75s."
+    },
+    {
+      "id": "4e631dfb-1fcf-4923-b141-b4e3f55257e9",
+      "name": "Classic Difficulty Profiles",
+      "params": {
+        "easy_initialPatternLength": 2,
+        "easy_mistakeTolerance": 1,
+        "easy_scoreMultiplier": 0.8,
+        "normal_initialPatternLength": 2,
+        "normal_mistakeTolerance": 0,
+        "normal_scoreMultiplier": 1,
+        "hard_initialPatternLength": 2,
+        "hard_mistakeTolerance": 0,
+        "hard_scoreMultiplier": 1.5
+      },
+      "notes": "DifficultyProfiles ScriptableObjects for Classic Endless Arcade mode"
+    },
+    {
+      "id": "5e1f184d-bea4-4f6d-ae62-fcfa21b7377a",
+      "name": "Audio",
+      "params": {
+        "basePitch": 0.75,
+        "pentatonicScale": true
+      },
+      "notes": "AudioPitchMapper for tile tones. World music loops: Neon Circuitry, Cyberpunk, Synth Sunset, Arcade Pulse, Ethereal Arcade"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "9272113e-6dd2-48cd-a437-35c5a2659720",
+      "name": "Gate Drone Encounter",
+      "storyboardId": "d43c1c66-d399-4617-ac08-b786a3076c04"
+    },
+    {
+      "id": "15e769ad-468f-4d56-b310-762f09273dea",
+      "name": "Hero Battle Results",
+      "storyboardId": "9108d042-5ed3-4f60-b350-73e0fef6927f"
+    },
+    {
+      "id": "523752e5-fb79-4451-82a8-04cdfeea4745",
+      "name": "Main Menu - Start Page",
+      "storyboardId": "4899757c-031d-4128-8bc2-c689cb8f71c5"
+    },
+    {
+      "id": "2e254fb5-6db5-40c3-9f44-9e1ddce673e2",
+      "name": "Intro",
+      "storyboardId": "f6f40976-7fcf-4fe1-aee0-d0b6087ab223"
+    },
+    {
+      "id": "a35541d5-6e4e-4aa1-abe8-0553b24ac986",
+      "name": "Hoverboard Gift Mini Game",
+      "storyboardId": "c7e2d15b-ab80-4f7c-90ba-5961407cdf47"
+    }
+  ],
+  "visualAssets": [
+    {
+      "id": "66194a46-a264-468c-a400-220f1c5bb5cc",
+      "name": "Neon Recall Arcade Main Menu Logo",
+      "category": "logo",
+      "defaultStateId": null,
+      "states": [
+        {
+          "id": "b140b27e-f116-498e-a4c4-1df52fbc4644",
+          "name": "Energized Glow",
+          "file": "library/visuals/66194a46-a264-468c-a400-220f1c5bb5cc_b140b27e-f116-498e-a4c4-1df52fbc4644.png",
+          "sha256": "a0b03ac17d2abbbc244a379a956a387a9b0e4deef898bfd97a5f9f1ea04edf05"
+        },
+        {
+          "id": "eea90cbd-0d18-44d3-9b19-c50bd4618c2e",
+          "name": "Glitch Surge",
+          "file": "library/visuals/66194a46-a264-468c-a400-220f1c5bb5cc_eea90cbd-0d18-44d3-9b19-c50bd4618c2e.png",
+          "sha256": "34782e8b1e00d2a29e96738a10e6192e7b0d75fa2a05502c7d514c2c97f4ca2a"
+        }
+      ]
+    },
+    {
+      "id": "ed0282b1-ea02-4767-a412-ca9f845d1c34",
+      "name": "Gate Security Environment",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/ed0282b1-ea02-4767-a412-ca9f845d1c34.png",
+      "sha256": "1b2c77df97711c1500d8ac67f2b815a7fcf74293ed0869d4687b2ca5bfee0310"
+    },
+    {
+      "id": "57c10978-c289-4f61-b7e1-fe5fba6dcfbc",
+      "name": "Gate Security Keypad Housing",
+      "category": "prop",
+      "defaultStateId": "ccc67123-b17e-42f7-b3df-b284f06adc16",
+      "states": [
+        {
+          "id": "ccc67123-b17e-42f7-b3df-b284f06adc16",
+          "name": "Normal",
+          "file": "library/visuals/57c10978-c289-4f61-b7e1-fe5fba6dcfbc_ccc67123-b17e-42f7-b3df-b284f06adc16.png",
+          "sha256": "c96fc39468901ea17a62d581627d4a92d9e9d9ed9cd8364783a9b1abba99d19f"
+        },
+        {
+          "id": "9340c18b-fdca-4d49-b861-082c422472fd",
+          "name": "Shorted",
+          "file": "library/visuals/57c10978-c289-4f61-b7e1-fe5fba6dcfbc_9340c18b-fdca-4d49-b861-082c422472fd.png",
+          "sha256": "d6bc96e0a4120510c743e92e78577a6b1bd1b1478fc3d8fd0aeb6231b5179226"
+        }
+      ]
+    },
+    {
+      "id": "d5420074-afb9-4775-9d42-df11a918048c",
+      "name": "Gate Security Button 1",
+      "category": "prop",
+      "defaultStateId": "b28660cb-8c5d-4f09-b4f5-593e827ce4f9",
+      "states": [
+        {
+          "id": "b28660cb-8c5d-4f09-b4f5-593e827ce4f9",
+          "name": "Idle",
+          "file": "library/visuals/d5420074-afb9-4775-9d42-df11a918048c_b28660cb-8c5d-4f09-b4f5-593e827ce4f9.png",
+          "sha256": "0bdb1725189b4b9247252f7ea68321ab624f5c199bbcfafdbe986356981fe5fc"
+        },
+        {
+          "id": "4b31ef8e-15e8-45b7-b753-05288bcac3fd",
+          "name": "Lit",
+          "file": "library/visuals/d5420074-afb9-4775-9d42-df11a918048c_4b31ef8e-15e8-45b7-b753-05288bcac3fd.png",
+          "sha256": "c32e46e405d441a7affcb5f6c955889b9771bdd4a0d785b704e91e2f71d3242e"
+        },
+        {
+          "id": "5985b72b-8cf2-4881-a26c-59eeb92c3a5c",
+          "name": "Disabled",
+          "file": "library/visuals/d5420074-afb9-4775-9d42-df11a918048c_5985b72b-8cf2-4881-a26c-59eeb92c3a5c.png",
+          "sha256": "4ae4988128941d9328b657a6cdea81c29c578852abaf8c38eeead9af9a120429"
+        }
+      ]
+    },
+    {
+      "id": "d2993adb-38ae-4a1a-8f79-fd604fe8fb49",
+      "name": "Gate Security Button 2",
+      "category": "prop",
+      "defaultStateId": "742dd0c9-86b1-4fa0-8b35-36ce4aa6b018",
+      "states": [
+        {
+          "id": "742dd0c9-86b1-4fa0-8b35-36ce4aa6b018",
+          "name": "Idle",
+          "file": "library/visuals/d2993adb-38ae-4a1a-8f79-fd604fe8fb49_742dd0c9-86b1-4fa0-8b35-36ce4aa6b018.png",
+          "sha256": "c255692828cfa5d4a989635a467aa61454f2e5cefe7cd3f124f4786c324e2d85"
+        },
+        {
+          "id": "ea3d7e26-3d5b-404f-99d5-a10be08d15bd",
+          "name": "Lit",
+          "file": "library/visuals/d2993adb-38ae-4a1a-8f79-fd604fe8fb49_ea3d7e26-3d5b-404f-99d5-a10be08d15bd.png",
+          "sha256": "a5c6760b5aee41ad4323d8c8de528f9b1b77581dbb99c59f01c88ff954637806"
+        },
+        {
+          "id": "67dfcf34-1684-4b71-a707-7b9c81398a4a",
+          "name": "Disabled",
+          "file": "library/visuals/d2993adb-38ae-4a1a-8f79-fd604fe8fb49_67dfcf34-1684-4b71-a707-7b9c81398a4a.png",
+          "sha256": "90d81a19c46db5923f546fd317195eb9c8b0495ae8d608cdc24846fee59c2847"
+        }
+      ]
+    },
+    {
+      "id": "c595556e-b872-49b7-bf38-390debdcf795",
+      "name": "Gate Security Button 3",
+      "category": "prop",
+      "defaultStateId": "a9b51435-e113-44be-adb7-fadd645e00a1",
+      "states": [
+        {
+          "id": "a9b51435-e113-44be-adb7-fadd645e00a1",
+          "name": "Idle",
+          "file": "library/visuals/c595556e-b872-49b7-bf38-390debdcf795_a9b51435-e113-44be-adb7-fadd645e00a1.png",
+          "sha256": "2a03c3f4ae9cd2580da9349d536e734351fdbbd04cec1162be7620cd5d4205d8"
+        },
+        {
+          "id": "44a1680a-ada4-4dfb-af9e-f2a222098d46",
+          "name": "Lit",
+          "file": "library/visuals/c595556e-b872-49b7-bf38-390debdcf795_44a1680a-ada4-4dfb-af9e-f2a222098d46.png",
+          "sha256": "1a16ff6d4e8e3654bea838e357f1c6cf75fbd4e699bdbfac7a6c7ed78cad6187"
+        },
+        {
+          "id": "150bc35a-5b41-40b1-a863-4becef60cb59",
+          "name": "Disabled",
+          "file": "library/visuals/c595556e-b872-49b7-bf38-390debdcf795_150bc35a-5b41-40b1-a863-4becef60cb59.png",
+          "sha256": "3985368e4684dffd5bb43bee881ff4a04b61b7fa4b023d02e6f40770ecb8ce3f"
+        }
+      ]
+    },
+    {
+      "id": "9f0561e5-d818-4aef-9322-e919c25ca521",
+      "name": "Gate Security Button 4",
+      "category": "prop",
+      "defaultStateId": "c06fee56-e81d-47e0-b083-ee5232472d93",
+      "states": [
+        {
+          "id": "c06fee56-e81d-47e0-b083-ee5232472d93",
+          "name": "Idle",
+          "file": "library/visuals/9f0561e5-d818-4aef-9322-e919c25ca521_c06fee56-e81d-47e0-b083-ee5232472d93.png",
+          "sha256": "af86b7326c149e90ce3f437216f4ebb90005e4b9a7f8edf778253580bc5a82ff"
+        },
+        {
+          "id": "16aa07cc-8e79-474a-a7c5-6cb884988a13",
+          "name": "Lit",
+          "file": "library/visuals/9f0561e5-d818-4aef-9322-e919c25ca521_16aa07cc-8e79-474a-a7c5-6cb884988a13.png",
+          "sha256": "f48bbdc494365bc0a8e7c946bdb69d4be2f5c9aeb53968f24124f75ac76903c7"
+        },
+        {
+          "id": "ede33b3d-384d-4d37-a0b8-c0df29a8342b",
+          "name": "Disabled",
+          "file": "library/visuals/9f0561e5-d818-4aef-9322-e919c25ca521_ede33b3d-384d-4d37-a0b8-c0df29a8342b.png",
+          "sha256": "35636ed45f5396dd2ecf1d7259a778654295d15122bbd6c80ee5a8529c443f72"
+        }
+      ]
+    },
+    {
+      "id": "4d9423b2-eebf-4661-939d-15848c3c22f8",
+      "name": "Gate Security Button 5",
+      "category": "prop",
+      "defaultStateId": "9c76d267-f9ae-4e67-b4d6-8cf7ee61dd5b",
+      "states": [
+        {
+          "id": "9c76d267-f9ae-4e67-b4d6-8cf7ee61dd5b",
+          "name": "Idle",
+          "file": "library/visuals/4d9423b2-eebf-4661-939d-15848c3c22f8_9c76d267-f9ae-4e67-b4d6-8cf7ee61dd5b.png",
+          "sha256": "a4676d9cdb0ecd499048d58780f745a36f9fa9b40dcc8804013112ce4d81c0be"
+        },
+        {
+          "id": "14755feb-6c46-43a4-a66c-98d53ffb45fc",
+          "name": "Lit",
+          "file": "library/visuals/4d9423b2-eebf-4661-939d-15848c3c22f8_14755feb-6c46-43a4-a66c-98d53ffb45fc.png",
+          "sha256": "29f15fa5574fc2854b8898bbe90e7070400fcd36a80c23acd7e7b1e2b83a2899"
+        },
+        {
+          "id": "7f501061-b442-4fca-95a7-b46d52c052bb",
+          "name": "Disabled",
+          "file": "library/visuals/4d9423b2-eebf-4661-939d-15848c3c22f8_7f501061-b442-4fca-95a7-b46d52c052bb.png",
+          "sha256": "433cfb66afa4d60a0ad0b8cf8058e6c27685c4855f69855b1b6bf99cca858c35"
+        }
+      ]
+    },
+    {
+      "id": "3d09e12a-6945-4f00-aeec-24c4bcb80d78",
+      "name": "Gate Security Button 6",
+      "category": "prop",
+      "defaultStateId": "df1b759c-c82d-4867-a251-a11b8b490ce5",
+      "states": [
+        {
+          "id": "df1b759c-c82d-4867-a251-a11b8b490ce5",
+          "name": "Idle",
+          "file": "library/visuals/3d09e12a-6945-4f00-aeec-24c4bcb80d78_df1b759c-c82d-4867-a251-a11b8b490ce5.png",
+          "sha256": "c1fbeaf2918fae9bba90b2b0a944ef46b0e95e4b84d8e13aec767f7e68a5d0fc"
+        },
+        {
+          "id": "660377d6-f4e8-4269-849e-9e2d15691d11",
+          "name": "Lit",
+          "file": "library/visuals/3d09e12a-6945-4f00-aeec-24c4bcb80d78_660377d6-f4e8-4269-849e-9e2d15691d11.png",
+          "sha256": "895449080fa11c442b51edb340d70607d17e9dbfbe60af54b5f98eb39105702b"
+        },
+        {
+          "id": "4308a0b8-4c19-4ef2-bfd9-c8d612a687f6",
+          "name": "Disabled",
+          "file": "library/visuals/3d09e12a-6945-4f00-aeec-24c4bcb80d78_4308a0b8-4c19-4ef2-bfd9-c8d612a687f6.png",
+          "sha256": "97f30c8d431252d6ac6fd992a902aa8b3707edd395cd210e3ee6d26e8ef96967"
+        }
+      ]
+    },
+    {
+      "id": "527861f4-b136-4b86-b1e2-1830c56c998d",
+      "name": "Gate Security Button 7",
+      "category": "prop",
+      "defaultStateId": "460c2b1f-5b09-4e9f-8f04-6d7d493a29ae",
+      "states": [
+        {
+          "id": "460c2b1f-5b09-4e9f-8f04-6d7d493a29ae",
+          "name": "Idle",
+          "file": "library/visuals/527861f4-b136-4b86-b1e2-1830c56c998d_460c2b1f-5b09-4e9f-8f04-6d7d493a29ae.png",
+          "sha256": "a62c1fa3843712c148045418733f27bc22a6accdbea534bb15961667856f64f6"
+        },
+        {
+          "id": "3bcb8179-f143-436d-a857-b19cf08e8ede",
+          "name": "Lit",
+          "file": "library/visuals/527861f4-b136-4b86-b1e2-1830c56c998d_3bcb8179-f143-436d-a857-b19cf08e8ede.png",
+          "sha256": "7ab44a650893f2e4f49063ac6b1cb93fef52f7ecaeaf53f83f469bc96ca7537c"
+        },
+        {
+          "id": "5bef3abb-d069-4353-8f38-0945f2074c84",
+          "name": "Disabled",
+          "file": "library/visuals/527861f4-b136-4b86-b1e2-1830c56c998d_5bef3abb-d069-4353-8f38-0945f2074c84.png",
+          "sha256": "b47823ccfce2916d75b52bda67f3584a6abadd3e683c1f64ffb76d2952807bb3"
+        }
+      ]
+    },
+    {
+      "id": "b64dab7f-f809-4f79-bd1d-bb545a5ee82d",
+      "name": "Gate Security Button 8",
+      "category": "prop",
+      "defaultStateId": "a5b1265d-3603-4464-bb20-2233be17c1ef",
+      "states": [
+        {
+          "id": "a5b1265d-3603-4464-bb20-2233be17c1ef",
+          "name": "Idle",
+          "file": "library/visuals/b64dab7f-f809-4f79-bd1d-bb545a5ee82d_a5b1265d-3603-4464-bb20-2233be17c1ef.png",
+          "sha256": "52feab19c62a105245c2909c5e1aa59c56be19c256a9020483c358641a89da3b"
+        },
+        {
+          "id": "6b400ee0-9613-4fa3-8556-88334c6fd612",
+          "name": "Lit",
+          "file": "library/visuals/b64dab7f-f809-4f79-bd1d-bb545a5ee82d_6b400ee0-9613-4fa3-8556-88334c6fd612.png",
+          "sha256": "32d0f0056e96a207a07ec602cd1916c764e09b84452121dcef8e2e257e620702"
+        },
+        {
+          "id": "92a37e16-3553-40af-9781-dc3a4e9fa9fc",
+          "name": "Disabled",
+          "file": "library/visuals/b64dab7f-f809-4f79-bd1d-bb545a5ee82d_92a37e16-3553-40af-9781-dc3a4e9fa9fc.png",
+          "sha256": "7f8d71ca5ee15084e7b0687643fdeb10407d60f2d201b13f892617637935c89d"
+        }
+      ]
+    },
+    {
+      "id": "e98ff7c2-c4d7-4f61-b5b7-d190f7889c8f",
+      "name": "Gate Security Button 9",
+      "category": "prop",
+      "defaultStateId": "570a18ab-3ae4-4b2a-b315-d4a336801529",
+      "states": [
+        {
+          "id": "570a18ab-3ae4-4b2a-b315-d4a336801529",
+          "name": "Idle",
+          "file": "library/visuals/e98ff7c2-c4d7-4f61-b5b7-d190f7889c8f_570a18ab-3ae4-4b2a-b315-d4a336801529.png",
+          "sha256": "2ae34133f4e1545970988204eed7b453258fdeef1bbe6edff61fbc052bb54223"
+        },
+        {
+          "id": "c37f52a9-969b-481d-82d9-932d6860aaf5",
+          "name": "Lit",
+          "file": "library/visuals/e98ff7c2-c4d7-4f61-b5b7-d190f7889c8f_c37f52a9-969b-481d-82d9-932d6860aaf5.png",
+          "sha256": "d3d162349c55647c77538063bce30c6fd15b2f1f883367a8f26e0d348f4ea718"
+        },
+        {
+          "id": "57fdd76d-e4b0-463d-a5ed-250dbd965369",
+          "name": "Disabled",
+          "file": "library/visuals/e98ff7c2-c4d7-4f61-b5b7-d190f7889c8f_57fdd76d-e4b0-463d-a5ed-250dbd965369.png",
+          "sha256": "52c85d9e3943dd2bec6c8e9f4175619c6d00b4c6191aec84aa06f97c11173fcb"
+        }
+      ]
+    },
+    {
+      "id": "d96f2317-ccf0-4086-af6a-c1d2ff941acc",
+      "name": "Gate Security Lock Indicator",
+      "category": "symbol",
+      "defaultStateId": "3296205b-9bd7-4f93-aed0-df17c7f035ef",
+      "states": [
+        {
+          "id": "3296205b-9bd7-4f93-aed0-df17c7f035ef",
+          "name": "Locked",
+          "file": "library/visuals/d96f2317-ccf0-4086-af6a-c1d2ff941acc_3296205b-9bd7-4f93-aed0-df17c7f035ef.png",
+          "sha256": "82dd4c720c1cca09820aca0402a2c8ba6c40af1c55e7ab1cdadf33f07a5cccd3"
+        },
+        {
+          "id": "d3ba6587-e596-4fc8-a530-db1ff5a4538f",
+          "name": "Unlocking",
+          "file": "library/visuals/d96f2317-ccf0-4086-af6a-c1d2ff941acc_d3ba6587-e596-4fc8-a530-db1ff5a4538f.png",
+          "sha256": "421c41c6abcd8ae42f0d8cca6d381c635e11ce35dce43c0f10945226bc092ede"
+        },
+        {
+          "id": "aedf6534-b337-4c31-9cd9-611e1ed5197a",
+          "name": "Unlocked",
+          "file": "library/visuals/d96f2317-ccf0-4086-af6a-c1d2ff941acc_aedf6534-b337-4c31-9cd9-611e1ed5197a.png",
+          "sha256": "a9a309747768c5e6a4b2b961691a4358f59f260513892c86cb7de123ae91a7d5"
+        }
+      ]
+    },
+    {
+      "id": "46100926-862f-4937-8987-38f323920c52",
+      "name": "Gate Security Lock Strip Housing",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/46100926-862f-4937-8987-38f323920c52.png",
+      "sha256": "be4e4feee6c076180858552fd399ae400819bcb9c3b4171ffcd8292cda71f222"
+    },
+    {
+      "id": "088c4235-4c6c-449f-a0ff-41b330448273",
+      "name": "Gate Security Lock Progress",
+      "category": "prop",
+      "defaultStateId": "21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd",
+      "states": [
+        {
+          "id": "21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd",
+          "name": "0 Open",
+          "file": "library/visuals/088c4235-4c6c-449f-a0ff-41b330448273_21a838e9-c2f4-46e0-9e5a-7f1e229dc9cd.png",
+          "sha256": "e68a556d6abf3d7343a95140f7c7b057f40cb04b45e444e602ab4f6dd9d51e13"
+        },
+        {
+          "id": "c5027839-3641-4699-a5bd-e23d37589945",
+          "name": "1 Open",
+          "file": "library/visuals/088c4235-4c6c-449f-a0ff-41b330448273_c5027839-3641-4699-a5bd-e23d37589945.png",
+          "sha256": "c24047d2f84a557cc99b2d8ded85a1049cef4139f0e322d2a1280c60827bc75b"
+        },
+        {
+          "id": "cce398c6-bfb8-4d3d-a0ae-b1b4ac2dd988",
+          "name": "2 Open",
+          "file": "library/visuals/088c4235-4c6c-449f-a0ff-41b330448273_cce398c6-bfb8-4d3d-a0ae-b1b4ac2dd988.png",
+          "sha256": "abf0fe33987f2a734873f2020ee00be2824b94c705383448f12fd53214fd9a07"
+        },
+        {
+          "id": "631415e7-80f5-411b-a78f-a5ab1e8ce385",
+          "name": "3 Open",
+          "file": "library/visuals/088c4235-4c6c-449f-a0ff-41b330448273_631415e7-80f5-411b-a78f-a5ab1e8ce385.png",
+          "sha256": "7c0e178a3d92351898492e6e4d9a1da82ef1739235ddf271ac01e5da6bbbf7f8"
+        }
+      ]
+    },
+    {
+      "id": "d31443a9-e4f5-4b7e-82d7-f18515bf2ee0",
+      "name": "Gate Security Power Fault Warning",
+      "category": "symbol",
+      "defaultStateId": null,
+      "image": "library/visuals/d31443a9-e4f5-4b7e-82d7-f18515bf2ee0.png",
+      "sha256": "a2409e2fadbca30423991bdac89d61a22db54ac21b1167f65ac1333d98514e22"
+    },
+    {
+      "id": "e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551",
+      "name": "Results Screen - Wrist Tablet",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551.png",
+      "sha256": "1994df0910ab4daf4062db1f2699299ab239e2e09c824a3ea97f7c59aea4a61f",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      },
+      "states": [
+        {
+          "id": "84316257-b0a7-4042-aff1-6f0f2960406e",
+          "name": "Preview Mock (review only)",
+          "file": "library/visuals/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551_84316257-b0a7-4042-aff1-6f0f2960406e.png",
+          "sha256": "be45617bdd0a5aa348e47e0a972f73d259247fc90afe23568cf1ee2cfa71475f"
+        },
+        {
+          "id": "c37e2763-eb13-4193-985e-cdaea3cc748b",
+          "name": "Mission Failed",
+          "file": "library/visuals/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551_c37e2763-eb13-4193-985e-cdaea3cc748b.png",
+          "sha256": "24a761f31a608d8c280f79786b7ecdf2c8f9f05488f617dda657bbef3026993b"
+        }
+      ]
+    },
+    {
+      "id": "5172c537-a3f5-4898-922e-52e7a10c219f",
+      "name": "Results Screen - Victory Title",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/5172c537-a3f5-4898-922e-52e7a10c219f.png",
+      "sha256": "a7eec603601ff6e194034292cc4619ed893ad1e6b67674a85bf167aa20f6aec4",
+      "pixelSize": {
+        "width": 583,
+        "height": 163
+      }
+    },
+    {
+      "id": "cc9cdba4-c648-473f-a02d-a0261a25a604",
+      "name": "Results Screen - Score Text",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/cc9cdba4-c648-473f-a02d-a0261a25a604.png",
+      "sha256": "cdd8e4d5feddf7ddd005b2cfc51b33c4bac71c1d409bb72daf2bec7ea996a123",
+      "pixelSize": {
+        "width": 185,
+        "height": 66
+      }
+    },
+    {
+      "id": "7063922a-acef-411a-816e-e4fc12e35fb0",
+      "name": "Results Screen - HP Text",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/7063922a-acef-411a-816e-e4fc12e35fb0.png",
+      "sha256": "4233635c0c845a77c90bc56c2ca67a87ee22c8f0098d8df387cd87c9fddb35eb",
+      "pixelSize": {
+        "width": 251,
+        "height": 66
+      },
+      "states": [
+        {
+          "id": "fdc78f72-977e-4030-9024-d2e5f3687631",
+          "name": "Failed (0 HP)",
+          "file": "library/visuals/7063922a-acef-411a-816e-e4fc12e35fb0_fdc78f72-977e-4030-9024-d2e5f3687631.png",
+          "sha256": "e54de40f1f73c4bae362cf7bb391c51d077a961d4cc101ef496f72ee1df30400"
+        }
+      ]
+    },
+    {
+      "id": "b7d58c4d-2ff5-4a10-8ca6-84aca8480295",
+      "name": "Results Screen - Retry Button",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/b7d58c4d-2ff5-4a10-8ca6-84aca8480295.png",
+      "sha256": "48d1f5ae956bf42ff860b326ec51f59d8a90a4b5e9a772e2d969b5f56a67ffe7",
+      "pixelSize": {
+        "width": 268,
+        "height": 113
+      },
+      "states": [
+        {
+          "id": "5778b9a3-87f6-41c3-8520-0e4e9f38372d",
+          "name": "Idle",
+          "file": "library/visuals/b7d58c4d-2ff5-4a10-8ca6-84aca8480295_5778b9a3-87f6-41c3-8520-0e4e9f38372d.png",
+          "sha256": "48d1f5ae956bf42ff860b326ec51f59d8a90a4b5e9a772e2d969b5f56a67ffe7"
+        },
+        {
+          "id": "10fc362b-8823-4d74-8701-7cf4783bbf40",
+          "name": "Hover",
+          "file": "library/visuals/b7d58c4d-2ff5-4a10-8ca6-84aca8480295_10fc362b-8823-4d74-8701-7cf4783bbf40.png",
+          "sha256": "04a614568c45cf541e472a671658e6ef77b5ac331ace5467af63939e3711d82a"
+        },
+        {
+          "id": "9970628e-81d4-452b-ae6a-399d0476948b",
+          "name": "Pressed",
+          "file": "library/visuals/b7d58c4d-2ff5-4a10-8ca6-84aca8480295_9970628e-81d4-452b-ae6a-399d0476948b.png",
+          "sha256": "9acca7b780336926829a81ff6db4e8503e6d5e919847c80700f782b4ff8b600d"
+        }
+      ]
+    },
+    {
+      "id": "30f56b04-9c2d-44d8-9768-0ef90721a085",
+      "name": "Results Screen - Title Button",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/30f56b04-9c2d-44d8-9768-0ef90721a085.png",
+      "sha256": "8847341521b9f70ef31268ef16216ab29831c69a2dff23a830a8e700e35134dd",
+      "pixelSize": {
+        "width": 268,
+        "height": 113
+      },
+      "states": [
+        {
+          "id": "b5d04d37-bcc7-434e-adce-38baf18be79e",
+          "name": "Idle",
+          "file": "library/visuals/30f56b04-9c2d-44d8-9768-0ef90721a085_b5d04d37-bcc7-434e-adce-38baf18be79e.png",
+          "sha256": "8847341521b9f70ef31268ef16216ab29831c69a2dff23a830a8e700e35134dd"
+        },
+        {
+          "id": "32739eb6-5db9-4100-aaec-67168319ad77",
+          "name": "Hover",
+          "file": "library/visuals/30f56b04-9c2d-44d8-9768-0ef90721a085_32739eb6-5db9-4100-aaec-67168319ad77.png",
+          "sha256": "578d5e3a209172f4d6c1641ec5f974b64bb4b9316f95cf770ae29ce1ddb7858c"
+        },
+        {
+          "id": "1d8fc5cb-7e35-44ed-a8d5-84cbd3c5f5f6",
+          "name": "Pressed",
+          "file": "library/visuals/30f56b04-9c2d-44d8-9768-0ef90721a085_1d8fc5cb-7e35-44ed-a8d5-84cbd3c5f5f6.png",
+          "sha256": "a38ac4aae901de4f3017f5ece23f58e3ed81002fe7dd8b084b0203127403b633"
+        }
+      ]
+    },
+    {
+      "id": "84569fed-d3ff-4f4d-8fce-2aa1a5efc493",
+      "name": "Results Screen - Mission Failed Title",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/84569fed-d3ff-4f4d-8fce-2aa1a5efc493.png",
+      "sha256": "6dfe4e48d567ef8d9e888d99db86f9d3ccf265c2f442ea1f735a016ab9693c2f",
+      "pixelSize": {
+        "width": 551,
+        "height": 240
+      }
+    },
+    {
+      "id": "6e69d418-0039-4092-a54b-41b94c254b92",
+      "name": "Results Screen - Next Button",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/6e69d418-0039-4092-a54b-41b94c254b92.png",
+      "sha256": "3199607117cf0a70db9602d5150c7c87bcea7066bd07252b799446d5e683f77e",
+      "pixelSize": {
+        "width": 268,
+        "height": 113
+      },
+      "states": [
+        {
+          "id": "e3ecddf8-433e-46de-9a51-9617ba2c4d57",
+          "name": "Idle",
+          "file": "library/visuals/6e69d418-0039-4092-a54b-41b94c254b92_e3ecddf8-433e-46de-9a51-9617ba2c4d57.png",
+          "sha256": "3199607117cf0a70db9602d5150c7c87bcea7066bd07252b799446d5e683f77e"
+        },
+        {
+          "id": "80ddc689-6517-4b63-96d6-f8db5fdb0154",
+          "name": "Hover",
+          "file": "library/visuals/6e69d418-0039-4092-a54b-41b94c254b92_80ddc689-6517-4b63-96d6-f8db5fdb0154.png",
+          "sha256": "6454623e63cc34ed184d7550a8f76aba610ebb5ad13670e59a9270635e93f51d"
+        },
+        {
+          "id": "300e4fa4-47ed-49b2-9b53-6e040acd8b5a",
+          "name": "Pressed",
+          "file": "library/visuals/6e69d418-0039-4092-a54b-41b94c254b92_300e4fa4-47ed-49b2-9b53-6e040acd8b5a.png",
+          "sha256": "5322994cd43caba9bea7d7e634ea086a7e12084af2b14f0afa8526be9d8fe3e3"
+        }
+      ]
+    },
+    {
+      "id": "56783b6c-8f02-46a4-bd19-27e8ed61d885",
+      "name": "Main Menu - Background",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/56783b6c-8f02-46a4-bd19-27e8ed61d885.png",
+      "sha256": "a919d6a0e48c0c24b0629002d922dfe601b7e2080ec96e73a3fab7cd8090b676",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "b7b5d209-d222-4b42-9da8-80aacb291207",
+      "name": "Main Menu - Start Game Button",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/b7b5d209-d222-4b42-9da8-80aacb291207.png",
+      "sha256": "5be48fa8d301ce2b8a7fc3b10a8d99cbc836e6d425423550e155b67c37f6892a",
+      "pixelSize": {
+        "width": 520,
+        "height": 110
+      },
+      "states": [
+        {
+          "id": "f63607fb-72ed-4d0a-a6b8-a462e32b1e86",
+          "name": "Idle",
+          "file": "library/visuals/b7b5d209-d222-4b42-9da8-80aacb291207_f63607fb-72ed-4d0a-a6b8-a462e32b1e86.png",
+          "sha256": "5be48fa8d301ce2b8a7fc3b10a8d99cbc836e6d425423550e155b67c37f6892a"
+        },
+        {
+          "id": "6c3288e3-081b-478c-893b-27ffa97c5ff3",
+          "name": "Hover",
+          "file": "library/visuals/b7b5d209-d222-4b42-9da8-80aacb291207_6c3288e3-081b-478c-893b-27ffa97c5ff3.png",
+          "sha256": "b10f898cd7de34d9a404ea12c9ad75a2db2b79e2b94c4730d05011be530cc6a1"
+        },
+        {
+          "id": "3574f0f5-060a-4979-bacf-dc3b071d342f",
+          "name": "Pressed",
+          "file": "library/visuals/b7b5d209-d222-4b42-9da8-80aacb291207_3574f0f5-060a-4979-bacf-dc3b071d342f.png",
+          "sha256": "5027a2379e2e5fe6e8cf3c8c97e25bbc2cb70e1496e42a5e5b7d68ea971d1347"
+        },
+        {
+          "id": "fbc32719-9487-49b5-884a-caafaf7f6a99",
+          "name": "Disabled",
+          "file": "library/visuals/b7b5d209-d222-4b42-9da8-80aacb291207_fbc32719-9487-49b5-884a-caafaf7f6a99.png",
+          "sha256": "4fcbc5d6801885f88e98b78c4b63f00e3e37dd47b741ab125f6457a5aa8317ae"
+        }
+      ]
+    },
+    {
+      "id": "f98cffbd-56e9-4be4-ac54-462fe6e45948",
+      "name": "Main Menu - Continue Button",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/f98cffbd-56e9-4be4-ac54-462fe6e45948.png",
+      "sha256": "c93e554b7e9c17a6c41599e8ab8d4f8d358c7879f25f4502c20b34b52001c924",
+      "pixelSize": {
+        "width": 520,
+        "height": 110
+      },
+      "states": [
+        {
+          "id": "c4c57ac1-a27c-437c-a52e-d2e89402785a",
+          "name": "Idle",
+          "file": "library/visuals/f98cffbd-56e9-4be4-ac54-462fe6e45948_c4c57ac1-a27c-437c-a52e-d2e89402785a.png",
+          "sha256": "c93e554b7e9c17a6c41599e8ab8d4f8d358c7879f25f4502c20b34b52001c924"
+        },
+        {
+          "id": "84503625-6cba-4c61-9bc1-bfe4a1ef138f",
+          "name": "Hover",
+          "file": "library/visuals/f98cffbd-56e9-4be4-ac54-462fe6e45948_84503625-6cba-4c61-9bc1-bfe4a1ef138f.png",
+          "sha256": "2571bd8ba25ab82123fb51ffe0c378966e61724da410d72fb8d944b55a83c730"
+        },
+        {
+          "id": "4e8e1f05-0ebe-4f73-be6b-0e701fdeab1c",
+          "name": "Pressed",
+          "file": "library/visuals/f98cffbd-56e9-4be4-ac54-462fe6e45948_4e8e1f05-0ebe-4f73-be6b-0e701fdeab1c.png",
+          "sha256": "a57646e309359d8996805d6b7699f2124dfc4faf39bca40e47e5bb684fa8c7bb"
+        },
+        {
+          "id": "f1e08a11-5eb1-4462-bdb0-1a9fac0842c3",
+          "name": "Disabled",
+          "file": "library/visuals/f98cffbd-56e9-4be4-ac54-462fe6e45948_f1e08a11-5eb1-4462-bdb0-1a9fac0842c3.png",
+          "sha256": "3c72df56630bb68cec66e15af3cae4b0d3f2e650e3cf12c1dcaf7bb98210d9d4"
+        }
+      ]
+    },
+    {
+      "id": "43331007-913c-48dd-8533-eb22bc1c3162",
+      "name": "Main Menu - Quit Button",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/43331007-913c-48dd-8533-eb22bc1c3162.png",
+      "sha256": "844558d56502bbe9a814d53169b8edc4996e2996ddb33e5f79bc5110be04e72f",
+      "pixelSize": {
+        "width": 520,
+        "height": 110
+      },
+      "states": [
+        {
+          "id": "75fb6988-041e-406f-b50e-8ce26b3dd436",
+          "name": "Idle",
+          "file": "library/visuals/43331007-913c-48dd-8533-eb22bc1c3162_75fb6988-041e-406f-b50e-8ce26b3dd436.png",
+          "sha256": "844558d56502bbe9a814d53169b8edc4996e2996ddb33e5f79bc5110be04e72f"
+        },
+        {
+          "id": "14deb90d-7c18-4655-a905-ef4d9a910597",
+          "name": "Hover",
+          "file": "library/visuals/43331007-913c-48dd-8533-eb22bc1c3162_14deb90d-7c18-4655-a905-ef4d9a910597.png",
+          "sha256": "452d6fe62e110c0fc79d7976b22fea70f9a0bd7456e87501b0571f0985af4e69"
+        },
+        {
+          "id": "079c146e-1ad7-4a3a-ac9e-ca4bdbce52fc",
+          "name": "Pressed",
+          "file": "library/visuals/43331007-913c-48dd-8533-eb22bc1c3162_079c146e-1ad7-4a3a-ac9e-ca4bdbce52fc.png",
+          "sha256": "4a264d53b27fbf6d4c9e030f1aad480f3299a3c1fa9cde3e572c0d270b80112d"
+        },
+        {
+          "id": "66e79ae7-6b26-4545-ab04-9d47c2108c23",
+          "name": "Disabled",
+          "file": "library/visuals/43331007-913c-48dd-8533-eb22bc1c3162_66e79ae7-6b26-4545-ab04-9d47c2108c23.png",
+          "sha256": "4bf41539cab33aac267c7ed1c2a0e21929ae9063b4af0d772ca46417d2244013"
+        }
+      ]
+    },
+    {
+      "id": "bc159c87-35b4-4add-bfab-264b981464e6",
+      "name": "Main Menu - Help Icon",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/bc159c87-35b4-4add-bfab-264b981464e6.png",
+      "sha256": "7612bc01965ee4ac71fb273733989ebec1842e693dabc5425cae50b8e1909b2a",
+      "pixelSize": {
+        "width": 128,
+        "height": 128
+      },
+      "states": [
+        {
+          "id": "462da857-223b-4b21-aec4-3bba557436f0",
+          "name": "Idle",
+          "file": "library/visuals/bc159c87-35b4-4add-bfab-264b981464e6_462da857-223b-4b21-aec4-3bba557436f0.png",
+          "sha256": "7612bc01965ee4ac71fb273733989ebec1842e693dabc5425cae50b8e1909b2a"
+        },
+        {
+          "id": "5314fcb0-09c2-4a55-9206-e31b73846f02",
+          "name": "Hover",
+          "file": "library/visuals/bc159c87-35b4-4add-bfab-264b981464e6_5314fcb0-09c2-4a55-9206-e31b73846f02.png",
+          "sha256": "2ee8c5c98cd668e83e58414bb880b410131793ac917b8f12ee77cabfc4f19265"
+        },
+        {
+          "id": "fe2fac92-1073-4493-b9ee-e4a66b508c8b",
+          "name": "Pressed",
+          "file": "library/visuals/bc159c87-35b4-4add-bfab-264b981464e6_fe2fac92-1073-4493-b9ee-e4a66b508c8b.png",
+          "sha256": "bae7d48b49b057e3f4ddd0907b515a70ad6e3de46ad444a6dd11e2771e2455aa"
+        }
+      ]
+    },
+    {
+      "id": "555415cb-ad8a-42a1-86d0-395b442c67e2",
+      "name": "Main Menu - Settings Icon",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/555415cb-ad8a-42a1-86d0-395b442c67e2.png",
+      "sha256": "147d88e4db54d04a6b6ff13b69e7c40288992e75fb306451987825051ac4184e",
+      "pixelSize": {
+        "width": 128,
+        "height": 128
+      },
+      "states": [
+        {
+          "id": "76ed2041-48de-4d96-9d6c-4a3ab7885659",
+          "name": "Idle",
+          "file": "library/visuals/555415cb-ad8a-42a1-86d0-395b442c67e2_76ed2041-48de-4d96-9d6c-4a3ab7885659.png",
+          "sha256": "147d88e4db54d04a6b6ff13b69e7c40288992e75fb306451987825051ac4184e"
+        },
+        {
+          "id": "2859b3d6-fe72-41f0-bc82-e2e7cbca9b9b",
+          "name": "Hover",
+          "file": "library/visuals/555415cb-ad8a-42a1-86d0-395b442c67e2_2859b3d6-fe72-41f0-bc82-e2e7cbca9b9b.png",
+          "sha256": "a780525d71aa059e8570476461d6c9694860723fe6eefe10cf9fa0d13f8ff203"
+        },
+        {
+          "id": "bab8c69c-e9eb-4bea-a5f8-72f7eda3d86c",
+          "name": "Pressed",
+          "file": "library/visuals/555415cb-ad8a-42a1-86d0-395b442c67e2_bab8c69c-e9eb-4bea-a5f8-72f7eda3d86c.png",
+          "sha256": "fbe473ce9ab237711916c64985e501e4b7a011b2066bc28e87562fc763739d77"
+        }
+      ]
+    },
+    {
+      "id": "df22e7b0-4146-41f9-94c9-b006c40cebfc",
+      "name": "world-1-map",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/visuals/df22e7b0-4146-41f9-94c9-b006c40cebfc.png",
+      "sha256": "06cbf7c49b60afdd9137162eaa15cf7562a8cc9d8828aa42a65d069b2691ffd2",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "a25d8663-740b-4c3f-9ccb-8f8c0d4dc93a",
+      "name": "Backstory 01 City",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/visuals/a25d8663-740b-4c3f-9ccb-8f8c0d4dc93a.png",
+      "sha256": "7e01ecfadcb074f25c99d6f9d9596cd4b8f31979c784721fbea06af280d0b89d",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "afc0ce48-1c96-4198-9d87-5cdb3fab01b1",
+      "name": "Backstory 02 Hero",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/visuals/afc0ce48-1c96-4198-9d87-5cdb3fab01b1.png",
+      "sha256": "a7ad962814144585d406c10b31fe14b4f5cdfbda52a397e9e38bcefc82d306be",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "85958a8e-3012-4483-b687-ad164514753c",
+      "name": "Backstory 03 Gate",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/visuals/85958a8e-3012-4483-b687-ad164514753c.png",
+      "sha256": "7a9319105a2946956a5671b280d74a0c98e7d3a6e34c410bb62bba6fed10de8d",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "14a80111-47ff-4a52-9270-79c59fe5d062",
+      "name": "Backstory v2 01 City Before",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/visuals/14a80111-47ff-4a52-9270-79c59fe5d062.png",
+      "sha256": "31d7a41a1276fe8c7371c7dcb9255827bef9db532a2dad040d9d9ef02053560b",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "7b1240b3-170e-4e32-9bba-8b92e242c341",
+      "name": "Backstory v2 02 Blackout",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/visuals/7b1240b3-170e-4e32-9bba-8b92e242c341.png",
+      "sha256": "4ddd0e8cfc2cc9f6920ff1dc28e81f27235f011f70f985701be6f154a2cbd7e0",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "c6177a14-d170-4855-9c17-ca2a41ba6523",
+      "name": "Backstory v2 03 Wake Up",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/visuals/c6177a14-d170-4855-9c17-ca2a41ba6523.png",
+      "sha256": "ec35dde04dc9bc78979e751d3869f1709669ea907d7ef4c69b79e72463ebe5d4",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "88ea2d23-f410-4bb4-a2d4-10ca3391a939",
+      "name": "Backstory v2 04 Memory",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/visuals/88ea2d23-f410-4bb4-a2d4-10ca3391a939.png",
+      "sha256": "e00d804c64f69dce94bf3e1343e5f726b2fabfa2aeedaa0e8719a8a59a5aef6e",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "7a55bcb6-dceb-4237-8364-3305efc920fc",
+      "name": "Backstory v2 05 Gate",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/visuals/7a55bcb6-dceb-4237-8364-3305efc920fc.png",
+      "sha256": "6ff87a0412b6d460fab35537d8bb8382bf23fa08234701c208e3c8a2c165a5b1",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "98bd573e-c735-432d-a7fe-104825c418f2",
+      "name": "Intro Yard Wide",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/visuals/98bd573e-c735-432d-a7fe-104825c418f2.png",
+      "sha256": "2bf3e9543c8b59443cb69b1a51cb5e3b937d8e6c4a5e6badde93f0cf23858e81",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "fbed26ea-bb9e-480f-8bf8-f406c926d06a",
+      "name": "Starter Blade Board",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/fbed26ea-bb9e-480f-8bf8-f406c926d06a.png",
+      "sha256": "3f37fa9bfdf90d31c6962f487f7eea5549dd8dccaafc385dd8058ecd60ba512f",
+      "pixelSize": {
+        "width": 1920,
+        "height": 512
+      },
+      "states": [
+        {
+          "id": "2ecc7ec1-5d51-43fc-8fb0-f872d48f35b3",
+          "name": "wake",
+          "file": "library/visuals/fbed26ea-bb9e-480f-8bf8-f406c926d06a_2ecc7ec1-5d51-43fc-8fb0-f872d48f35b3.png",
+          "sha256": "6f578cf43b7f2e8a691de7e240aafd0894112cb01d4e59bf31860e2ee839b08a"
+        },
+        {
+          "id": "b226974c-a0ae-4981-b550-a299bd68887f",
+          "name": "lit",
+          "file": "library/visuals/fbed26ea-bb9e-480f-8bf8-f406c926d06a_b226974c-a0ae-4981-b550-a299bd68887f.png",
+          "sha256": "c95f0b45a74fb2093edfa836e7e3d33b5c7415fcd317fb184f66154cb2c4791b"
+        }
+      ]
+    }
+  ],
+  "audioAssets": [
+    {
+      "id": "5d8009ac-27d1-4aed-b9e0-a92c180802fd",
+      "name": "Gate Security Keypad Press",
+      "kind": "sfx",
+      "file": "library/audio/5d8009ac-27d1-4aed-b9e0-a92c180802fd.wav",
+      "sha256": "f08f0fc9910d7f88b522efba5bba5093b93c9b6c470fcda93f0dc1199e4c208c",
+      "durationSec": 0.4
+    },
+    {
+      "id": "bb983f0c-8cda-4961-bc4a-e1a949383dfc",
+      "name": "Neon_Circuitry_World_1_loop",
+      "kind": "music",
+      "file": "library/audio/bb983f0c-8cda-4961-bc4a-e1a949383dfc.mp3",
+      "sha256": "ab946aa39231aa4e56d1059254c2b5e5896b2913e8d743b765f285a0eae2dcd0",
+      "durationSec": 4.824
+    },
+    {
+      "id": "9b8b6b5e-4f5d-4c0f-b03b-27cf35793cc7",
+      "name": "Cyberpunk_World_2_loop",
+      "kind": "music",
+      "file": "library/audio/9b8b6b5e-4f5d-4c0f-b03b-27cf35793cc7.mp3",
+      "sha256": "18672ca2a8db80694ed5d2d8b449964c3ef078bb8b8d1b6e1e29c47868ac195f",
+      "durationSec": 20.904
+    },
+    {
+      "id": "10a94af7-8a63-4c76-9504-c67f8a3477bd",
+      "name": "Synth Sunset_World_3",
+      "kind": "music",
+      "file": "library/audio/10a94af7-8a63-4c76-9504-c67f8a3477bd.mp3",
+      "sha256": "ff63e033bd2cee06f3dcc72f96004be6d14e7da065f65c34069301f33fee0742",
+      "durationSec": 20.304
+    },
+    {
+      "id": "bf213806-7588-48e3-aebe-109609f56239",
+      "name": "Arcade_Pulse_World_4",
+      "kind": "music",
+      "file": "library/audio/bf213806-7588-48e3-aebe-109609f56239.mp3",
+      "sha256": "c0e923d2620d32691fb4563b33746b148ca6cc413afc2fadbc12802814f3080c",
+      "durationSec": 17.904
+    },
+    {
+      "id": "0dc189f1-ac81-4f8e-9800-aab47f90ab33",
+      "name": "Ethereal_Arcade_World_5",
+      "kind": "music",
+      "file": "library/audio/0dc189f1-ac81-4f8e-9800-aab47f90ab33.mp3",
+      "sha256": "761efb2f9c5f488c0f633c40bf17cd63c581f714acab60b98e853a9fcf155073",
+      "durationSec": 32.208
+    },
+    {
+      "id": "a50c90cf-7536-4741-916a-9deafc68fe61",
+      "name": "Gate Security Keypad Tone 01 - C5",
+      "kind": "sfx",
+      "file": "library/audio/a50c90cf-7536-4741-916a-9deafc68fe61.wav",
+      "sha256": "095178297dfe81b5671834b36e7db54fd3386535263a57d38c4aea4b834f1734",
+      "durationSec": 0.32
+    },
+    {
+      "id": "b03725c8-3728-4995-af9e-e6a85efc2b60",
+      "name": "Gate Security Keypad Tone 02 - D5",
+      "kind": "sfx",
+      "file": "library/audio/b03725c8-3728-4995-af9e-e6a85efc2b60.wav",
+      "sha256": "b2b08a1d3e7ff8af051f53166e3e2525c63692c8b9685c8623b4a3fb6043cac7",
+      "durationSec": 0.32
+    },
+    {
+      "id": "f23c6bad-5416-4b73-9c2f-09b127bad8e4",
+      "name": "Gate Security Keypad Tone 03 - E5",
+      "kind": "sfx",
+      "file": "library/audio/f23c6bad-5416-4b73-9c2f-09b127bad8e4.wav",
+      "sha256": "abfb1121ef0eee457ea1d41bd136603bf26de7e89b2e5c25d14325fbe0dce0bd",
+      "durationSec": 0.32
+    },
+    {
+      "id": "acaeaaa4-fd44-4a4b-b24c-32c72d5898bb",
+      "name": "Gate Security Keypad Tone 04 - G5",
+      "kind": "sfx",
+      "file": "library/audio/acaeaaa4-fd44-4a4b-b24c-32c72d5898bb.wav",
+      "sha256": "e8e8a18371a3fb51c23d50dc5ab8cd4dadd9d5734eefcb053463da832f6f193f",
+      "durationSec": 0.32
+    },
+    {
+      "id": "7c8ada05-fb84-4ba8-96b4-4db92028a175",
+      "name": "Gate Security Keypad Tone 05 - A5",
+      "kind": "sfx",
+      "file": "library/audio/7c8ada05-fb84-4ba8-96b4-4db92028a175.wav",
+      "sha256": "74b7f214713abff43a383c23f12201b3813ec4ff05e401fa289101233c3a4189",
+      "durationSec": 0.32
+    },
+    {
+      "id": "ba9c2c77-d9d4-40c7-9146-008d80e34801",
+      "name": "Gate Security Keypad Tone 06 - C6",
+      "kind": "sfx",
+      "file": "library/audio/ba9c2c77-d9d4-40c7-9146-008d80e34801.wav",
+      "sha256": "df151b3ad1034e96392363f7f99cc1beabbc0762242d96fa5018eda9ccf5bc4d",
+      "durationSec": 0.32
+    },
+    {
+      "id": "46925af7-d355-4226-8392-16309be03946",
+      "name": "Gate Security Keypad Tone 07 - D6",
+      "kind": "sfx",
+      "file": "library/audio/46925af7-d355-4226-8392-16309be03946.wav",
+      "sha256": "0eeabb1a9c0c2e31d2b7ef97406dca6ad133ef9f30de73932542aff210117177",
+      "durationSec": 0.32
+    },
+    {
+      "id": "e1b7d1c8-9578-4a70-b9da-18c288240c99",
+      "name": "Gate Security Keypad Tone 08 - E6",
+      "kind": "sfx",
+      "file": "library/audio/e1b7d1c8-9578-4a70-b9da-18c288240c99.wav",
+      "sha256": "674a8f6925af1bcdfce4102b0a682f98d8e619efa27baa169809af111070cba1",
+      "durationSec": 0.32
+    },
+    {
+      "id": "cfc5af32-da8d-4547-ad54-151ccd17e985",
+      "name": "Gate Security Keypad Tone 09 - G6",
+      "kind": "sfx",
+      "file": "library/audio/cfc5af32-da8d-4547-ad54-151ccd17e985.wav",
+      "sha256": "00363bd79c58105fe6325929b6c27e7328e86d9d5e1403a344fbeaf21d161fd6",
+      "durationSec": 0.32
+    },
+    {
+      "id": "fe3cafb6-1784-4252-92f4-5cae1002fad2",
+      "name": "Gate Security Panel Short Circuit",
+      "kind": "sfx",
+      "file": "library/audio/fe3cafb6-1784-4252-92f4-5cae1002fad2.wav",
+      "sha256": "5dea54d41e295921e3345d8208c20db5f07ad029e94350c2523df9fbb62ed89d",
+      "durationSec": 2
+    },
+    {
+      "id": "016ecc69-8339-4b8d-a7c6-a2e602b32166",
+      "name": "Gate Drone Laser Hit A - Blast Crunch",
+      "kind": "sfx",
+      "file": "library/audio/016ecc69-8339-4b8d-a7c6-a2e602b32166.wav",
+      "sha256": "a0170abe9e5c071437f88dc013238023ea63e5193ec3600d888064517fce7143",
+      "durationSec": 1.5
+    },
+    {
+      "id": "32518a26-af7c-4aac-b9c4-7d66083f8577",
+      "name": "Gate Drone Laser Hit B - Arcade Zap",
+      "kind": "sfx",
+      "file": "library/audio/32518a26-af7c-4aac-b9c4-7d66083f8577.wav",
+      "sha256": "bd9a4e485d4081ac12bbb12cbd2af8c8b5a85ad3cefc674f278b4feb9b53c807",
+      "durationSec": 1.5
+    },
+    {
+      "id": "4bda72c3-ad4e-4cac-8898-d84ff1336533",
+      "name": "Gate Drone Miss A - Laser Whoosh",
+      "kind": "sfx",
+      "file": "library/audio/4bda72c3-ad4e-4cac-8898-d84ff1336533.wav",
+      "sha256": "2a411b75466f5453bcbc574eff3d7dedbb874d85e454d37af2c6da056d123ee2",
+      "durationSec": 1
+    },
+    {
+      "id": "c742109a-5e88-463f-95af-9284f4f2a3cd",
+      "name": "Gate Drone Miss B - Glitch Swish",
+      "kind": "sfx",
+      "file": "library/audio/c742109a-5e88-463f-95af-9284f4f2a3cd.wav",
+      "sha256": "d994ded60d9bb6120993c008d98f34429b6b29f3ca55eaecfe3ecf24a5c02c32",
+      "durationSec": 1
+    },
+    {
+      "id": "cc081198-66c4-4ffe-81d4-5e17cf4a49d4",
+      "name": "Gate Drone KO Finisher Sting",
+      "kind": "sfx",
+      "file": "library/audio/cc081198-66c4-4ffe-81d4-5e17cf4a49d4.wav",
+      "sha256": "16f86302709f77945542d5b7ad370c6bc78973da983b803c7959be0632e3e601",
+      "durationSec": 2
+    },
+    {
+      "id": "6a7c4aa9-6e50-4830-9b8a-ec596604fa08",
+      "name": "Gate Drone Gate Open",
+      "kind": "sfx",
+      "file": "library/audio/6a7c4aa9-6e50-4830-9b8a-ec596604fa08.wav",
+      "sha256": "4ab7a135f2b0ab8f1842af5f77c40a49380ea84e6fe595216ee55f2f9b3297e0",
+      "durationSec": 3
+    },
+    {
+      "id": "3df08b8d-6815-4c0b-a827-1d379d712034",
+      "name": "Gate Drone Defeat Sting",
+      "kind": "sfx",
+      "file": "library/audio/3df08b8d-6815-4c0b-a827-1d379d712034.wav",
+      "sha256": "769101ccffb08c062d948d2bc392887c9f0813c90a79f97f3907e9d77abb32d4",
+      "durationSec": 2.5
+    },
+    {
+      "id": "27163750-c0f2-470d-9272-af9b096f5982",
+      "name": "Intro Scrap Settle",
+      "kind": "sfx",
+      "file": "library/audio/27163750-c0f2-470d-9272-af9b096f5982.wav",
+      "sha256": "cdbc50f3a9db80b11c9b4895211c055b22d71f71f236d66e1ead1bd92b907e64",
+      "durationSec": 1
+    },
+    {
+      "id": "7524ca68-2885-4d4e-a5a9-6af9de60445c",
+      "name": "Intro Board Boot Hum",
+      "kind": "sfx",
+      "file": "library/audio/7524ca68-2885-4d4e-a5a9-6af9de60445c.wav",
+      "sha256": "35d3c2052180631df8eb2ea99ec8ade5b434840f5a6fe90903ec78362982c803",
+      "durationSec": 2
+    },
+    {
+      "id": "568acd26-211b-40de-844c-cfcdfe9c2782",
+      "name": "Intro Map Unlock",
+      "kind": "sfx",
+      "file": "library/audio/568acd26-211b-40de-844c-cfcdfe9c2782.wav",
+      "sha256": "f23207e5160671cf1538c5fa2a1cd039601ea4b4077669f914a953ab87fa6b51",
+      "durationSec": 2
+    }
+  ]
 }

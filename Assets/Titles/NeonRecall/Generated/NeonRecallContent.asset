@@ -1,0 +1,407 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c4ae415257da4ead952d9c7a4f35240, type: 3}
+  m_Name: NeonRecallContent
+  m_EditorClassIdentifier: AdventureLens.Core::AdventureLens.Core.Content.ContentDatabase
+  header:
+    schemaVersion: 3
+    schemaMinor: 0
+    contentHash: sha256:f9ad4de8b40cac55bccadbc495f50aba36f98ff6894fa224d6e358c226b7c30f
+    exportedAt: 2026-11-30T08:52:25.690Z
+    forgeVersion: d7cb6928acd9766e1f9092901343866374714190
+    gameId: game-neon-recall
+    gameName: Neon Recall
+    startWorldId: ab016fd8-315f-4bdd-a2c7-e280994242e2
+    sourceManifest: Assets/IndieForge/game-neon-recall/manifest.json
+  playerLife:
+    pointsPerHeart: 20
+    startHearts: 5
+    maxHearts: 10
+    halfHearts: 1
+    refillOnEncounterStart: 1
+  newContainerArrivesFull: 1
+  revealTokensHeld: savedCountPerType
+  flags:
+  - id: 89d1babe-53fe-4b01-9daf-c570de0bbcd6
+    key: has_hoverboard
+    name: Has hoverboard
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: e4c0eff7-fa17-4450-a923-56a3252e19aa
+    key: hoverboard_test_passed
+    name: Hoverboard test passed
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: cba1fe23-ca49-4331-a696-4f3ed7776e68
+    key: revealed_fragment_gate
+    name: Gate fragment
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: c3aa95a5-0344-4243-b72f-6d78eceddbd7
+    key: life_heart_containers
+    name: Heart containers
+    type: 1
+    scope: 0
+    defaultValue:
+      type: 1
+      boolValue: 0
+      intValue: 0
+  worlds:
+  - id: ab016fd8-315f-4bdd-a2c7-e280994242e2
+    key: world-1
+    name: World 1
+    order: 1
+  stages:
+  - id: 41f22efa-b53c-428a-84af-33f3d874561f
+    key: the_gate
+    name: The Gate
+    worldId: ab016fd8-315f-4bdd-a2c7-e280994242e2
+    order: 3
+    optional: 0
+    entryRegionId: 234fb12b-ea87-40f3-b747-1200bf57631b
+    entryAnchor: a-start
+    unlockConditionJson: '{"flag":{"flagId":"e4c0eff7-fa17-4450-a923-56a3252e19aa","op":"eq","value":true}}'
+    clearedBy:
+    - c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1
+    unlockAfter:
+    - 7339ad2e-41ba-4afc-bbbb-3016fce2c49e
+  - id: e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
+    key: intro
+    name: Intro
+    worldId: ab016fd8-315f-4bdd-a2c7-e280994242e2
+    order: 1
+    optional: 0
+    entryRegionId: 267db9b2-9c87-4735-a3e4-352e918fde00
+    entryAnchor: a-start
+    unlockConditionJson: 
+    clearedBy:
+    - c533065e-c2d7-46a7-89a1-f8e7c2b0369a
+    unlockAfter: []
+  - id: 7339ad2e-41ba-4afc-bbbb-3016fce2c49e
+    key: meet_your_mentor
+    name: Meet Your Mentor
+    worldId: ab016fd8-315f-4bdd-a2c7-e280994242e2
+    order: 2
+    optional: 0
+    entryRegionId: 
+    entryAnchor: 
+    unlockConditionJson: 
+    clearedBy: []
+    unlockAfter:
+    - e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
+  regions:
+  - id: 267db9b2-9c87-4735-a3e4-352e918fde00
+    key: region-intro-yard
+    name: Yard
+    stageId: e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
+    spawn: a-start
+    anchorIds:
+    - a-start
+    - a-mentor
+    - a-test
+    hotspots:
+    - id: hs-mentor
+      anchor: a-mentor
+      prompt: Talk
+      triggerId: 7d67a38f-250e-4a43-8d22-bf56ad5a2a72
+      encounterId: 
+    - id: hs-hover-test
+      anchor: a-test
+      prompt: Test the board
+      triggerId: 36e6d36d-9799-4d25-97e1-e4bb1c4794bd
+      encounterId: c533065e-c2d7-46a7-89a1-f8e7c2b0369a
+  - id: 234fb12b-ea87-40f3-b747-1200bf57631b
+    key: region-gate-approach
+    name: Gate approach
+    stageId: 41f22efa-b53c-428a-84af-33f3d874561f
+    spawn: a-start
+    anchorIds:
+    - a-start
+    - a-gate
+    hotspots:
+    - id: hs-gate
+      anchor: a-gate
+      prompt: Hack the gate
+      triggerId: 
+      encounterId: c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1
+  encounters:
+  - id: c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1
+    key: enc-gate-drone
+    name: Gate Drone
+    stageId: 41f22efa-b53c-428a-84af-33f3d874561f
+    typeId: battle
+    moduleId: memory_pad
+    sceneId: 9272113e-6dd2-48cd-a437-35c5a2659720
+    tuningProfileId: 80b4ff4b-3975-4e2a-986e-757936036f82
+    enemyIds:
+    - 8de82c52-bb8b-4af0-b2a0-e81271131b57
+    onWin: []
+    onLose: []
+  - id: c533065e-c2d7-46a7-89a1-f8e7c2b0369a
+    key: enc-hover-test
+    name: Hoverboard test
+    stageId: e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
+    typeId: minigame
+    moduleId: hover_test
+    sceneId: 
+    tuningProfileId: 
+    enemyIds: []
+    onWin:
+    - kind: 0
+      targetId: e4c0eff7-fa17-4450-a923-56a3252e19aa
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 1
+        intValue: 0
+      amount: 0
+    onLose: []
+  triggers:
+  - id: 7d67a38f-250e-4a43-8d22-bf56ad5a2a72
+    key: tr-mentor-talk
+    name: Talk to mentor
+    kind: 0
+    sourceRef: hs-mentor
+    once: 0
+    conditionJson: 
+    effects:
+    - kind: 5
+      targetId: b39c1428-073f-4bef-aa7f-65f25fb6e8e5
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 0
+        intValue: 0
+      amount: 0
+  - id: 36e6d36d-9799-4d25-97e1-e4bb1c4794bd
+    key: tr-hover-test
+    name: Start hover test
+    kind: 0
+    sourceRef: hs-hover-test
+    once: 0
+    conditionJson: '{"flag":{"flagId":"89d1babe-53fe-4b01-9daf-c570de0bbcd6","op":"eq","value":true}}'
+    effects:
+    - kind: 4
+      targetId: c533065e-c2d7-46a7-89a1-f8e7c2b0369a
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 0
+        intValue: 0
+      amount: 0
+  - id: 07211f91-f9db-488e-ba8c-359a5c2d6a2d
+    key: trg-gate-drone-win-fragment
+    name: Grant Gate fragment
+    kind: 3
+    sourceRef: c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1
+    once: 0
+    conditionJson: 
+    effects:
+    - kind: 9
+      targetId: f6fddb1d-95d2-4300-ab67-38f7c01ee995
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 0
+        intValue: 0
+      amount: 0
+    - kind: 11
+      targetId: 
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 0
+        intValue: 0
+      amount: 1
+  tuningProfiles:
+  - id: 0dbd5adc-dedc-4e63-a883-320730efd40a
+    name: Hero Stats
+    parameters:
+    - key: hp
+      kind: 0
+      numberValue: 100
+      boolValue: 0
+      stringValue: 
+    - key: maxHP
+      kind: 0
+      numberValue: 100
+      boolValue: 0
+      stringValue: 
+    - key: damagePerHit
+      kind: 0
+      numberValue: 10
+      boolValue: 0
+      stringValue: 
+  - id: 80b4ff4b-3975-4e2a-986e-757936036f82
+    name: Gate Drone Encounter
+    parameters:
+    - key: rounds
+      kind: 0
+      numberValue: 3
+      boolValue: 0
+      stringValue: 
+    - key: locks
+      kind: 0
+      numberValue: 3
+      boolValue: 0
+      stringValue: 
+    - key: patternLengthLock1
+      kind: 0
+      numberValue: 3
+      boolValue: 0
+      stringValue: 
+    - key: patternLengthLock2
+      kind: 0
+      numberValue: 4
+      boolValue: 0
+      stringValue: 
+    - key: patternLengthLock3
+      kind: 0
+      numberValue: 5
+      boolValue: 0
+      stringValue: 
+    - key: startPattern
+      kind: 2
+      numberValue: 0
+      boolValue: 0
+      stringValue: 1-5-7
+    - key: missDamage
+      kind: 0
+      numberValue: 10
+      boolValue: 0
+      stringValue: 
+    - key: missResetsCurrentLock
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+    - key: openedLocksPersist
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+    - key: watchReplaysAfterLock
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+    - key: showHeroHpNextToLockStrip
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+    - key: winGoesToResults
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+  - id: 4e631dfb-1fcf-4923-b141-b4e3f55257e9
+    name: Classic Difficulty Profiles
+    parameters:
+    - key: easy_initialPatternLength
+      kind: 0
+      numberValue: 2
+      boolValue: 0
+      stringValue: 
+    - key: easy_mistakeTolerance
+      kind: 0
+      numberValue: 1
+      boolValue: 0
+      stringValue: 
+    - key: easy_scoreMultiplier
+      kind: 0
+      numberValue: 0.8
+      boolValue: 0
+      stringValue: 
+    - key: normal_initialPatternLength
+      kind: 0
+      numberValue: 2
+      boolValue: 0
+      stringValue: 
+    - key: normal_mistakeTolerance
+      kind: 0
+      numberValue: 0
+      boolValue: 0
+      stringValue: 
+    - key: normal_scoreMultiplier
+      kind: 0
+      numberValue: 1
+      boolValue: 0
+      stringValue: 
+    - key: hard_initialPatternLength
+      kind: 0
+      numberValue: 2
+      boolValue: 0
+      stringValue: 
+    - key: hard_mistakeTolerance
+      kind: 0
+      numberValue: 0
+      boolValue: 0
+      stringValue: 
+    - key: hard_scoreMultiplier
+      kind: 0
+      numberValue: 1.5
+      boolValue: 0
+      stringValue: 
+  - id: 5e1f184d-bea4-4f6d-ae62-fcfa21b7377a
+    name: Audio
+    parameters:
+    - key: basePitch
+      kind: 0
+      numberValue: 0.75
+      boolValue: 0
+      stringValue: 
+    - key: pentatonicScale
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+  attackTables:
+  - id: 0bf65a06-8c0d-4857-a6a4-602351b16811
+    name: Gate Drone attacks
+    rows:
+    - id: taser_arc
+      label: Taser Arc
+      kind: damage
+      weight: 60
+      hasDamage: 1
+      damage: 10
+    - id: scan_jam
+      label: Scan Jam
+      kind: extendPattern
+      weight: 25
+      hasDamage: 0
+      damage: 0
+    - id: alarm_pulse
+      label: Alarm Pulse
+      kind: damage
+      weight: 15
+      hasDamage: 1
+      damage: 20
+  revealTokens:
+  - id: f6fddb1d-95d2-4300-ab67-38f7c01ee995
+    key: fragment_gate
+    title: Gate fragment
+    flagId: cba1fe23-ca49-4331-a696-4f3ed7776e68
+    order: 1
