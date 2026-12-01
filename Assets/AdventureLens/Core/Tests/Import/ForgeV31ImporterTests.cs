@@ -13,7 +13,7 @@ namespace AdventureLens.Core.Tests.Import
     /// has not shipped yet (commBoard, noise, phases, themeSlots, attack kinds) are checked with small
     /// in-memory inputs in the shape of Forge's published contract snippet. Nothing is baked from them.
     /// </summary>
-    public class ForgeV31ImporterTests
+    public partial class ForgeV31ImporterTests
     {
         private static string ExportRoot => Path.Combine(Application.dataPath, "IndieForge", "game-neon-recall");
         private static string ManifestPath => Path.Combine(ExportRoot, "manifest.json");
@@ -170,7 +170,7 @@ namespace AdventureLens.Core.Tests.Import
             var pair = db.FindShardSet("pair");
             Assert.AreEqual(4, pair.sequenceLength);
             CollectionAssert.AreEqual(new[] { 1, 2, 1, 2 }, pair.sequence);
-            Assert.AreSame(pair, db.FindSetOfShard(alpha.id));
+            CollectionAssert.AreEqual(new[] { pair }, db.FindSetsOfShard(alpha.id));
             var trg = db.FindTrigger("on_pair_lock");
             Assert.AreEqual(TriggerKind.OnShardLockIn, trg.kind);
             Assert.AreEqual(pair.id, trg.sourceRef);
@@ -178,12 +178,15 @@ namespace AdventureLens.Core.Tests.Import
         }
 
         [Test]
-        public void Shard_In_Two_Sets_Fails()
+        public void Shard_In_Two_Sets_Warns_And_Lists_Both_Sets()
         {
             var root = RealWithPhaseA();
             var shard = root.Get("shards").Items.First().Get("id").StringValue;
             root.Get("shardSets").Add(J($"{{\"id\":\"set-dup\",\"key\":\"dup\",\"shardIds\":[\"{shard}\"],\"sequenceLength\":1,\"major\":false}}"));
-            AssertError(Run(root), "a shard belongs to one set");
+            var r = Run(root);
+            Assert.IsTrue(r.Ok, string.Join("\n", r.Errors));
+            Assert.IsTrue(r.Warnings.Any(w => w.Contains("reuse is supported")), string.Join("\n", r.Warnings));
+            CollectionAssert.AreEqual(new[] { "pair", "dup" }, r.Database.FindSetsOfShard(shard).Select(x => x.key));
         }
 
         [Test]

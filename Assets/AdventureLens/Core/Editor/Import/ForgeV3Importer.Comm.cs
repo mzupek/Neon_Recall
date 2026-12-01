@@ -399,7 +399,8 @@ namespace AdventureLens.Core.Editor.Import
                     Db.shards.Add(rec);
                 }
 
-                var owner = new Dictionary<string, string>(StringComparer.Ordinal);
+                // A shard may belong to several sets (reuse for longer patterns); keep every set per shard.
+                var setsOfShard = new Dictionary<string, List<string>>(StringComparer.Ordinal);
                 foreach (var st in Objects("shardSets"))
                 {
                     var rec = new ShardSetRecord
@@ -417,14 +418,19 @@ namespace AdventureLens.Core.Editor.Import
 
                     foreach (var sid in rec.shardIds)
                     {
-                        if (owner.TryGetValue(sid, out var otherSet))
+                        if (!setsOfShard.TryGetValue(sid, out var sets))
                         {
-                            Error(st.Path + ".shardIds", $"shard {sid} is already in set {otherSet}; a shard belongs to one set");
+                            sets = new List<string>();
+                            setsOfShard[sid] = sets;
                         }
-                        else
+
+                        var label = rec.key ?? rec.id;
+                        if (sets.Count > 0 && !sets.Contains(label))
                         {
-                            owner[sid] = rec.key ?? rec.id;
+                            Warn(st.Path + ".shardIds", $"shard {sid} is also in set(s) {string.Join(", ", sets)}; reuse is supported (locking it again is a no-op)");
                         }
+
+                        if (!sets.Contains(label)) sets.Add(label);
                     }
 
                     if (ReqInt(st, "sequenceLength", out rec.sequenceLength) && rec.sequenceLength < 1)

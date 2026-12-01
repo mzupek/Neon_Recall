@@ -68,16 +68,20 @@ namespace AdventureLens.Core.Content
         public ModuleRegistryRecord FindModule(string id) => Find(modules, id, m => m.id, m => m.id);
         public PowerRecord FindPower(string idOrKey) => commBoard != null ? commBoard.FindPower(idOrKey) : null;
 
-        /// <summary>The set a shard belongs to (from ShardSet.shardIds only), or null.</summary>
-        public ShardSetRecord FindSetOfShard(string shardId)
+        /// <summary>
+        /// Every set a shard belongs to (from ShardSet.shardIds only), in shardSets order. A shard may be
+        /// reused by several sets (approved 2026-11-30); empty when it is in none.
+        /// </summary>
+        public List<ShardSetRecord> FindSetsOfShard(string shardId)
         {
-            if (string.IsNullOrEmpty(shardId) || shardSets == null) return null;
+            var sets = new List<ShardSetRecord>();
+            if (string.IsNullOrEmpty(shardId) || shardSets == null) return sets;
             foreach (var set in shardSets)
             {
-                if (set?.shardIds != null && set.shardIds.Contains(shardId)) return set;
+                if (set?.shardIds != null && set.shardIds.Contains(shardId)) sets.Add(set);
             }
 
-            return null;
+            return sets;
         }
 
         /// <summary>The shard that plays on a 1-based pad, or null.</summary>
