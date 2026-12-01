@@ -143,6 +143,32 @@ namespace AdventureLens.Core.Puzzles
             return this;
         }
 
+        public ModuleParams SetList(string key, params int[] values)
+        {
+            var p = new TuningParam { key = key, kind = TuningParamKind.NumberList };
+            foreach (var v in values) p.numberList.Add(v);
+            _byKey[key] = p;
+            return this;
+        }
+
+        /// <summary>A whole-number list param (NumberList with whole values).</summary>
+        public bool TryGetIntList(string key, out int[] values)
+        {
+            var p = Get(key);
+            values = null;
+            if (p == null || p.kind != TuningParamKind.NumberList || p.numberList == null) return false;
+            var list = new int[p.numberList.Count];
+            for (var i = 0; i < list.Length; i++)
+            {
+                var n = p.numberList[i];
+                if (Math.Abs(n - Math.Round(n)) > 1e-9) return false;
+                list[i] = (int)Math.Round(n);
+            }
+
+            values = list;
+            return true;
+        }
+
         public bool TryGetNumber(string key, out double value)
         {
             var p = Get(key);
@@ -252,6 +278,7 @@ namespace AdventureLens.Core.Puzzles
         private static void RegisterDefaults()
         {
             Register(MemoryPad.MemoryPadModule.TypeId, () => new MemoryPad.MemoryPadModule());
+            Register(CommBoard.CommBoardModule.TypeId, () => new CommBoard.CommBoardModule());
         }
     }
 }

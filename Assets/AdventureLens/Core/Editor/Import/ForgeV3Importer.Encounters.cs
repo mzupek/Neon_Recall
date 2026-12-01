@@ -138,9 +138,14 @@ namespace AdventureLens.Core.Editor.Import
                                 p.kind = TuningParamKind.String;
                                 p.stringValue = v.StringValue;
                             }
+                            else if (v.IsArray && IsNumberArray(v))
+                            {
+                                p.kind = TuningParamKind.NumberList;
+                                foreach (var n in v.Items) p.numberList.Add(n.NumberValue);
+                            }
                             else
                             {
-                                Warn(v.Path, "only number, true/false or text params are baked; ignored");
+                                Warn(v.Path, "only number, true/false, text or number-list params are baked; ignored");
                                 continue;
                             }
 
@@ -150,6 +155,16 @@ namespace AdventureLens.Core.Editor.Import
 
                     Db.tuningProfiles.Add(rec);
                 }
+            }
+
+            private static bool IsNumberArray(JsonNode v)
+            {
+                foreach (var n in v.Items)
+                {
+                    if (!n.IsNumber) return false;
+                }
+
+                return true;
             }
 
             private void ReadTriggers()

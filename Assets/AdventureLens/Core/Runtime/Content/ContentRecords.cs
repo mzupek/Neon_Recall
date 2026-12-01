@@ -275,7 +275,7 @@ namespace AdventureLens.Core.Content
         public List<EffectRecord> effects = new List<EffectRecord>();
     }
 
-    public enum TuningParamKind { Number, Bool, String }
+    public enum TuningParamKind { Number, Bool, String, NumberList }
 
     [Serializable]
     public sealed class TuningParam
@@ -285,6 +285,8 @@ namespace AdventureLens.Core.Content
         public double numberValue;
         public bool boolValue;
         public string stringValue;
+        /// <summary>NumberList params, e.g. comm_board sequenceLengths.</summary>
+        public List<double> numberList = new List<double>();
     }
 
     [Serializable]
