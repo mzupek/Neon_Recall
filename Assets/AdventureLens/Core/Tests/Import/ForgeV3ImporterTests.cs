@@ -486,5 +486,41 @@ namespace AdventureLens.Core.Tests.Import
             StringAssert.Contains("last good data kept", report);
             StringAssert.Contains("schemaVersion 4", report);
         }
+
+        // ---------- audio and difficulty (Step 3) ----------
+
+        [Test]
+        public void Real_Export_Bakes_All_Keypad_Tones_And_Press()
+        {
+            var r = Run(LoadReal());
+            Assert.IsTrue(r.Ok, string.Join("\n", r.Errors));
+            for (var n = 1; n <= 9; n++)
+            {
+                var tone = r.Database.FindAudioByNameContains($"Keypad Tone 0{n}");
+                Assert.IsNotNull(tone, $"Tone 0{n}");
+                Assert.AreEqual("sfx", tone.kind);
+                StringAssert.StartsWith("library/audio/", tone.file);
+            }
+
+            Assert.IsNotNull(r.Database.FindAudioByNameContains("Keypad Press"));
+        }
+
+        [Test]
+        public void Real_Export_Bakes_Difficulty_Profiles()
+        {
+            var r = Run(LoadReal());
+            Assert.IsTrue(r.Ok, string.Join("\n", r.Errors));
+            Assert.AreEqual(1.5, r.Database.FindDifficulty("story").heroHpMultiplier);
+            Assert.AreEqual(1.0, r.Database.FindDifficulty("normal").heroHpMultiplier);
+            Assert.AreEqual(0.7, r.Database.FindDifficulty("hard").heroHpMultiplier, 1e-9);
+        }
+
+        [Test]
+        public void Zero_Hero_Hp_Multiplier_Fails()
+        {
+            var root = LoadReal();
+            FindBy(root.Get("difficultyProfiles"), "key", "story").Set("heroHpMultiplier", JsonNode.NewNumber(0));
+            AssertError(Run(root), "must be a number above 0");
+        }
     }
 }

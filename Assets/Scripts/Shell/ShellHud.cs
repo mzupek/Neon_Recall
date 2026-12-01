@@ -238,6 +238,24 @@ namespace NeonRecall.Shell
             label.color = Color.white;
         }
 
+        private NeonRecall.Title.HeartsDisplay _hearts;
+
+        /// <summary>The hearts row that replaced the HP number (null until ShowHearts).</summary>
+        public NeonRecall.Title.HeartsDisplay Hearts => _hearts;
+
+        /// <summary>Step 3: show the shared life as hearts in the hero box instead of "HP x/y" and the bar.</summary>
+        public NeonRecall.Title.HeartsDisplay ShowHearts(AdventureLens.Core.Life.IPlayerLife life)
+        {
+            if (life == null) return null;
+            var box = _hpSlider != null ? _hpSlider.transform.parent : (_hpLabel != null ? _hpLabel.transform.parent : null);
+            if (box == null) return null;
+            if (_hpLabel != null) _hpLabel.gameObject.SetActive(false);
+            if (_hpSlider != null) _hpSlider.gameObject.SetActive(false);
+            if (_hearts == null) _hearts = NeonRecall.Title.HeartsDisplay.Create(box, 34f, 4f);
+            _hearts.Bind(life);
+            return _hearts;
+        }
+
         public void SetHeroHp(int current, int max)
         {
             max = Mathf.Max(1, max);

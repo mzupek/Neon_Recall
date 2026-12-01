@@ -1,0 +1,17 @@
+{
+    "name": "NeonRecall.Title",
+    "rootNamespace": "NeonRecall.Title",
+    "references": [
+        "AdventureLens.Core",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

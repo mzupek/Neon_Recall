@@ -33,6 +33,8 @@ namespace AdventureLens.Core.Content
         public List<TuningProfileRecord> tuningProfiles = new List<TuningProfileRecord>();
         public List<AttackTableRecord> attackTables = new List<AttackTableRecord>();
         public List<RevealTokenRecord> revealTokens = new List<RevealTokenRecord>();
+        public List<AudioAssetRecord> audioAssets = new List<AudioAssetRecord>();
+        public List<DifficultyProfileRecord> difficultyProfiles = new List<DifficultyProfileRecord>();
 
         public bool HasContent => header != null && !string.IsNullOrEmpty(header.contentHash);
 
@@ -45,6 +47,27 @@ namespace AdventureLens.Core.Content
         public TuningProfileRecord FindTuningProfile(string idOrName) => Find(tuningProfiles, idOrName, t => t.id, t => t.name);
         public AttackTableRecord FindAttackTable(string idOrName) => Find(attackTables, idOrName, t => t.id, t => t.name);
         public RevealTokenRecord FindRevealToken(string idOrKey) => Find(revealTokens, idOrKey, t => t.id, t => t.key);
+        public AudioAssetRecord FindAudio(string idOrName) => Find(audioAssets, idOrName, a => a.id, a => a.name);
+        public DifficultyProfileRecord FindDifficulty(string idOrKey) => Find(difficultyProfiles, idOrKey, d => d.id, d => d.key);
+
+        /// <summary>First audio asset whose name contains the text (case-insensitive), or null.</summary>
+        public AudioAssetRecord FindAudioByNameContains(string text)
+        {
+            if (string.IsNullOrEmpty(text) || audioAssets == null)
+            {
+                return null;
+            }
+
+            foreach (var a in audioAssets)
+            {
+                if (a != null && a.name != null && a.name.IndexOf(text, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return a;
+                }
+            }
+
+            return null;
+        }
 
         /// <summary>Overwrites this database with another one's data (keeps this asset's name).</summary>
         public void CopyFrom(ContentDatabase other)

@@ -411,6 +411,13 @@ namespace NeonRecall.UI
                 _hpText.color = hp > maxHp * 0.5f ? GreenHp : YellowHp;
             }
 
+            if (NeonRecall.Title.NeonRecallLifeReport.TryTake(out var life))
+            {
+                ShowHearts(life);
+                hp = life.Points;
+                maxHp = life.MaxPoints;
+            }
+
             if (_victory)
             {
                 _primaryButton.gameObject.name = NextButtonName;
@@ -425,6 +432,17 @@ namespace NeonRecall.UI
 
             DestroyDuplicateRoleLabels(_canvas != null ? _canvas.transform : transform.root);
             Debug.Log($"[ResultsController] {(_victory ? "VICTORY" : "MISSION FAILED")} score={score} hp={hp}/{maxHp}");
+        }
+
+        /// <summary>Step 3: the Adventure battle's real hearts replace the stale "HP x / y" text.</summary>
+        private void ShowHearts(NeonRecall.Title.LifeSnapshot life)
+        {
+            if (_hpText == null) return;
+            var hearts = NeonRecall.Title.HeartsDisplay.Create(_hpText.transform.parent, 44f, 6f);
+            hearts.gameObject.name = "ResultsHearts";
+            hearts.ShowSnapshot(life);
+            hearts.PlaceLike(_hpText.rectTransform);
+            _hpText.gameObject.SetActive(false);
         }
 
         private void WireButtons()

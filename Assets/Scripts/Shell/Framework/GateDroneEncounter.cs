@@ -3,7 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using AdventureLens.Core.Life;
 using NeonRecall.IndieForge;
+using NeonRecall.Title;
 using NeonRecall.Shell.GateHack;
 
 namespace NeonRecall.Shell.Framework
@@ -30,6 +32,7 @@ namespace NeonRecall.Shell.Framework
         private ForgeExportLoader _export;
         private Combatant _hero;
         private Combatant _enemy;
+        private PlayerLife _life;
         private RectTransform _uiRoot;
         private Coroutine _flow;
         private bool _running;
@@ -43,6 +46,9 @@ namespace NeonRecall.Shell.Framework
         public string TypeId => "battle";
         public MemoryGameCore Core => _core;
         public bool IsWaitingForInput => _core != null && _core.IsWaitingForInput;
+
+        /// <summary>The hero's one life (baked Forge settings.playerLife), shared by core, hero and HUD.</summary>
+        public IPlayerLife Life => _life;
 
         public ShellBattleHost Host => _host;
         public ShellHud Hud => _hud;
@@ -81,8 +87,13 @@ namespace NeonRecall.Shell.Framework
             Time.timeScale = 1f;
 
             _export = ForgeExportLoader.LoadOrThrow();
-            _core = new MemoryGameCore(_config.Memory);
-            _hero = new Combatant(_config.HeroId ?? "char-hero", _config.Memory.heroMaxHp);
+            // Step 3: one PlayerLife from the baked Forge content (NeonRecallContent.asset), shared by the
+            // core, the hero Combatant and the hearts HUD. Miss damage comes from the encounter's tuning.
+            var content = NeonRecallContent.Database;
+            _life = NeonRecallLife.CreateForEncounter(content, NeonRecallContent.DifficultyKey);
+            var memory = WithMissDamage(_config.Memory, NeonRecallLife.MissDamage(content, NeonRecallContent.GateDroneEncounterKey, _config.Memory.missDamage));
+            _core = new MemoryGameCore(memory, _life);
+            _hero = new Combatant(_config.HeroId ?? "char-hero", _life);
             // Enemy HP may be authored for future fights; ignored for Gate Drone win.
             _enemy = new Combatant(_config.EnemyId ?? "char-gate-drone", 20);
 
@@ -105,6 +116,7 @@ namespace NeonRecall.Shell.Framework
             CuePlayer.FullscreenCueActiveChanged += OnFullscreenCueActiveChanged;
             _presenter.OnEncounterBoot(_config);
             SyncHud();
+            _hud.ShowHearts(_life);
 
             _hud.SetVisible(false, immediate: true);
             _locks.SetVisible(false);
@@ -112,7 +124,8 @@ namespace NeonRecall.Shell.Framework
             _pad.SetInputEnabled(false);
 
             _flow = StartCoroutine(RunEncounter());
-            Debug.Log($"[GateDroneEncounter] Begin id={EncounterId} locks={_config.Memory.lockCount} fallback={_config.Memory.usedDefinitionFallback}");
+            Debug.Log($"[GateDroneEncounter] Begin id={EncounterId} locks={_config.Memory.lockCount} fallback={_config.Memory.usedDefinitionFallback} " +
+                      $"life={_life.Points}/{_life.MaxPoints} hearts={_life.Hearts} missDamage={memory.missDamage} baked={(content != null)}");
         }
 
         private void OnFullscreenCueActiveChanged(bool active)
@@ -249,7 +262,7 @@ namespace NeonRecall.Shell.Framework
             _core.CorrectPress += (tile, index) => _presenter.OnCorrect(tile, index);
             _core.Missed += (expected, actual, hp) =>
             {
-                _hero.Apply(new CombatEvent { Type = CombatEventType.DamageHero, Amount = _config.Memory.missDamage });
+                // The core already took the miss off the shared life; the hero Combatant reads that same life.
                 _presenter.OnMiss(expected, actual, hp);
             };
             _core.LockOpened += (opened, total) => _presenter.OnLockOpened(opened, total);
@@ -393,7 +406,7 @@ namespace NeonRecall.Shell.Framework
         private void SyncHud()
         {
             if (_hud == null || _core == null) return;
-            _hud.SetHeroHp(_core.HeroHp, _config.Memory.heroMaxHp);
+            _hud.SetHeroHp(_core.HeroHp, _life != null ? _life.MaxPoints : _config.Memory.heroMaxHp);
             _hud.SetRound(Mathf.Min(_core.LocksOpened + 1, _config.Memory.lockCount), _config.Memory.lockCount);
             _hud.SetLocksOpened(_core.LocksOpened);
         }
@@ -411,6 +424,7 @@ namespace NeonRecall.Shell.Framework
                 NextRouteHint = "Results"
             };
             if (won) result.Rewards.Flags.Add("gate_drone_cleared");
+            NeonRecallLifeReport.Record(_life);
 
             ProgressionService.ApplyResult(result, EncounterId);
             StoryDirector.NotifyEncounterCompleted(EncounterId, won);
@@ -421,6 +435,22 @@ namespace NeonRecall.Shell.Framework
                 if (won) _host.ReportWin();
                 else _host.ReportLoss();
             }
+        }
+
+        private static MemoryGameConfig WithMissDamage(MemoryGameConfig src, int missDamage)
+        {
+            return new MemoryGameConfig
+            {
+                heroMaxHp = src.heroMaxHp,
+                missDamage = missDamage,
+                lockCount = src.lockCount,
+                patternLengths = src.patternLengths,
+                startPattern = src.startPattern,
+                missResetsCurrentLock = src.missResetsCurrentLock,
+                openedLocksPersist = src.openedLocksPersist,
+                usedDefinitionFallback = src.usedDefinitionFallback,
+                sourceNotes = src.sourceNotes
+            };
         }
 
         private void OnDestroy()

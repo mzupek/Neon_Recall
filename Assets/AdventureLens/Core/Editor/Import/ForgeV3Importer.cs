@@ -163,6 +163,8 @@ namespace AdventureLens.Core.Editor.Import
                 ReadDialogues();
                 ReadRevealTokens();
                 ReadScenes();
+                ReadAudioAssets();
+                ReadDifficultyProfiles();
                 if (_o.VerifyFiles)
                 {
                     VerifyFiles();

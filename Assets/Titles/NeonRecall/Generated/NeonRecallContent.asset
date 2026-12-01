@@ -405,3 +405,182 @@ MonoBehaviour:
     title: Gate fragment
     flagId: cba1fe23-ca49-4331-a696-4f3ed7776e68
     order: 1
+  audioAssets:
+  - id: 5d8009ac-27d1-4aed-b9e0-a92c180802fd
+    name: Gate Security Keypad Press
+    kind: sfx
+    file: library/audio/5d8009ac-27d1-4aed-b9e0-a92c180802fd.wav
+    sha256: f08f0fc9910d7f88b522efba5bba5093b93c9b6c470fcda93f0dc1199e4c208c
+    durationSec: 0.4
+  - id: bb983f0c-8cda-4961-bc4a-e1a949383dfc
+    name: Neon_Circuitry_World_1_loop
+    kind: music
+    file: library/audio/bb983f0c-8cda-4961-bc4a-e1a949383dfc.mp3
+    sha256: ab946aa39231aa4e56d1059254c2b5e5896b2913e8d743b765f285a0eae2dcd0
+    durationSec: 4.824
+  - id: 9b8b6b5e-4f5d-4c0f-b03b-27cf35793cc7
+    name: Cyberpunk_World_2_loop
+    kind: music
+    file: library/audio/9b8b6b5e-4f5d-4c0f-b03b-27cf35793cc7.mp3
+    sha256: 18672ca2a8db80694ed5d2d8b449964c3ef078bb8b8d1b6e1e29c47868ac195f
+    durationSec: 20.904
+  - id: 10a94af7-8a63-4c76-9504-c67f8a3477bd
+    name: Synth Sunset_World_3
+    kind: music
+    file: library/audio/10a94af7-8a63-4c76-9504-c67f8a3477bd.mp3
+    sha256: ff63e033bd2cee06f3dcc72f96004be6d14e7da065f65c34069301f33fee0742
+    durationSec: 20.304
+  - id: bf213806-7588-48e3-aebe-109609f56239
+    name: Arcade_Pulse_World_4
+    kind: music
+    file: library/audio/bf213806-7588-48e3-aebe-109609f56239.mp3
+    sha256: c0e923d2620d32691fb4563b33746b148ca6cc413afc2fadbc12802814f3080c
+    durationSec: 17.904
+  - id: 0dc189f1-ac81-4f8e-9800-aab47f90ab33
+    name: Ethereal_Arcade_World_5
+    kind: music
+    file: library/audio/0dc189f1-ac81-4f8e-9800-aab47f90ab33.mp3
+    sha256: 761efb2f9c5f488c0f633c40bf17cd63c581f714acab60b98e853a9fcf155073
+    durationSec: 32.208
+  - id: a50c90cf-7536-4741-916a-9deafc68fe61
+    name: Gate Security Keypad Tone 01 - C5
+    kind: sfx
+    file: library/audio/a50c90cf-7536-4741-916a-9deafc68fe61.wav
+    sha256: 095178297dfe81b5671834b36e7db54fd3386535263a57d38c4aea4b834f1734
+    durationSec: 0.32
+  - id: b03725c8-3728-4995-af9e-e6a85efc2b60
+    name: Gate Security Keypad Tone 02 - D5
+    kind: sfx
+    file: library/audio/b03725c8-3728-4995-af9e-e6a85efc2b60.wav
+    sha256: b2b08a1d3e7ff8af051f53166e3e2525c63692c8b9685c8623b4a3fb6043cac7
+    durationSec: 0.32
+  - id: f23c6bad-5416-4b73-9c2f-09b127bad8e4
+    name: Gate Security Keypad Tone 03 - E5
+    kind: sfx
+    file: library/audio/f23c6bad-5416-4b73-9c2f-09b127bad8e4.wav
+    sha256: abfb1121ef0eee457ea1d41bd136603bf26de7e89b2e5c25d14325fbe0dce0bd
+    durationSec: 0.32
+  - id: acaeaaa4-fd44-4a4b-b24c-32c72d5898bb
+    name: Gate Security Keypad Tone 04 - G5
+    kind: sfx
+    file: library/audio/acaeaaa4-fd44-4a4b-b24c-32c72d5898bb.wav
+    sha256: e8e8a18371a3fb51c23d50dc5ab8cd4dadd9d5734eefcb053463da832f6f193f
+    durationSec: 0.32
+  - id: 7c8ada05-fb84-4ba8-96b4-4db92028a175
+    name: Gate Security Keypad Tone 05 - A5
+    kind: sfx
+    file: library/audio/7c8ada05-fb84-4ba8-96b4-4db92028a175.wav
+    sha256: 74b7f214713abff43a383c23f12201b3813ec4ff05e401fa289101233c3a4189
+    durationSec: 0.32
+  - id: ba9c2c77-d9d4-40c7-9146-008d80e34801
+    name: Gate Security Keypad Tone 06 - C6
+    kind: sfx
+    file: library/audio/ba9c2c77-d9d4-40c7-9146-008d80e34801.wav
+    sha256: df151b3ad1034e96392363f7f99cc1beabbc0762242d96fa5018eda9ccf5bc4d
+    durationSec: 0.32
+  - id: 46925af7-d355-4226-8392-16309be03946
+    name: Gate Security Keypad Tone 07 - D6
+    kind: sfx
+    file: library/audio/46925af7-d355-4226-8392-16309be03946.wav
+    sha256: 0eeabb1a9c0c2e31d2b7ef97406dca6ad133ef9f30de73932542aff210117177
+    durationSec: 0.32
+  - id: e1b7d1c8-9578-4a70-b9da-18c288240c99
+    name: Gate Security Keypad Tone 08 - E6
+    kind: sfx
+    file: library/audio/e1b7d1c8-9578-4a70-b9da-18c288240c99.wav
+    sha256: 674a8f6925af1bcdfce4102b0a682f98d8e619efa27baa169809af111070cba1
+    durationSec: 0.32
+  - id: cfc5af32-da8d-4547-ad54-151ccd17e985
+    name: Gate Security Keypad Tone 09 - G6
+    kind: sfx
+    file: library/audio/cfc5af32-da8d-4547-ad54-151ccd17e985.wav
+    sha256: 00363bd79c58105fe6325929b6c27e7328e86d9d5e1403a344fbeaf21d161fd6
+    durationSec: 0.32
+  - id: fe3cafb6-1784-4252-92f4-5cae1002fad2
+    name: Gate Security Panel Short Circuit
+    kind: sfx
+    file: library/audio/fe3cafb6-1784-4252-92f4-5cae1002fad2.wav
+    sha256: 5dea54d41e295921e3345d8208c20db5f07ad029e94350c2523df9fbb62ed89d
+    durationSec: 2
+  - id: 016ecc69-8339-4b8d-a7c6-a2e602b32166
+    name: Gate Drone Laser Hit A - Blast Crunch
+    kind: sfx
+    file: library/audio/016ecc69-8339-4b8d-a7c6-a2e602b32166.wav
+    sha256: a0170abe9e5c071437f88dc013238023ea63e5193ec3600d888064517fce7143
+    durationSec: 1.5
+  - id: 32518a26-af7c-4aac-b9c4-7d66083f8577
+    name: Gate Drone Laser Hit B - Arcade Zap
+    kind: sfx
+    file: library/audio/32518a26-af7c-4aac-b9c4-7d66083f8577.wav
+    sha256: bd9a4e485d4081ac12bbb12cbd2af8c8b5a85ad3cefc674f278b4feb9b53c807
+    durationSec: 1.5
+  - id: 4bda72c3-ad4e-4cac-8898-d84ff1336533
+    name: Gate Drone Miss A - Laser Whoosh
+    kind: sfx
+    file: library/audio/4bda72c3-ad4e-4cac-8898-d84ff1336533.wav
+    sha256: 2a411b75466f5453bcbc574eff3d7dedbb874d85e454d37af2c6da056d123ee2
+    durationSec: 1
+  - id: c742109a-5e88-463f-95af-9284f4f2a3cd
+    name: Gate Drone Miss B - Glitch Swish
+    kind: sfx
+    file: library/audio/c742109a-5e88-463f-95af-9284f4f2a3cd.wav
+    sha256: d994ded60d9bb6120993c008d98f34429b6b29f3ca55eaecfe3ecf24a5c02c32
+    durationSec: 1
+  - id: cc081198-66c4-4ffe-81d4-5e17cf4a49d4
+    name: Gate Drone KO Finisher Sting
+    kind: sfx
+    file: library/audio/cc081198-66c4-4ffe-81d4-5e17cf4a49d4.wav
+    sha256: 16f86302709f77945542d5b7ad370c6bc78973da983b803c7959be0632e3e601
+    durationSec: 2
+  - id: 6a7c4aa9-6e50-4830-9b8a-ec596604fa08
+    name: Gate Drone Gate Open
+    kind: sfx
+    file: library/audio/6a7c4aa9-6e50-4830-9b8a-ec596604fa08.wav
+    sha256: 4ab7a135f2b0ab8f1842af5f77c40a49380ea84e6fe595216ee55f2f9b3297e0
+    durationSec: 3
+  - id: 3df08b8d-6815-4c0b-a827-1d379d712034
+    name: Gate Drone Defeat Sting
+    kind: sfx
+    file: library/audio/3df08b8d-6815-4c0b-a827-1d379d712034.wav
+    sha256: 769101ccffb08c062d948d2bc392887c9f0813c90a79f97f3907e9d77abb32d4
+    durationSec: 2.5
+  - id: 27163750-c0f2-470d-9272-af9b096f5982
+    name: Intro Scrap Settle
+    kind: sfx
+    file: library/audio/27163750-c0f2-470d-9272-af9b096f5982.wav
+    sha256: cdbc50f3a9db80b11c9b4895211c055b22d71f71f236d66e1ead1bd92b907e64
+    durationSec: 1
+  - id: 7524ca68-2885-4d4e-a5a9-6af9de60445c
+    name: Intro Board Boot Hum
+    kind: sfx
+    file: library/audio/7524ca68-2885-4d4e-a5a9-6af9de60445c.wav
+    sha256: 35d3c2052180631df8eb2ea99ec8ade5b434840f5a6fe90903ec78362982c803
+    durationSec: 2
+  - id: 568acd26-211b-40de-844c-cfcdfe9c2782
+    name: Intro Map Unlock
+    kind: sfx
+    file: library/audio/568acd26-211b-40de-844c-cfcdfe9c2782.wav
+    sha256: f23207e5160671cf1538c5fa2a1cd039601ea4b4077669f914a953ab87fa6b51
+    durationSec: 2
+  difficultyProfiles:
+  - id: d9408193-78d3-45eb-8c00-357436b2cfc9
+    key: story
+    name: Story
+    heroHpMultiplier: 1.5
+    playbackSpeed: 0.85
+    attackWeightScale: 0.75
+    hintCharges: 3
+  - id: a8602f65-ea9f-45e4-b9d1-778c8f7d0155
+    key: normal
+    name: Normal
+    heroHpMultiplier: 1
+    playbackSpeed: 1
+    attackWeightScale: 1
+    hintCharges: 1
+  - id: ec4d9dc4-85f8-4e35-9dd0-618ff162873c
+    key: hard
+    name: Hard
+    heroHpMultiplier: 0.7
+    playbackSpeed: 1.15
+    attackWeightScale: 1.25
+    hintCharges: 0

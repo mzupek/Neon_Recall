@@ -72,6 +72,7 @@ namespace NeonRecall.IndieForge
             IndexManifest();
             IndexStoryboard();
             ValidateAllIds();
+            MergeBakedAudio();
             Debug.Log($"[ForgeExportLoader] Loaded {Root} shots={Storyboard.shots.Count} assets={_assets.Count}");
         }
 
@@ -420,6 +421,22 @@ namespace NeonRecall.IndieForge
         {
             if (!_clips.TryGetValue(clipId, out var clip)) throw new InvalidDataException($"Clip missing: {clipId}");
             return Path.Combine(Root, clip.file.Replace('/', Path.DirectorySeparatorChar));
+        }
+
+        /// <summary>
+        /// Step 3: storyboard.json is an older sidecar and lists only some audio. Add the rest from the baked
+        /// Forge manifest (audioAssets) so name lookups (e.g. "Tone 03") find them. Default export only.
+        /// </summary>
+        private void MergeBakedAudio()
+        {
+            if (!string.Equals(Root, DefaultExportRoot, StringComparison.OrdinalIgnoreCase)) return;
+            var db = NeonRecall.Title.NeonRecallContent.Database;
+            if (db == null || db.audioAssets == null) return;
+            foreach (var a in db.audioAssets)
+            {
+                if (a == null || string.IsNullOrEmpty(a.id) || _audio.ContainsKey(a.id)) continue;
+                _audio[a.id] = new StoryboardAudio { id = a.id, name = a.name, kind = a.kind, file = a.file, durationSec = a.durationSec };
+            }
         }
 
         public AudioClip LoadAudio(string audioId)

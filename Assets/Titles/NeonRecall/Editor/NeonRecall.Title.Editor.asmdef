@@ -1,0 +1,20 @@
+{
+    "name": "NeonRecall.Title.Editor",
+    "rootNamespace": "NeonRecall.Title.Editor",
+    "references": [
+        "AdventureLens.Core",
+        "AdventureLens.Core.Editor",
+        "NeonRecall.Title"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

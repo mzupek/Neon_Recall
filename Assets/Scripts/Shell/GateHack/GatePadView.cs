@@ -28,7 +28,7 @@ namespace NeonRecall.Shell.GateHack
             go.transform.SetParent(parent, false);
             var view = go.AddComponent<GatePadView>();
             view._loader = loader;
-            view._keypadPress = keypadPress != null ? keypadPress : GateKeypadAudio.LoadPressOrThrow();
+            view._keypadPress = keypadPress != null ? keypadPress : ResolvePress();
             view.Build();
             return view;
         }
@@ -103,8 +103,20 @@ namespace NeonRecall.Shell.GateHack
         {
             // Button N → Tone 0N (button 5 = Tone 05 / A5). Resources first (device-safe),
             // then Forge export sidecar names if present.
+            // Step 3: the tone comes from the baked Forge manifest (audioAssets), via Resources/Audio/Forge/{id}.
+            var fromManifest = NeonRecall.Title.NeonRecallContent.LoadKeypadTone(buttonNumber);
+            if (fromManifest != null) return fromManifest;
+            Debug.LogWarning($"[GatePadView] Forge Tone 0{buttonNumber} not in baked content; using Resources/{GateKeypadAudio.ResourcesFolder}.");
             var clip = GateKeypadAudio.LoadToneOrThrow(buttonNumber);
             return clip;
+        }
+
+        private static AudioClip ResolvePress()
+        {
+            var fromManifest = NeonRecall.Title.NeonRecallContent.LoadKeypadPress();
+            if (fromManifest != null) return fromManifest;
+            Debug.LogWarning($"[GatePadView] Forge Keypad Press not in baked content; using Resources/{GateKeypadAudio.ResourcesFolder}.");
+            return GateKeypadAudio.LoadPressOrThrow();
         }
 
         public void HandlePress(int buttonNumber)

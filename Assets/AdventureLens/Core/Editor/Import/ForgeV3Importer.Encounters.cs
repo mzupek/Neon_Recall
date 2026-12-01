@@ -226,6 +226,75 @@ namespace AdventureLens.Core.Editor.Import
                 }
             }
 
+            private void ReadAudioAssets()
+            {
+                foreach (var a in Objects("audioAssets"))
+                {
+                    var rec = new AudioAssetRecord
+                    {
+                        id = OptString(a, "id"),
+                        name = ReqString(a, "name"),
+                        kind = OptString(a, "kind"),
+                        file = ReqString(a, "file"),
+                        sha256 = OptString(a, "sha256")
+                    };
+                    var duration = a.Get("durationSec");
+                    if (duration != null && duration.IsNumber)
+                    {
+                        rec.durationSec = (float)duration.NumberValue;
+                    }
+
+                    Db.audioAssets.Add(rec);
+                }
+            }
+
+            private void ReadDifficultyProfiles()
+            {
+                foreach (var d in Objects("difficultyProfiles"))
+                {
+                    var rec = new DifficultyProfileRecord
+                    {
+                        id = OptString(d, "id"),
+                        key = ReqString(d, "key"),
+                        name = OptString(d, "name")
+                    };
+                    rec.heroHpMultiplier = ReqPositive(d, "heroHpMultiplier");
+                    rec.playbackSpeed = OptPositive(d, "playbackSpeed");
+                    rec.attackWeightScale = OptPositive(d, "attackWeightScale");
+                    OptInt(d, "hintCharges", out rec.hintCharges);
+                    Db.difficultyProfiles.Add(rec);
+                }
+            }
+
+            private double ReqPositive(JsonNode owner, string key)
+            {
+                var v = owner.Get(key);
+                if (v == null)
+                {
+                    Error(owner.Path + "." + key, "missing");
+                    return 1;
+                }
+
+                return CheckPositive(v);
+            }
+
+            private double OptPositive(JsonNode owner, string key)
+            {
+                var v = owner.Get(key);
+                return v == null ? 1 : CheckPositive(v);
+            }
+
+            private double CheckPositive(JsonNode v)
+            {
+                if (!v.IsNumber || v.NumberValue <= 0)
+                {
+                    Error(v.Path, $"must be a number above 0 (found {v.ToJson()})");
+                    return 1;
+                }
+
+                return v.NumberValue;
+            }
+
             private void CheckDamageParams(JsonNode ps)
             {
                 foreach (var key in ps.Keys)

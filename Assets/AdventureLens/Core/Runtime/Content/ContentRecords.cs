@@ -215,6 +215,33 @@ namespace AdventureLens.Core.Content
         public List<AttackRowRecord> rows = new List<AttackRowRecord>();
     }
 
+    /// <summary>One Forge audioAssets entry. The clip itself ships via Resources (see the title's loader).</summary>
+    [Serializable]
+    public sealed class AudioAssetRecord
+    {
+        public string id;
+        public string name;
+        /// <summary>"sfx" or "music".</summary>
+        public string kind;
+        /// <summary>Package-relative file, e.g. library/audio/&lt;id&gt;.wav.</summary>
+        public string file;
+        public string sha256;
+        public float durationSec;
+    }
+
+    /// <summary>One Forge difficultyProfiles entry.</summary>
+    [Serializable]
+    public sealed class DifficultyProfileRecord
+    {
+        public string id;
+        public string key;
+        public string name;
+        public double heroHpMultiplier = 1;
+        public double playbackSpeed = 1;
+        public double attackWeightScale = 1;
+        public int hintCharges;
+    }
+
     [Serializable]
     public sealed class RevealTokenRecord
     {

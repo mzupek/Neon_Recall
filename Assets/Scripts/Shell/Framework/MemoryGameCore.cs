@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AdventureLens.Core.Life;
 using NeonRecall.IndieForge;
 
 namespace NeonRecall.Shell.Framework
@@ -30,6 +31,7 @@ namespace NeonRecall.Shell.Framework
     public sealed class MemoryGameCore
     {
         private readonly MemoryGameConfig _config;
+        private readonly IPlayerLife _life;
         private readonly List<int> _pattern = new List<int>();
         private readonly List<int> _extensionPool = new List<int> { 3, 9, 2, 8, 4, 6 };
 
@@ -41,6 +43,9 @@ namespace NeonRecall.Shell.Framework
         public bool IsWaitingForInput => Phase == MemoryPhase.YourTurn;
         public MemoryGameConfig Config => _config;
 
+        /// <summary>The shared hero life when one was given (Step 3); null keeps the old int HP.</summary>
+        public IPlayerLife Life => _life;
+
         public event Action<MemoryPhase> PhaseChanged;
         public event Action<IReadOnlyList<int>, int> WatchStarted; // pattern, lockIndex
         public event Action OnYourTurn;
@@ -51,14 +56,21 @@ namespace NeonRecall.Shell.Framework
         public event Action Lost;
 
         public MemoryGameCore(MemoryGameConfig config = null)
+            : this(config, null)
+        {
+        }
+
+        /// <summary>Misses damage <paramref name="life"/>; HeroHp mirrors its points.</summary>
+        public MemoryGameCore(MemoryGameConfig config, IPlayerLife life)
         {
             _config = config ?? MemoryGameConfig.CreateMattDefaults();
-            HeroHp = _config.heroMaxHp;
+            _life = life;
+            HeroHp = _life != null ? _life.Points : _config.heroMaxHp;
         }
 
         public void StartEncounter()
         {
-            HeroHp = _config.heroMaxHp;
+            HeroHp = _life != null ? _life.Points : _config.heroMaxHp;
             LocksOpened = 0;
             InputIndex = 0;
             BuildPatternForCurrentLock();
@@ -138,7 +150,15 @@ namespace NeonRecall.Shell.Framework
 
         private void ApplyMiss(int expected, int actual)
         {
-            HeroHp = Math.Max(0, HeroHp - Math.Max(0, _config.missDamage));
+            if (_life != null)
+            {
+                _life.Damage(Math.Max(0, _config.missDamage));
+                HeroHp = _life.Points;
+            }
+            else
+            {
+                HeroHp = Math.Max(0, HeroHp - Math.Max(0, _config.missDamage));
+            }
             if (_config.missResetsCurrentLock)
             {
                 InputIndex = 0;
