@@ -1,7 +1,7 @@
 namespace NeonRecall.Shell.Framework
 {
     /// <summary>
-    /// Forge storyboard sidecar (d43c1c66) shot names used as presentation cues.
+    /// Forge manifest storyboard (d43c1c66) shot names used as presentation cues.
     /// Game logic stays in charge — these are look-ups only.
     /// </summary>
     public static class PresentationShotCues
@@ -19,9 +19,5 @@ namespace NeonRecall.Shell.Framework
         public const string Miss = "Miss";
         public const string FinisherKo = "Finisher KO";
         public const string Defeat = "Defeat";
-
-        // Known Forge clip ids today (re-export picks up replacements with no code change).
-        public const string HitClipId = "ef59207f-d87d-463b-abcb-7276bb7f9599";
-        public const string MissUsesIntroClipId = "e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f";
     }
 }

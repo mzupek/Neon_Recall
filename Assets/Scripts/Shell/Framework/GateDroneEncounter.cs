@@ -170,7 +170,7 @@ namespace NeonRecall.Shell.Framework
             SyncHud();
             _hud.ShowHearts(_life);
             // SW9: the Wrist Comm face beside the shared hearts (absent until Forge exports the slot and commBoard).
-            WristCommHud.Attach(_hud, AdventureSessionService.Current.Comm);
+            WristCommHud.Attach(_hud, AdventureSessionService.Current.Comm, _export);
 
             _hud.SetVisible(false, immediate: true);
             _locks.SetVisible(false);

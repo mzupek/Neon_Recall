@@ -172,6 +172,7 @@ namespace NeonRecall.IndieForge
         public string defaultStateId;
         public string image;
         public string thumbnail;
+        public List<string> tags = new List<string>();
         public List<StoryboardAssetState> states = new List<StoryboardAssetState>();
     }
 

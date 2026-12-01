@@ -7,8 +7,9 @@ using UnityEngine;
 namespace NeonRecall.IndieForge
 {
     /// <summary>
-    /// Loads schema v1/v2 Indie Forge export + storyboard sidecar from disk.
-    /// Resolves poses, clips, assets/states, audio, and presets by id. Missing ids throw.
+    /// Loads a Forge export from disk. When the manifest has storyboards[] with shots,
+    /// those drive the cues (clips, stills, audio blocks). Otherwise falls back to the
+    /// legacy storyboard.json sidecar. Missing referenced ids throw.
     /// </summary>
     public sealed class ForgeExportLoader
     {
@@ -60,14 +61,24 @@ namespace NeonRecall.IndieForge
             }
 
             string manifestPath = Path.Combine(Root, "manifest.json");
-            string storyboardPath = Path.Combine(Root, "storyboard.json");
             if (!File.Exists(manifestPath)) throw new FileNotFoundException(manifestPath);
-            if (!File.Exists(storyboardPath)) throw new FileNotFoundException(storyboardPath);
 
             Manifest = JsonConvert.DeserializeObject<ExportManifest>(File.ReadAllText(manifestPath))
                        ?? throw new InvalidDataException("manifest.json deserialized null");
-            Storyboard = JsonConvert.DeserializeObject<StoryboardData>(File.ReadAllText(storyboardPath))
-                         ?? throw new InvalidDataException("storyboard.json deserialized null");
+
+            if (HasManifestStoryboards(Manifest))
+            {
+                Storyboard = MapStoryboardsFromManifest(Manifest);
+                Debug.Log($"[ForgeExportLoader] Cues from manifest storyboards[] (shots={Storyboard.shots.Count})");
+            }
+            else
+            {
+                string storyboardPath = Path.Combine(Root, "storyboard.json");
+                if (!File.Exists(storyboardPath)) throw new FileNotFoundException(storyboardPath);
+                Storyboard = JsonConvert.DeserializeObject<StoryboardData>(File.ReadAllText(storyboardPath))
+                             ?? throw new InvalidDataException("storyboard.json deserialized null");
+                Debug.Log("[ForgeExportLoader] Manifest has no storyboards[]; fell back to storyboard.json");
+            }
 
             IndexManifest();
             IndexStoryboard();
@@ -82,6 +93,178 @@ namespace NeonRecall.IndieForge
             {
                 _characters[character.id] = character;
             }
+
+            foreach (var clip in Manifest.clips ?? new List<ExportClip>())
+            {
+                if (clip == null || string.IsNullOrEmpty(clip.id)) continue;
+                _clips[clip.id] = new StoryboardClip
+                {
+                    id = clip.id,
+                    moment = clip.moment,
+                    file = clip.file,
+                    durationSec = clip.durationSec
+                };
+            }
+
+            foreach (var audio in Manifest.audioAssets ?? new List<StoryboardAudio>())
+            {
+                if (audio == null || string.IsNullOrEmpty(audio.id) || _audio.ContainsKey(audio.id)) continue;
+                _audio[audio.id] = audio;
+            }
+
+            foreach (var preset in Manifest.presets ?? new List<ExportPreset>())
+            {
+                if (preset == null || string.IsNullOrEmpty(preset.id) || _presets.ContainsKey(preset.id)) continue;
+                _presets[preset.id] = new StoryboardPreset
+                {
+                    id = preset.id,
+                    type = preset.type,
+                    paramsObject = preset.paramsObject
+                };
+            }
+        }
+
+        /// <summary>True when the v3 manifest carries playable storyboard shots (not just id/name refs).</summary>
+        public static bool HasManifestStoryboards(ExportManifest manifest)
+        {
+            if (manifest?.storyboards == null) return false;
+            foreach (var board in manifest.storyboards)
+            {
+                if (board?.shots != null && board.shots.Count > 0) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Build the runtime storyboard from manifest storyboards[]. Gate Drone shots
+        /// (d43c1c66) win on name collisions so cue lookups stay stable. Does not invent audio.
+        /// </summary>
+        public static StoryboardData MapStoryboardsFromManifest(ExportManifest manifest)
+        {
+            var data = new StoryboardData
+            {
+                schemaVersion = manifest != null ? manifest.schemaVersion : 0,
+                gameId = manifest?.game != null ? manifest.game.id : null
+            };
+            if (manifest == null) return data;
+
+            var boards = new List<ExportStoryboardRef>();
+            const string gateId = "d43c1c66-d399-4617-ac08-b786a3076c04";
+            foreach (var board in manifest.storyboards ?? new List<ExportStoryboardRef>())
+            {
+                if (board != null && board.id == gateId) boards.Insert(0, board);
+                else if (board != null) boards.Add(board);
+            }
+
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (boards.Count > 0)
+            {
+                data.storyboard = new StoryboardMeta { id = boards[0].id, name = boards[0].name };
+            }
+
+            foreach (var board in boards)
+            {
+                foreach (var src in board.shots ?? new List<ExportShot>())
+                {
+                    if (src == null) continue;
+                    var shot = MapShot(src);
+                    data.shots.Add(shot);
+                    if (!string.IsNullOrEmpty(shot.name))
+                    {
+                        if (names.Add(shot.name) && data.storyboard != null)
+                        {
+                            data.storyboard.shotIds.Add(shot.id);
+                        }
+                    }
+
+                    foreach (var layer in src.layers ?? new List<ExportLayer>())
+                    {
+                        if (layer == null || string.IsNullOrEmpty(layer.poseId) || string.IsNullOrEmpty(layer.poseFile)) continue;
+                        bool exists = false;
+                        foreach (var pose in data.poses)
+                        {
+                            if (pose.id == layer.poseId) { exists = true; break; }
+                        }
+                        if (exists) continue;
+                        data.poses.Add(new StoryboardPoseRef
+                        {
+                            id = layer.poseId,
+                            characterId = layer.characterId,
+                            file = layer.poseFile
+                        });
+                    }
+                }
+            }
+
+            return data;
+        }
+
+        internal static StoryboardShot MapShot(ExportShot src)
+        {
+            var shot = new StoryboardShot
+            {
+                id = src.id,
+                name = src.name,
+                durationSec = src.durationSec,
+                notes = src.notes,
+                aspect = src.aspectRatio != null ? src.aspectRatio.width + ":" + src.aspectRatio.height : null,
+                camera = src.cameraTrack ?? new List<StoryboardCameraKey>(),
+                effects = src.effectsTrack ?? new List<StoryboardEffectKey>(),
+                backgroundKeys = src.backgroundKeys ?? new List<StoryboardBackgroundKey>()
+            };
+
+            var blocks = new List<StoryboardAudioBlock>();
+            if (src.audioTrack != null) blocks.AddRange(src.audioTrack);
+            if (src.audioBlocks != null)
+            {
+                foreach (var b in src.audioBlocks)
+                {
+                    if (b != null && !blocks.Contains(b)) blocks.Add(b);
+                }
+            }
+            shot.audioBlocks = blocks;
+
+            bool hasBg = !string.IsNullOrEmpty(src.backgroundClipId)
+                         || !string.IsNullOrEmpty(src.backgroundVisualAssetId)
+                         || !string.IsNullOrEmpty(src.backgroundFile)
+                         || !string.IsNullOrEmpty(src.backgroundImage);
+            if (hasBg)
+            {
+                shot.background = new StoryboardBackground
+                {
+                    clipId = src.backgroundClipId,
+                    visualAssetId = src.backgroundVisualAssetId,
+                    image = !string.IsNullOrEmpty(src.backgroundFile) ? src.backgroundFile : src.backgroundImage
+                };
+            }
+
+            foreach (var layer in src.layers ?? new List<ExportLayer>())
+            {
+                if (layer == null) continue;
+                shot.layers.Add(new StoryboardLayer
+                {
+                    id = layer.id,
+                    z = layer.zOrder,
+                    x = layer.x,
+                    y = layer.y,
+                    scale = layer.scale,
+                    rotation = layer.rotation,
+                    flipX = layer.flipX,
+                    opacity = layer.opacity,
+                    visible = layer.visible,
+                    visibleFromSec = layer.visibleFromSec,
+                    visibleToSec = layer.visibleToSec,
+                    characterId = layer.characterId,
+                    poseId = layer.poseId,
+                    visualAssetId = layer.visualAssetId,
+                    assetStateId = layer.assetStateId,
+                    text = layer.text,
+                    clipId = layer.clipId,
+                    keys = layer.keys ?? new List<StoryboardLayerKey>()
+                });
+            }
+
+            return shot;
         }
 
         private void IndexStoryboard()
@@ -141,7 +324,7 @@ namespace NeonRecall.IndieForge
             foreach (var shot in Storyboard.shots ?? new List<StoryboardShot>())
             {
                 _shotsById[shot.id] = shot;
-                if (!string.IsNullOrEmpty(shot.name))
+                if (!string.IsNullOrEmpty(shot.name) && !_shotsByName.ContainsKey(shot.name))
                 {
                     _shotsByName[shot.name] = shot;
                 }

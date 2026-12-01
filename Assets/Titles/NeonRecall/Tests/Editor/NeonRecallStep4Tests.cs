@@ -82,7 +82,7 @@ namespace NeonRecall.Title.Tests
 
             var indicator = loader.FindAssetByNameContains("Lock Indicator");
             Assert.IsNotNull(indicator);
-            StringAssert.StartsWith("assets/", indicator.states[0].file, "storyboard.json entries still win");
+            StringAssert.StartsWith("library/visuals/", indicator.states[0].file, "manifest visualAssets is the art source");
         }
 
         [Test]

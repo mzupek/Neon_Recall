@@ -57,7 +57,7 @@ namespace NeonRecall.Shell.Framework
             _player.SetCharacterPose(_loader.DroneCharacterId, "ready", false);
             _player.LayoutBattleFighters();
             _player.SetFightersVisible(true);
-            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+            ApplyEstablishBackground();
             Debug.Log("[StoryboardBattlePresenter] Boot — fighters visible, wide camera");
         }
 
@@ -285,7 +285,7 @@ namespace NeonRecall.Shell.Framework
             }
             else
             {
-                _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+                ApplyEstablishBackground();
                 yield return new WaitForSecondsRealtime(0.15f);
             }
         }
@@ -393,7 +393,7 @@ namespace NeonRecall.Shell.Framework
         private void RestageBattleAfterBoot()
         {
             _player.StopAll();
-            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+            ApplyEstablishBackground();
             _player.LayoutBattleFighters();
             SetIdlePoses();
             _player.SetFightersVisible(true);
@@ -403,7 +403,7 @@ namespace NeonRecall.Shell.Framework
         private void LayoutBattleStaging()
         {
             _player.StopAll();
-            _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+            ApplyEstablishBackground();
             _player.LayoutBattleFighters();
             SetIdlePoses();
             _player.SetFightersVisible(true);
@@ -419,7 +419,7 @@ namespace NeonRecall.Shell.Framework
             }
             else
             {
-                _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+                ApplyEstablishBackground();
             }
 
             _player.LayoutBattleFighters();
@@ -436,7 +436,7 @@ namespace NeonRecall.Shell.Framework
             }
             else
             {
-                _player.SetStillBackground("backgrounds/1793895282747-01_establish.png");
+                ApplyEstablishBackground();
             }
 
             _player.LayoutBattleFighters();
@@ -453,6 +453,15 @@ namespace NeonRecall.Shell.Framework
         }
 
         private void SetIdlePoses() => ApplyPosePair("ready", "ready");
+
+        private void ApplyEstablishBackground()
+        {
+            var shot = TryGetShot(PresentationShotCues.Establish);
+            var image = shot != null && shot.background != null ? shot.background.image : null;
+            _player.SetStillBackground(!string.IsNullOrEmpty(image)
+                ? image
+                : "backgrounds/1793895282747-01_establish.png");
+        }
 
         private StoryboardShot TryGetShot(string name)
         {

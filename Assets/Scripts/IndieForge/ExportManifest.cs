@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace NeonRecall.IndieForge
 {
@@ -16,6 +18,9 @@ namespace NeonRecall.IndieForge
 
         /// <summary>Manifest v3 art list (Forge visualAssets). Fills in art the storyboard sidecar does not list.</summary>
         public List<StoryboardAsset> visualAssets = new List<StoryboardAsset>();
+
+        /// <summary>Manifest audio catalog (stings, music, noise). Shots reference these by id when they have audio blocks.</summary>
+        public List<StoryboardAudio> audioAssets = new List<StoryboardAudio>();
     }
 
     [Serializable]
@@ -61,6 +66,8 @@ namespace NeonRecall.IndieForge
     {
         public string id;
         public string type;
+        [JsonProperty("params")]
+        public JObject paramsObject;
     }
 
     [Serializable]
@@ -68,5 +75,58 @@ namespace NeonRecall.IndieForge
     {
         public string id;
         public string name;
+        public List<ExportShot> shots = new List<ExportShot>();
+    }
+
+    [Serializable]
+    public class ExportShot
+    {
+        public string id;
+        public string name;
+        public float durationSec;
+        public string notes;
+        public ExportAspectRatio aspectRatio;
+        public string backgroundImage;
+        public string backgroundFile;
+        public string backgroundVisualAssetId;
+        public string backgroundClipId;
+        public List<ExportLayer> layers = new List<ExportLayer>();
+        public List<StoryboardAudioBlock> audioTrack = new List<StoryboardAudioBlock>();
+        public List<StoryboardAudioBlock> audioBlocks = new List<StoryboardAudioBlock>();
+        public List<StoryboardCameraKey> cameraTrack = new List<StoryboardCameraKey>();
+        public List<StoryboardEffectKey> effectsTrack = new List<StoryboardEffectKey>();
+        public List<StoryboardBackgroundKey> backgroundKeys = new List<StoryboardBackgroundKey>();
+    }
+
+    [Serializable]
+    public class ExportAspectRatio
+    {
+        public int width;
+        public int height;
+    }
+
+    /// <summary>Manifest shot layer. Forge uses zOrder and poseFile; the sidecar used z and pose ids only.</summary>
+    [Serializable]
+    public class ExportLayer
+    {
+        public string id;
+        public int zOrder;
+        public float x = 0.5f;
+        public float y = 0.5f;
+        public float scale = 1f;
+        public float rotation;
+        public bool flipX;
+        public float opacity = 1f;
+        public bool visible = true;
+        public float? visibleFromSec;
+        public float? visibleToSec;
+        public string characterId;
+        public string poseId;
+        public string poseFile;
+        public string visualAssetId;
+        public string assetStateId;
+        public string text;
+        public string clipId;
+        public List<StoryboardLayerKey> keys = new List<StoryboardLayerKey>();
     }
 }

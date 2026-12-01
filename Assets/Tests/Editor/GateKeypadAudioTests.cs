@@ -56,8 +56,8 @@ namespace NeonRecall.Tests.EditMode
             Assert.DoesNotThrow(() => loader.GetClipAbsolutePath(hit.background.clipId));
 
             var miss = loader.GetShotByNameOrThrow("Miss");
-            Assert.IsFalse(string.IsNullOrEmpty(miss.background.clipId));
-            Assert.DoesNotThrow(() => loader.GetClipAbsolutePath(miss.background.clipId));
+            Assert.IsTrue(miss.background == null || string.IsNullOrEmpty(miss.background.clipId),
+                "Miss has no authored clip; the cue skips the video cleanly");
 
             var finisher = loader.GetShotByNameOrThrow("Finisher KO");
             Assert.IsFalse(string.IsNullOrEmpty(finisher.background.image));
