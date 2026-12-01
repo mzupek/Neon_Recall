@@ -59,12 +59,21 @@ namespace AdventureLens.Core.Editor.Import
                     }
                 }
 
+                // 3.1 (schemaMinor >= 1): JSON-block lines join the packaged-file lines. Minor 0 stays files-only.
+                var coversBlocks = Db.header.schemaMinor >= 1;
+                if (coversBlocks)
+                {
+                    entries.AddRange(ForgeContentHash.CollectBlocks(_root));
+                }
+
                 var computed = ForgeContentHash.Compute(entries);
                 _r.ComputedContentHash = computed;
                 var declared = Db.header.contentHash;
                 if (declared != null && !string.Equals(declared, computed, StringComparison.OrdinalIgnoreCase))
                 {
-                    Error("$.contentHash", $"does not match the files on disk (manifest {declared}, files {computed}). Re-export from Forge");
+                    Error("$.contentHash", coversBlocks
+                        ? $"does not match the files on disk and the 3.1 JSON blocks (manifest {declared}, computed {computed}). Re-export from Forge"
+                        : $"does not match the files on disk (manifest {declared}, files {computed}). Re-export from Forge");
                 }
             }
 

@@ -1030,9 +1030,11 @@ namespace AdventureLens.Core.Editor.Import
                     }
                 }
 
-                if (Db.shards.Count > 0 || Db.shardSets.Count > 0 || Db.commBoard.present || Db.noiseProfiles.Count > 0 || Db.themeSlots.Count > 0)
+                // From schemaMinor 1 contentHash covers the 3.1 JSON blocks (VerifyFiles). A minor-0 manifest carrying
+                // 3.1 data still has a files-only hash, so its 3.1 collections are not covered.
+                if (Db.header.schemaMinor < 1 && (Db.shards.Count > 0 || Db.shardSets.Count > 0 || Db.commBoard.present || Db.noiseProfiles.Count > 0 || Db.themeSlots.Count > 0))
                 {
-                    Warn("$.contentHash", "3.1 coverage of shards, shardSets, commBoard, noiseProfiles and themeSlots is not checked yet (Forge has not published the canonical serialization); packaged files are still checked");
+                    Warn("$.contentHash", "schemaMinor 0: contentHash covers packaged files only, so shards, shardSets, commBoard, noiseProfiles and themeSlots are not checked");
                 }
             }
         }
