@@ -612,5 +612,32 @@ namespace AdventureLens.Core.Tests.Import
             Assert.AreEqual("hiss", st.label);
             Assert.AreEqual("vp", st.visualPresetId);
         }
+
+        // ---------------- SW4 static miss feedback ----------------
+
+        [Test]
+        public void Comm_Board_Encounter_Without_MissFeedback_Warns_And_Stamps_Static()
+        {
+            var root = LoadReal();
+            AddCommModule(root);
+            root.Get("settings").Set("commBoard", CommBoard(root));
+            var gate = Gate(root);
+            gate.Set("moduleId", JsonNode.NewString("comm_board"));
+            gate.Set("pattern", J("{\"rounds\":1,\"defaultSequenceSource\":\"randomized\"}"));
+            var r = Run(root);
+            Assert.IsTrue(r.Warnings.Any(w => w.Contains("missing on a comm_board encounter; stamped \"static\"")), string.Join("\n", r.Warnings));
+            if (r.Database != null) Assert.AreEqual("static", r.Database.FindEncounter("enc-gate-drone").missFeedback);
+        }
+
+        [Test]
+        public void Static_Miss_Cue_Using_A_Music_Track_Fails()
+        {
+            var root = LoadReal();
+            var music = root.Get("audioAssets").Items.First(a => a.Get("kind")?.StringValue == "music").Get("id").StringValue;
+            var cb = CommBoard(root);
+            cb.Set("missFeedbackAudio", J($"{{\"static\":\"{music}\"}}"));
+            root.Get("settings").Set("commBoard", cb);
+            AssertError(Run(root), "the static miss cue is never the music track");
+        }
     }
 }

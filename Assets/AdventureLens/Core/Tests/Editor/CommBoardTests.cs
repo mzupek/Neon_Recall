@@ -221,5 +221,49 @@ namespace AdventureLens.Core.Tests.EditMode
             var hard = new DifficultyProfileRecord { key = "hard", hasMissDamage = true, missDamage = 20 };
             Assert.AreEqual(20, CommBoardSetupFactory.FromEncounter(enc, null, hard, null, null).Settings.missDamage);
         }
+
+        // ---------------- SW4 static miss feedback ----------------
+
+        [Test]
+        public void Miss_Plays_Static_Cue_From_CommBoard_Audio()
+        {
+            var db = UnityEngine.ScriptableObject.CreateInstance<ContentDatabase>();
+            try
+            {
+                db.commBoard.present = true;
+                db.commBoard.staticMissAudioId = "aud-static";
+                var m = Start(new CommBoardSetup { Pattern = ThreeRounds(), Pads = new[] { 1, 2, 3, 4 } }, Life());
+                var played = new List<string>();
+                using (CommMissFeedback.Attach(m, db, played.Add))
+                {
+                    m.FinishWatch();
+                    m.Press(4); // round 1 expects 1, 2, 3
+                }
+
+                CollectionAssert.AreEqual(new[] { "aud-static" }, played);
+                Assert.AreEqual("static", m.Settings.missFeedback);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(db);
+            }
+        }
+
+        [Test]
+        public void Static_Cue_Absent_Or_Unknown_Mode_Plays_Nothing()
+        {
+            var db = UnityEngine.ScriptableObject.CreateInstance<ContentDatabase>();
+            try
+            {
+                Assert.IsNull(CommMissFeedback.AudioIdFor(db, "static"), "no clip authored");
+                db.commBoard.staticMissAudioId = "aud-static";
+                Assert.AreEqual("aud-static", CommMissFeedback.AudioIdFor(db, null), "omitted mode means static");
+                Assert.IsNull(CommMissFeedback.AudioIdFor(db, "buzzer"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(db);
+            }
+        }
     }
 }

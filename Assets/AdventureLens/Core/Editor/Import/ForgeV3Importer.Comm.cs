@@ -653,6 +653,12 @@ namespace AdventureLens.Core.Editor.Import
                 if (miss != null) rec.hasMissDamage = CheckMissDamage(miss, out rec.missDamage);
 
                 rec.missFeedback = OptString(e, "missFeedback");
+                if (rec.missFeedback == null && rec.moduleId == CommBoardModuleId)
+                {
+                    Warn(e.Path + ".missFeedback", "missing on a comm_board encounter; stamped \"static\"");
+                    rec.missFeedback = "static";
+                }
+
                 if (rec.missFeedback != null && rec.missFeedback != "static")
                 {
                     Error(e.Path + ".missFeedback", $"\"{rec.missFeedback}\" is not supported; a miss plays \"static\", never a buzzer");
@@ -933,6 +939,12 @@ namespace AdventureLens.Core.Editor.Import
 
             private void Lint31()
             {
+                var staticAudio = Db.commBoard != null ? Db.FindAudio(Db.commBoard.staticMissAudioId) : null;
+                if (staticAudio != null && staticAudio.kind == "music")
+                {
+                    Error("$.settings.commBoard.missFeedbackAudio.static", $"\"{staticAudio.name}\" is a music track; the static miss cue is never the music track");
+                }
+
                 foreach (var a in _noiseAudioRefs)
                 {
                     var audio = Db.FindAudio(a.Key);
