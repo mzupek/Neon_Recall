@@ -54,18 +54,6 @@ namespace AdventureLens.Core.Tests.Import
                 if (!realKeys.Contains(f.Get("key").StringValue)) root.Get("flags").Add(f);
             }
 
-            // Phase C (after Forge 3dc3272) emits shard flag refs by key ("shard_alpha"); the importer resolves
-            // refs by id, so point them at the pack's own flag ids here. Open question for Forge, not this change.
-            var flagIdByKey = c.Get("flags").Items.ToDictionary(f => f.Get("key").StringValue, f => f.Get("id").StringValue);
-            foreach (var s in c.Get("shards").Items)
-            {
-                foreach (var field in new[] { "collectedFlagId", "lockedFlagId" })
-                {
-                    var v = s.Get(field)?.StringValue;
-                    if (v != null && flagIdByKey.TryGetValue(v, out var id)) s.Set(field, JsonNode.NewString(id));
-                }
-            }
-
             root.Set("shards", c.Get("shards"));
             var shardIds = c.Get("shards").Items.OrderBy(s => (int)s.Get("padIndex").NumberValue).Select(s => s.Get("id").StringValue).ToList();
             var sets = J("[]");
