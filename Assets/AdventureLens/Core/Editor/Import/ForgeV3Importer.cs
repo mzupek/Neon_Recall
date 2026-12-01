@@ -41,7 +41,7 @@ namespace AdventureLens.Core.Editor.Import
     public static partial class ForgeV3Importer
     {
         public const int SupportedMajor = 3;
-        public const int SupportedMinor = 0;
+        public const int SupportedMinor = 1;
 
         /// <summary>Damage must be a whole multiple of 10 (Forge export rule, confirmed by Matt).</summary>
         public const int DamageMultiple = 10;
@@ -49,7 +49,9 @@ namespace AdventureLens.Core.Editor.Import
         public static readonly string[] EffectKeys =
         {
             "setFlag", "incFlag", "clearFlag", "unlockStage", "startEncounter", "startDialogue",
-            "playScene", "moveToRegion", "returnToWorldMap", "grantRevealToken", "refillLife", "addHeartContainer"
+            "playScene", "moveToRegion", "returnToWorldMap", "grantRevealToken", "refillLife", "addHeartContainer",
+            // Export 3.1 (appended in EffectKind order).
+            "grantShard", "addPad", "unlockPower", "addPowerCharges"
         };
 
         /// <summary>Forge TAKEOVER_EFFECT_KEYS: must be last in their list (warning, as in Forge).</summary>
@@ -57,21 +59,25 @@ namespace AdventureLens.Core.Editor.Import
 
         public static readonly string[] TriggerKinds =
         {
-            "onHotspot", "onEnterRegion", "onStageEnter", "onEncounterWin", "onEncounterLose", "onDialogueEnd"
+            "onHotspot", "onEnterRegion", "onStageEnter", "onEncounterWin", "onEncounterLose", "onDialogueEnd",
+            "onShardLockIn"
         };
 
         public static readonly string[] FlagOps = { "eq", "ne", "gte", "lte" };
 
         private static readonly string[] KnownPlayerLifeKeys =
         {
-            "pointsPerHeart", "startingHearts", "maxHearts", "heartsDisplay", "refillOnEncounterStart", "newContainerArrivesFull"
+            "pointsPerHeart", "startingHearts", "maxHearts", "heartsDisplay", "refillOnEncounterStart", "newContainerArrivesFull",
+            "continuePolicy"
         };
 
         private static readonly string[] IdCollections =
         {
             "characters", "clips", "presets", "storyboards", "worlds", "stages", "regions", "encounters", "enemies",
             "attackTables", "npcs", "dialogues", "flags", "triggers", "revealTokens", "tuningProfiles", "scenes",
-            "difficultyProfiles", "visualAssets", "audioAssets", "fonts"
+            "difficultyProfiles", "visualAssets", "audioAssets", "fonts",
+            // Export 3.1
+            "shards", "shardSets", "themeSlots"
         };
 
         private static readonly string[] RequiredCollections = { "characters", "clips", "presets" };
@@ -147,10 +153,15 @@ namespace AdventureLens.Core.Editor.Import
                 Db.header = _pendingHeader;
                 ReadValidationStamp();
                 CollectIds();
+                CollectIds31();
                 ReadSettings();
+                ReadSettings31();
                 ReadRevealTokenRules();
                 Db.header.startWorldId = ReadStartWorld();
                 ReadFlags();
+                ReadShards();
+                ReadNoiseProfiles();
+                ReadThemeSlots();
                 ReadWorlds();
                 ReadStages();
                 ReadRegions();
@@ -166,6 +177,7 @@ namespace AdventureLens.Core.Editor.Import
                 ReadScenes();
                 ReadAudioAssets();
                 ReadDifficultyProfiles();
+                Lint31();
                 if (_o.VerifyFiles)
                 {
                     VerifyFiles();

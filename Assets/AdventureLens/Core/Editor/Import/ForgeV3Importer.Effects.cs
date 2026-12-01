@@ -166,6 +166,28 @@ namespace AdventureLens.Core.Editor.Import
                         }
 
                         break;
+                    case "grantShard":
+                        rec.targetId = ReqRef(body, "shardId", "shards");
+                        if (rec.targetId != null)
+                        {
+                            _grantShardRefs.Add(new KeyValuePair<string, string>(rec.targetId, body.Path + ".shardId"));
+                        }
+
+                        break;
+                    case "addPad":
+                        ParseAddPad(body, rec);
+                        break;
+                    case "unlockPower":
+                        rec.targetId = ReqRef(body, "powerId", "powers");
+                        break;
+                    case "addPowerCharges":
+                        rec.targetId = ReqRef(body, "powerId", "powers");
+                        if (ReqInt(body, "count", out rec.amount) && rec.amount < 1)
+                        {
+                            Error(body.Path + ".count", "must be 1 or more");
+                        }
+
+                        break;
                 }
 
                 return rec;

@@ -73,6 +73,18 @@ MonoBehaviour:
     name: World 1
     order: 1
     entrySceneId: 
+    noiseProfileId: 
+    mapStartNodeId: n-intro
+    mapNodes:
+    - id: n-intro
+      stageId: e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
+      sceneId: 
+    - id: n-the_gate
+      stageId: 41f22efa-b53c-428a-84af-33f3d874561f
+      sceneId: 
+    - id: n-meet_your_mentor
+      stageId: 7339ad2e-41ba-4afc-bbbb-3016fce2c49e
+      sceneId: 
   stages:
   - id: 41f22efa-b53c-428a-84af-33f3d874561f
     key: the_gate
@@ -87,6 +99,7 @@ MonoBehaviour:
     - c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1
     unlockAfter:
     - 7339ad2e-41ba-4afc-bbbb-3016fce2c49e
+    entrySceneId: 
   - id: e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
     key: intro
     name: Intro
@@ -99,6 +112,7 @@ MonoBehaviour:
     clearedBy:
     - c533065e-c2d7-46a7-89a1-f8e7c2b0369a
     unlockAfter: []
+    entrySceneId: 
   - id: 7339ad2e-41ba-4afc-bbbb-3016fce2c49e
     key: meet_your_mentor
     name: Meet Your Mentor
@@ -111,6 +125,7 @@ MonoBehaviour:
     clearedBy: []
     unlockAfter:
     - e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
+    entrySceneId: 
   regions:
   - id: 267db9b2-9c87-4735-a3e4-352e918fde00
     key: region-intro-yard
@@ -221,6 +236,23 @@ MonoBehaviour:
     - 8de82c52-bb8b-4af0-b2a0-e81271131b57
     onWin: []
     onLose: []
+    playModeKey: 
+    continueReset: worldStart
+    missSpendsLife: 1
+    hasMissDamage: 0
+    missDamage: 0
+    missFeedback: 
+    retryAttempts: -1
+    noiseProfileId: 
+    pattern:
+      hasPattern: 0
+      rounds: 1
+      defaultVariation: normal
+      defaultSequenceSource: authored
+      roundsSpec: []
+    phases: []
+    lockInEncounterId: 
+    lockInSetIds: []
   - id: c533065e-c2d7-46a7-89a1-f8e7c2b0369a
     key: enc-hover-test
     name: Hoverboard test
@@ -241,7 +273,25 @@ MonoBehaviour:
         boolValue: 1
         intValue: 0
       amount: 0
+      padIndex: 0
     onLose: []
+    playModeKey: 
+    continueReset: worldStart
+    missSpendsLife: 1
+    hasMissDamage: 0
+    missDamage: 0
+    missFeedback: 
+    retryAttempts: -1
+    noiseProfileId: 
+    pattern:
+      hasPattern: 0
+      rounds: 1
+      defaultVariation: normal
+      defaultSequenceSource: authored
+      roundsSpec: []
+    phases: []
+    lockInEncounterId: 
+    lockInSetIds: []
   triggers:
   - id: 7d67a38f-250e-4a43-8d22-bf56ad5a2a72
     key: tr-mentor-talk
@@ -259,6 +309,7 @@ MonoBehaviour:
         boolValue: 0
         intValue: 0
       amount: 0
+      padIndex: 0
   - id: 36e6d36d-9799-4d25-97e1-e4bb1c4794bd
     key: tr-hover-test
     name: Start hover test
@@ -275,6 +326,7 @@ MonoBehaviour:
         boolValue: 0
         intValue: 0
       amount: 0
+      padIndex: 0
   - id: 07211f91-f9db-488e-ba8c-359a5c2d6a2d
     key: trg-gate-drone-win-fragment
     name: Grant Gate fragment
@@ -291,6 +343,7 @@ MonoBehaviour:
         boolValue: 0
         intValue: 0
       amount: 0
+      padIndex: 0
     - kind: 11
       targetId: 
       anchorId: 
@@ -299,6 +352,7 @@ MonoBehaviour:
         boolValue: 0
         intValue: 0
       amount: 1
+      padIndex: 0
   tuningProfiles:
   - id: 0dbd5adc-dedc-4e63-a883-320730efd40a
     name: Hero Stats
@@ -452,18 +506,32 @@ MonoBehaviour:
       weight: 60
       hasDamage: 1
       damage: 10
+      minRound: 0
+      maxRound: 0
+      parameters: []
     - id: scan_jam
       label: Scan Jam
       kind: extendPattern
       weight: 25
       hasDamage: 0
       damage: 0
+      minRound: 2
+      maxRound: 0
+      parameters:
+      - key: by
+        kind: 0
+        numberValue: 1
+        boolValue: 0
+        stringValue: 
     - id: alarm_pulse
       label: Alarm Pulse
       kind: damage
       weight: 15
       hasDamage: 1
       damage: 20
+      minRound: 2
+      maxRound: 0
+      parameters: []
   revealTokens:
   - id: f6fddb1d-95d2-4300-ab67-38f7c01ee995
     key: fragment_gate
@@ -635,6 +703,8 @@ MonoBehaviour:
     playbackSpeed: 0.85
     attackWeightScale: 0.75
     hintCharges: 3
+    hasMissDamage: 0
+    missDamage: 0
   - id: a8602f65-ea9f-45e4-b9d1-778c8f7d0155
     key: normal
     name: Normal
@@ -642,6 +712,8 @@ MonoBehaviour:
     playbackSpeed: 1
     attackWeightScale: 1
     hintCharges: 1
+    hasMissDamage: 0
+    missDamage: 0
   - id: ec4d9dc4-85f8-4e35-9dd0-618ff162873c
     key: hard
     name: Hard
@@ -649,3 +721,42 @@ MonoBehaviour:
     playbackSpeed: 1.15
     attackWeightScale: 1.25
     hintCharges: 0
+    hasMissDamage: 0
+    missDamage: 0
+  shards: []
+  shardSets: []
+  commBoard:
+    present: 0
+    startingPadCount: 4
+    maxPadCount: 4
+    staticMissAudioId: 
+    pads: []
+    powers: []
+    patternModes:
+    - normal
+    - reverse
+  noiseProfiles: []
+  themeSlots: []
+  modules:
+  - id: memory_pad
+    hasAttackKinds: 1
+    attackKinds:
+    - key: damage
+      label: Hits the Hero
+      parameters: []
+    - key: extendPattern
+      label: Next Pattern is Longer
+      parameters:
+      - key: by
+        type: float
+        hasMin: 1
+        min: 1
+        hasMax: 1
+        max: 3
+        required: 0
+        options: []
+  - id: hover_test
+    hasAttackKinds: 0
+    attackKinds: []
+  continuePolicyAdventure: unlimited
+  continuePolicyClassic: gameOver

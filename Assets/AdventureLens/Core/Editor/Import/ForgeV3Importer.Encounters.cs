@@ -47,6 +47,7 @@ namespace AdventureLens.Core.Editor.Import
 
                     rec.onWin = OptEffects(e, "onWin", false);
                     rec.onLose = OptEffects(e, "onLose", true);
+                    ReadEncounter31(e, rec);
                     Db.encounters.Add(rec);
                 }
             }
@@ -91,6 +92,7 @@ namespace AdventureLens.Core.Editor.Import
                             kind = ReqString(row, "kind")
                         };
                         OptInt(row, "weight", out r.weight);
+                        ReadAttackRow31(row, r, OptString(t, "moduleId"));
                         var dmg = row.Get("damage");
                         if (dmg != null)
                         {
@@ -195,6 +197,11 @@ namespace AdventureLens.Core.Editor.Import
                         rec.effects = ParseEffects(effects, kind == "onEncounterLose");
                     }
 
+                    if (kind == "onEncounterLose")
+                    {
+                        _onEncounterLoseSources.Add(new KeyValuePair<string, string>(rec.sourceRef, t.Path));
+                    }
+
                     Db.triggers.Add(rec);
                 }
             }
@@ -222,6 +229,9 @@ namespace AdventureLens.Core.Editor.Import
                         break;
                     case TriggerKind.OnDialogueEnd:
                         RequireRef(at, "dialogues", source);
+                        break;
+                    case TriggerKind.OnShardLockIn:
+                        RequireRef(at, "shardSets", source);
                         break;
                 }
             }
@@ -262,6 +272,12 @@ namespace AdventureLens.Core.Editor.Import
                     rec.playbackSpeed = OptPositive(d, "playbackSpeed");
                     rec.attackWeightScale = OptPositive(d, "attackWeightScale");
                     OptInt(d, "hintCharges", out rec.hintCharges);
+                    var dMiss = d.Get("missDamage");
+                    if (dMiss != null)
+                    {
+                        rec.hasMissDamage = CheckMissDamage(dMiss, out rec.missDamage);
+                    }
+
                     Db.difficultyProfiles.Add(rec);
                 }
             }

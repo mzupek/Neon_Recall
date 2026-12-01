@@ -183,10 +183,17 @@ namespace AdventureLens.Core.Tests.Import
         public void Newer_Minor_Warns_But_Imports()
         {
             var root = LoadReal();
-            root.Set("schemaMinor", JsonNode.NewNumber(1));
+            // SW1: the importer reads 3.1, so a newer minor is 2. 3.1 rules then apply: give the map's
+            // start stage an entry scene (the world start) so only the version warning remains.
+            root.Set("schemaMinor", JsonNode.NewNumber(2));
+            var world = root.Get("worlds").Items.First();
+            var startNode = world.Get("map").Get("startNodeId").StringValue;
+            var stageId = world.Get("map").Get("nodes").Items.First(n => n.Get("id").StringValue == startNode).Get("stageId").StringValue;
+            root.Get("stages").Items.First(s => s.Get("id").StringValue == stageId)
+                .Set("entrySceneId", JsonNode.NewString(root.Get("scenes").Items.First().Get("id").StringValue));
             var r = Run(root);
             Assert.IsTrue(r.Ok, string.Join("\n", r.Errors));
-            Assert.IsTrue(r.Warnings.Any(w => w.Contains("schemaMinor 1 is newer")));
+            Assert.IsTrue(r.Warnings.Any(w => w.Contains("schemaMinor 2 is newer")));
         }
 
         [Test]

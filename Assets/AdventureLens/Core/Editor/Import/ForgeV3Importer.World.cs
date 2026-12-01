@@ -64,6 +64,7 @@ namespace AdventureLens.Core.Editor.Import
                 {
                     var rec = new WorldRecord { id = OptString(w, "id"), key = OptString(w, "key"), name = OptString(w, "name") };
                     OptInt(w, "order", out rec.order);
+                    ReadWorld31(w, rec);
                     var map = w.Get("map");
                     if (map != null && map.IsObject)
                     {
@@ -131,6 +132,7 @@ namespace AdventureLens.Core.Editor.Import
                     rec.clearedBy = RefList(s, "clearedBy", "encounters");
                     rec.unlockAfter = RefList(s, "unlockAfter", "stages");
                     rec.unlockConditionJson = OptCondition(s, "unlockCondition");
+                    rec.entrySceneId = OptRef(s, "entrySceneId", "scenes");
                     Db.stages.Add(rec);
                 }
             }

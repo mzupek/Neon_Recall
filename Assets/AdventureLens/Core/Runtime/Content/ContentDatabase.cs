@@ -36,6 +36,18 @@ namespace AdventureLens.Core.Content
         public List<AudioAssetRecord> audioAssets = new List<AudioAssetRecord>();
         public List<DifficultyProfileRecord> difficultyProfiles = new List<DifficultyProfileRecord>();
 
+        // ---- Export 3.1 (shards and wrist comm). Empty in a 3.0 export. ----
+        public List<ShardRecord> shards = new List<ShardRecord>();
+        public List<ShardSetRecord> shardSets = new List<ShardSetRecord>();
+        public CommBoardRecord commBoard = new CommBoardRecord();
+        public List<NoiseProfileRecord> noiseProfiles = new List<NoiseProfileRecord>();
+        public List<ThemeSlotRecord> themeSlots = new List<ThemeSlotRecord>();
+        /// <summary>settings.modules[] with their attack registries (attackKinds).</summary>
+        public List<ModuleRegistryRecord> modules = new List<ModuleRegistryRecord>();
+        /// <summary>settings.playerLife.continuePolicy: "unlimited" or "gameOver" per play mode.</summary>
+        public string continuePolicyAdventure = "unlimited";
+        public string continuePolicyClassic = "gameOver";
+
         public bool HasContent => header != null && !string.IsNullOrEmpty(header.contentHash);
 
         public FlagRecord FindFlag(string idOrKey) => Find(flags, idOrKey, f => f.id, f => f.key);
@@ -49,6 +61,36 @@ namespace AdventureLens.Core.Content
         public RevealTokenRecord FindRevealToken(string idOrKey) => Find(revealTokens, idOrKey, t => t.id, t => t.key);
         public AudioAssetRecord FindAudio(string idOrName) => Find(audioAssets, idOrName, a => a.id, a => a.name);
         public DifficultyProfileRecord FindDifficulty(string idOrKey) => Find(difficultyProfiles, idOrKey, d => d.id, d => d.key);
+        public ShardRecord FindShard(string idOrKey) => Find(shards, idOrKey, s => s.id, s => s.key);
+        public ShardSetRecord FindShardSet(string idOrKey) => Find(shardSets, idOrKey, s => s.id, s => s.key);
+        public NoiseProfileRecord FindNoiseProfile(string idOrKey) => Find(noiseProfiles, idOrKey, n => n.id, n => n.key);
+        public ThemeSlotRecord FindThemeSlot(string idOrKey) => Find(themeSlots, idOrKey, t => t.id, t => t.key);
+        public ModuleRegistryRecord FindModule(string id) => Find(modules, id, m => m.id, m => m.id);
+        public PowerRecord FindPower(string idOrKey) => commBoard != null ? commBoard.FindPower(idOrKey) : null;
+
+        /// <summary>The set a shard belongs to (from ShardSet.shardIds only), or null.</summary>
+        public ShardSetRecord FindSetOfShard(string shardId)
+        {
+            if (string.IsNullOrEmpty(shardId) || shardSets == null) return null;
+            foreach (var set in shardSets)
+            {
+                if (set?.shardIds != null && set.shardIds.Contains(shardId)) return set;
+            }
+
+            return null;
+        }
+
+        /// <summary>The shard that plays on a 1-based pad, or null.</summary>
+        public ShardRecord FindShardOnPad(int padIndex)
+        {
+            if (shards == null) return null;
+            foreach (var s in shards)
+            {
+                if (s != null && s.padIndex == padIndex) return s;
+            }
+
+            return null;
+        }
 
         /// <summary>First audio asset whose name contains the text (case-insensitive), or null.</summary>
         public AudioAssetRecord FindAudioByNameContains(string text)
