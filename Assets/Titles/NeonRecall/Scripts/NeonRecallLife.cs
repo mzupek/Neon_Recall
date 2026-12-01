@@ -58,17 +58,23 @@ namespace NeonRecall.Title
             return life;
         }
 
-        /// <summary>Gate Drone tuning missDamage from the encounter's tuning profile.</summary>
-        public static int MissDamage(ContentDatabase db, string encounterKey, int fallback = FallbackMissDamage)
+        /// <summary>
+        /// The encounter's miss damage to the shared player life (SW5). Precedence (MissDamageRule):
+        /// difficultyProfiles[].missDamage, then encounters[].missDamage (3.1), then the tuning profile's
+        /// missDamage, then the fallback. Today's export has only the tuning value (10).
+        /// </summary>
+        public static int MissDamage(ContentDatabase db, string encounterKey, int fallback = FallbackMissDamage, string difficultyKey = null)
         {
             var encounter = db != null ? db.FindEncounter(encounterKey) : null;
             var tuning = encounter != null ? db.FindTuningProfile(encounter.tuningProfileId) : null;
+            int moduleParam = fallback;
             if (tuning != null && tuning.TryGetNumber("missDamage", out var value))
             {
-                return (int)value;
+                moduleParam = (int)value;
             }
 
-            return fallback;
+            var difficulty = db != null ? db.FindDifficulty(difficultyKey ?? NeonRecallContent.DifficultyKey) : null;
+            return AdventureLens.Core.Puzzles.MissDamageRule.Resolve(moduleParam, encounter, null, difficulty);
         }
 
         /// <summary>Damage of one attack-table row (e.g. "taser_arc"), or the fallback when it has none.</summary>

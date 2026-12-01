@@ -18,7 +18,16 @@ namespace NeonRecall.Shell.Framework
         public static AdventureSession StartNew()
         {
             _current = new AdventureSession(NeonRecallContent.Database, GamePlayMode.Adventure);
+            LastLostEncounterKey = null;
             return _current;
+        }
+
+        /// <summary>The encounter whose loss opened the continue screen (its world is the one that restarts).</summary>
+        public static string LastLostEncounterKey { get; private set; }
+
+        public static void RecordLoss(string encounterKey)
+        {
+            if (!string.IsNullOrEmpty(encounterKey)) LastLostEncounterKey = encounterKey;
         }
 
         /// <summary>
@@ -31,10 +40,16 @@ namespace NeonRecall.Shell.Framework
             var encounter = session.Content != null ? session.Content.FindEncounter(encounterKey) : null;
             var worldId = WorldStart.WorldOfEncounter(session.Content, encounter);
             var target = session.ContinueToWorldStart(worldId);
-            Debug.Log($"[AdventureSession] Continue #{session.Continues} to world start world={target.WorldId} scene={(target.HasScene ? target.SceneId : "(none exported; title entry route)")}");
+            Debug.Log($"[AdventureSession] Continue #{session.Continues} to world start world={target.WorldId} " +
+                      $"scene={(target.HasScene ? target.SceneId : "(none exported; title entry route)")} source={target.Source} " +
+                      $"startNode={target.NodeId ?? "-"} startStage={target.StageId ?? "-"} policy={session.Policy}");
             return target;
         }
 
-        public static void ResetForTests() => _current = null;
+        public static void ResetForTests()
+        {
+            _current = null;
+            LastLostEncounterKey = null;
+        }
     }
 }

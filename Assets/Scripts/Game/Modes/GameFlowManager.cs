@@ -351,7 +351,9 @@ namespace NeonRecall.Game.Modes
         /// </summary>
         public void ContinueFromWorldStart()
         {
-            var target = NeonRecall.Shell.Framework.AdventureSessionService.ContinueToWorldStart(NeonRecall.Title.NeonRecallContent.GateDroneEncounterKey);
+            // SW5: the lost encounter's world restarts (map chain / worlds[].entrySceneId); the Gate until others route here.
+            var lostKey = NeonRecall.Shell.Framework.AdventureSessionService.LastLostEncounterKey ?? NeonRecall.Title.NeonRecallContent.GateDroneEncounterKey;
+            var target = NeonRecall.Shell.Framework.AdventureSessionService.ContinueToWorldStart(lostKey);
             LastBattleWon = null;
             PlayerHP = PlayerMaxHP;
             if (Time.timeScale <= 0f) Time.timeScale = 1f;

@@ -482,6 +482,7 @@ namespace NeonRecall.Shell.Framework
                 NextRouteHint = exit == EncounterExit.Results ? "Results" : exit.ToString()
             };
             if (won) result.Rewards.Flags.Add("gate_drone_cleared");
+            if (exit == EncounterExit.ContinueScreen) AdventureSessionService.RecordLoss(NeonRecallContent.GateDroneEncounterKey);
             NeonRecallLifeReport.Record(_life);
 
             ProgressionService.ApplyResult(result, EncounterId);

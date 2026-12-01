@@ -50,10 +50,26 @@ namespace AdventureLens.Core.Flow
             Flags = new FlagStore(content);
         }
 
+        /// <summary>Built-in default when Forge omits continuePolicy: Adventure continues, Classic ends.</summary>
         public static ContinuePolicy PolicyFor(GamePlayMode mode) =>
             mode == GamePlayMode.Classic ? ContinuePolicy.GameOver : ContinuePolicy.ContinueToWorldStart;
 
-        public ContinuePolicy Policy => PolicyFor(Mode);
+        /// <summary>
+        /// SW5: settings.playerLife.continuePolicy by play mode ("unlimited" or "gameOver"), baked per mode.
+        /// An unknown or empty value falls back to the built-in default for that mode.
+        /// </summary>
+        public static ContinuePolicy PolicyFor(ContentDatabase db, GamePlayMode mode)
+        {
+            var value = db == null ? null : (mode == GamePlayMode.Classic ? db.continuePolicyClassic : db.continuePolicyAdventure);
+            switch (value)
+            {
+                case "unlimited": return ContinuePolicy.ContinueToWorldStart;
+                case "gameOver": return ContinuePolicy.GameOver;
+                default: return PolicyFor(mode);
+            }
+        }
+
+        public ContinuePolicy Policy => PolicyFor(Content, Mode);
 
         public bool IsCleared(string encounterId) => encounterId != null && _cleared.Contains(encounterId);
 
@@ -79,7 +95,7 @@ namespace AdventureLens.Core.Flow
         {
             if (Policy != ContinuePolicy.ContinueToWorldStart)
             {
-                throw new InvalidOperationException("Classic has no continue; it ends in game over");
+                throw new InvalidOperationException("this play mode's continuePolicy is gameOver; it has no continue");
             }
 
             Continues++;
@@ -99,24 +115,93 @@ namespace AdventureLens.Core.Flow
         /// <summary>Forge scene id to play, or null when the title should use its own world-start route.</summary>
         public string SceneId;
 
+        /// <summary>The map's start stage (map chain), when the world has a map.</summary>
+        public string StageId;
+
+        /// <summary>The map's start node, when the world has a map.</summary>
+        public string NodeId;
+
+        /// <summary>"worldEntryScene", "mapStartNode", "mapStartStage" or "none" (for logs and tests).</summary>
+        public string Source = "none";
+
         public bool HasScene => !string.IsNullOrEmpty(SceneId);
     }
 
     /// <summary>
-    /// World start until the world map exists (Step 8): worlds[].entrySceneId (export 3.1, read by SW1).
-    /// With a map the chain becomes map.startNodeId, nodes[].stageId, stages[].entrySceneId.
-    /// When none is exported the title falls back to its own entry route.
+    /// Where a world starts (continueReset worldStart).
+    /// Until Unity has a world map (Step 8, <see cref="UseMapChain"/> false): worlds[].entrySceneId first
+    /// (the interim rule), then the map chain. With a map: map.startNodeId, the node's derived sceneId or
+    /// its stageId, stages[].entrySceneId; worlds[].entrySceneId as the fallback.
+    /// When nothing is exported the title falls back to its own entry route.
     /// </summary>
     public static class WorldStart
     {
+        /// <summary>Flip on when the world map exists (Step 8).</summary>
+        public static bool UseMapChain;
+
         public static WorldStartTarget Resolve(ContentDatabase db, string worldId)
         {
             var world = db?.FindWorld(worldId) ?? db?.FindWorld(db?.header?.startWorldId);
-            return new WorldStartTarget
+            var target = new WorldStartTarget { WorldId = world?.id ?? worldId };
+            if (world == null) return target;
+
+            ResolveMapStart(db, world, out var nodeId, out var stageId, out var mapScene, out var mapSource);
+            target.NodeId = nodeId;
+            target.StageId = stageId;
+            var worldScene = string.IsNullOrEmpty(world.entrySceneId) ? null : world.entrySceneId;
+
+            if (UseMapChain && mapScene != null)
             {
-                WorldId = world?.id ?? worldId,
-                SceneId = string.IsNullOrEmpty(world?.entrySceneId) ? null : world.entrySceneId
-            };
+                target.SceneId = mapScene;
+                target.Source = mapSource;
+            }
+            else if (worldScene != null)
+            {
+                target.SceneId = worldScene;
+                target.Source = "worldEntryScene";
+            }
+            else if (mapScene != null)
+            {
+                target.SceneId = mapScene;
+                target.Source = mapSource;
+            }
+
+            return target;
+        }
+
+        /// <summary>map.startNodeId, then that node's sceneId (derived at export) or its stage's entrySceneId.</summary>
+        private static void ResolveMapStart(ContentDatabase db, WorldRecord world, out string nodeId, out string stageId, out string sceneId, out string source)
+        {
+            nodeId = null;
+            stageId = null;
+            sceneId = null;
+            source = "none";
+            if (string.IsNullOrEmpty(world.mapStartNodeId) || world.mapNodes == null) return;
+
+            MapNodeRecord node = null;
+            foreach (var n in world.mapNodes)
+            {
+                if (n != null && n.id == world.mapStartNodeId)
+                {
+                    node = n;
+                    break;
+                }
+            }
+
+            if (node == null) return;
+            nodeId = node.id;
+            var stage = db.FindStage(node.stageId);
+            stageId = stage?.id ?? node.stageId;
+            if (!string.IsNullOrEmpty(node.sceneId))
+            {
+                sceneId = node.sceneId;
+                source = "mapStartNode";
+            }
+            else if (stage != null && !string.IsNullOrEmpty(stage.entrySceneId))
+            {
+                sceneId = stage.entrySceneId;
+                source = "mapStartStage";
+            }
         }
 
         /// <summary>The world an encounter belongs to (encounter.stageId, then stage.worldId).</summary>
