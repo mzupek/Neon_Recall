@@ -570,12 +570,47 @@ namespace AdventureLens.Core.Tests.Import
         }
 
         [Test]
-        public void Unknown_Noise_Progression_Fails()
+        public void Unknown_Noise_Progression_Warns_And_Imports()
         {
+            // progressesOn is extensible like pattern modes; the runtime holds the stage for a game mode.
             var root = LoadReal();
             var audio = FirstId(root, "audioAssets");
             root.Set("noiseProfiles", J($"[{{\"id\":\"np1\",\"progressesOn\":\"heartbeat\",\"stages\":[{{\"index\":1,\"audioId\":\"{audio}\"}}]}}]"));
-            AssertError(Run(root), "\"heartbeat\" is not one of round, miss, lock, encounter");
+            var r = Run(root);
+            Assert.IsTrue(r.Ok, string.Join("\n", r.Errors));
+            Assert.IsTrue(r.Warnings.Any(w => w.Contains("\"heartbeat\" is not one of round, miss, lock, encounter")), string.Join("\n", r.Warnings));
+        }
+
+        [Test]
+        public void Noise_Stage_Using_A_Music_Track_Fails()
+        {
+            var root = LoadReal();
+            var music = root.Get("audioAssets").Items.First(a => a.Get("kind")?.StringValue == "music").Get("id").StringValue;
+            root.Set("noiseProfiles", J($"[{{\"id\":\"np1\",\"progressesOn\":\"round\",\"stages\":[{{\"index\":1,\"audioId\":\"{music}\"}}]}}]"));
+            AssertError(Run(root), "the noise bed is never the music track");
+        }
+
+        [Test]
+        public void Noise_Stages_Must_Be_Contiguous_From_One()
+        {
+            var root = LoadReal();
+            var audio = FirstId(root, "audioAssets");
+            root.Set("noiseProfiles", J($"[{{\"id\":\"np1\",\"progressesOn\":\"miss\",\"stages\":[{{\"index\":1,\"audioId\":\"{audio}\"}},{{\"index\":3,\"audioId\":\"{audio}\"}}]}}]"));
+            AssertError(Run(root), "stage index must be unique and contiguous from 1");
+        }
+
+        [Test]
+        public void Noise_Stage_Intensity_Defaults_To_One_And_Reads_Label()
+        {
+            var root = LoadReal();
+            var audio = FirstId(root, "audioAssets");
+            root.Set("noiseProfiles", J($"[{{\"id\":\"np1\",\"progressesOn\":\"encounter\",\"stages\":[{{\"index\":1,\"audioId\":\"{audio}\",\"label\":\"hiss\",\"visualPresetId\":\"vp\"}}]}}]"));
+            var r = Run(root);
+            Assert.IsTrue(r.Ok, string.Join("\n", r.Errors));
+            var st = r.Database.FindNoiseProfile("np1").stages[0];
+            Assert.AreEqual(1f, st.intensity);
+            Assert.AreEqual("hiss", st.label);
+            Assert.AreEqual("vp", st.visualPresetId);
         }
     }
 }

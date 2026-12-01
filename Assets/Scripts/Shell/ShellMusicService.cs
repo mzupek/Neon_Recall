@@ -16,6 +16,10 @@ namespace NeonRecall.Shell
         private AudioSource _musicB;
         private AudioSource _activeMusic;
         private AudioSource _sfx;
+        // SW3: the comm noise bed (Forge noiseProfiles). Its own bus; never the music track and never
+        // counted as one by the one-music-track checks below.
+        private AudioSource _noise;
+        private float _noiseIntensity = 1f;
         private bool _silencedForeign;
         private int _crossfadeGen;
         private int _sfxScheduleGen;
@@ -62,6 +66,7 @@ namespace NeonRecall.Shell
             _musicB = CreateSource("MusicB", true);
             _activeMusic = _musicA;
             _sfx = CreateSource("Sfx", false);
+            _noise = CreateSource("NoiseBed", false);
             ApplyVolumes();
         }
 
@@ -145,6 +150,7 @@ namespace NeonRecall.Shell
                 if (src == null || !src.isPlaying || src.clip == null) continue;
                 if (src.volume < 0.15f) continue;
                 if (src == _sfx) continue;
+                if (IsNoiseBus(src)) continue;
                 bool musicLike = src.loop || src.clip.length > 5f || IsMusicClipName(src.clip.name);
                 if (!musicLike) continue;
                 n++;
@@ -181,7 +187,39 @@ namespace NeonRecall.Shell
             if (_musicA != null && _musicA != _activeMusic) _musicA.volume = 0f;
             if (_musicB != null && _musicB != _activeMusic) _musicB.volume = 0f;
             if (_sfx != null) _sfx.volume = sfx;
+            if (_noise != null) _noise.volume = sfx * _noiseIntensity;
         }
+
+        /// <summary>Play a noise profile stage on the noise bus (replaces the previous stage; music is untouched).</summary>
+        public void PlayNoise(AudioClip clip, bool loop, float intensity)
+        {
+            if (_noise == null) _noise = CreateSource("NoiseBed", false);
+            _noiseIntensity = Mathf.Clamp01(intensity);
+            if (clip == null)
+            {
+                StopNoise();
+                return;
+            }
+
+            _noise.loop = loop;
+            _noise.volume = AudioVolumeService.SfxVolume * _noiseIntensity;
+            if (_noise.clip == clip && _noise.isPlaying) return;
+            _noise.clip = clip;
+            _noise.Play();
+        }
+
+        public void StopNoise()
+        {
+            if (_noise == null) return;
+            _noise.Stop();
+            _noise.clip = null;
+        }
+
+        public bool IsNoisePlaying => _noise != null && _noise.isPlaying;
+
+        public string NoiseClipName => _noise != null && _noise.clip != null ? _noise.clip.name : null;
+
+        private bool IsNoiseBus(AudioSource src) => _noise != null && src == _noise;
 
         public void PlayMusicImmediate(AudioClip clip, bool loop = true)
         {
@@ -406,6 +444,7 @@ namespace NeonRecall.Shell
             {
                 if (src == null || !src.isPlaying || src.clip == null) continue;
                 if (src.volume < 0.05f) continue;
+                if (IsNoiseBus(src)) continue;
                 // Music = looping bus or any long clip (including accidental SFX leaks).
                 if (src.loop || src.clip.length > 5f)
                 {
@@ -430,6 +469,7 @@ namespace NeonRecall.Shell
             foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (src == null || !src.isPlaying || src.clip == null) continue;
+                if (IsNoiseBus(src)) continue;
                 if (src.loop || src.clip.length > 5f)
                 {
                     parts.Add($"{src.clip.name}@{GetPath(src.transform)}");

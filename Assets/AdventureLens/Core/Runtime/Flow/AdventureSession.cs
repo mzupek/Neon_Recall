@@ -34,6 +34,9 @@ namespace AdventureLens.Core.Flow
         public FlagStore Flags { get; }
         public GamePlayMode Mode { get; }
 
+        /// <summary>Noise profile stages for this session (SW3); carried stages survive a continue.</summary>
+        public AdventureLens.Core.Noise.NoiseTracker Noise { get; } = new AdventureLens.Core.Noise.NoiseTracker();
+
         /// <summary>How many continues this session (shown nowhere; for logs and tests).</summary>
         public int Continues { get; private set; }
 

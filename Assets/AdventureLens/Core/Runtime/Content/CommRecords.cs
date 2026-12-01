@@ -119,8 +119,12 @@ namespace AdventureLens.Core.Content
         public int index;
         /// <summary>audioAssets id (noise bed, never the music track).</summary>
         public string audioId;
-        public float intensity;
+        /// <summary>0..1 volume scale for the noise bed; 1 when Forge omits it.</summary>
+        public float intensity = 1f;
+        /// <summary>Loop this stage's clip while it is current (default false: play once).</summary>
         public bool loop;
+        public string visualPresetId;
+        public string label;
     }
 
     [Serializable]
@@ -129,7 +133,7 @@ namespace AdventureLens.Core.Content
         public string id;
         public string key;
         public string name;
-        /// <summary>"round", "miss", "lock" or "encounter".</summary>
+        /// <summary>"round", "miss", "lock" or "encounter" built in; other strings are game modes (held).</summary>
         public string progressesOn;
         public List<NoiseStageRecord> stages = new List<NoiseStageRecord>();
     }

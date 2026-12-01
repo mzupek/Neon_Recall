@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using AdventureLens.Core.Content;
 using AdventureLens.Core.Flow;
 using AdventureLens.Core.Life;
+using AdventureLens.Core.Noise;
 using AdventureLens.Core.Puzzles.MemoryPad;
 using NeonRecall.IndieForge;
 using NeonRecall.Title;
@@ -38,6 +39,7 @@ namespace NeonRecall.Shell.Framework
         private Combatant _enemy;
         private PlayerLife _life;
         private EncounterRunner _runner;
+        private NoiseBedBinding _noise;
         private RectTransform _uiRoot;
         private Coroutine _flow;
         private bool _running;
@@ -113,6 +115,9 @@ namespace NeonRecall.Shell.Framework
             }
 
             _core = new MemoryGameCore(memory, (MemoryPadModule)_runner.Module);
+            // SW3: the encounter's (or its world's) noise profile on the noise bus; silent when none is authored.
+            _noise?.Dispose();
+            _noise = NoiseBedBinding.BeginForEncounter(NeonRecallContent.GateDroneEncounterKey);
             _hero = new Combatant(_config.HeroId ?? "char-hero", _life);
             // Enemy HP may be authored for future fights; ignored for Gate Drone win.
             _enemy = new Combatant(_config.EnemyId ?? "char-gate-drone", 20);
@@ -197,6 +202,7 @@ namespace NeonRecall.Shell.Framework
         {
             // Pause and quit mid-fight: Abort fires no win or lose effects. After Return this is a no-op.
             if (!_completed) _runner?.Abort();
+            StopNoise();
             _running = false;
             _acceptingInput = false;
             if (_flow != null)
@@ -289,8 +295,14 @@ namespace NeonRecall.Shell.Framework
             {
                 // The core already took the miss off the shared life; the hero Combatant reads that same life.
                 _presenter.OnMiss(expected, actual, hp);
+                _noise?.Notify(NoiseEvent.Miss);
             };
-            _core.LockOpened += (opened, total) => _presenter.OnLockOpened(opened, total);
+            _core.LockOpened += (opened, total) =>
+            {
+                _presenter.OnLockOpened(opened, total);
+                // A memory_pad lock is one pattern round.
+                _noise?.Notify(NoiseEvent.Round);
+            };
             _core.Won += () => _presenter.OnWin();
             _core.Lost += () => _presenter.OnLose();
         }
@@ -443,6 +455,7 @@ namespace NeonRecall.Shell.Framework
             if (_completed) return;
             _completed = true;
             _running = false;
+            StopNoise();
             _acceptingInput = false;
 
             // Outro done (the win or lose cue was tapped through): the runner runs the encounter's own
@@ -499,8 +512,15 @@ namespace NeonRecall.Shell.Framework
             };
         }
 
+        private void StopNoise()
+        {
+            _noise?.Dispose();
+            _noise = null;
+        }
+
         private void OnDestroy()
         {
+            StopNoise();
             CuePlayer.FullscreenCueActiveChanged -= OnFullscreenCueActiveChanged;
             if (Active == this) Active = null;
         }

@@ -32,6 +32,7 @@ namespace AdventureLens.Core.Editor.Import
             private readonly List<KeyValuePair<string, string>> _grantShardRefs = new List<KeyValuePair<string, string>>();
             private readonly List<KeyValuePair<string, string>> _onEncounterLoseSources = new List<KeyValuePair<string, string>>();
             private readonly List<KeyValuePair<int, string>> _addPadIndexRefs = new List<KeyValuePair<int, string>>();
+            private readonly List<KeyValuePair<string, string>> _noiseAudioRefs = new List<KeyValuePair<string, string>>();
             private readonly HashSet<string> _hoverGrantedShards = new HashSet<string>(StringComparer.Ordinal);
             private readonly Dictionary<string, JsonNode> _worldMaps = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
 
@@ -529,7 +530,8 @@ namespace AdventureLens.Core.Editor.Import
                     rec.progressesOn = ReqString(n, "progressesOn");
                     if (rec.progressesOn != null && Array.IndexOf(NoiseProgressions, rec.progressesOn) < 0)
                     {
-                        Error(n.Path + ".progressesOn", $"\"{rec.progressesOn}\" is not one of {string.Join(", ", NoiseProgressions)}");
+                        // Extensible like pattern modes: a game may add its own mode in data. The runtime holds the stage.
+                        Warn(n.Path + ".progressesOn", $"\"{rec.progressesOn}\" is not one of {string.Join(", ", NoiseProgressions)}; the runtime holds the stage for it");
                     }
 
                     var kind = OptString(n, "kind");
@@ -551,6 +553,9 @@ namespace AdventureLens.Core.Editor.Import
                         OptInt(st, "index", out stage.index);
                         var intensity = st.Get("intensity");
                         if (intensity != null && intensity.IsNumber) stage.intensity = (float)intensity.NumberValue;
+                        stage.visualPresetId = OptString(st, "visualPresetId");
+                        stage.label = OptString(st, "label");
+                        if (stage.audioId != null) _noiseAudioRefs.Add(new KeyValuePair<string, string>(stage.audioId, st.Path + ".audioId"));
                         var loop = st.Get("loop") ?? loopAll;
                         stage.loop = loop != null && loop.IsBool && loop.BoolValue;
                         rec.stages.Add(stage);
@@ -562,6 +567,15 @@ namespace AdventureLens.Core.Editor.Import
                     }
 
                     rec.stages.Sort((a, b) => a.index.CompareTo(b.index));
+                    for (int i = 0; i < rec.stages.Count; i++)
+                    {
+                        if (rec.stages[i].index != i + 1)
+                        {
+                            Error(n.Path + ".stages", "stage index must be unique and contiguous from 1");
+                            break;
+                        }
+                    }
+
                     Db.noiseProfiles.Add(rec);
                 }
             }
@@ -919,6 +933,20 @@ namespace AdventureLens.Core.Editor.Import
 
             private void Lint31()
             {
+                foreach (var a in _noiseAudioRefs)
+                {
+                    var audio = Db.FindAudio(a.Key);
+                    if (audio == null) continue;
+                    if (audio.kind == "music")
+                    {
+                        Error(a.Value, $"noise stage audio \"{audio.name}\" is a music track; the noise bed is never the music track");
+                    }
+                    else if (audio.kind != "noise")
+                    {
+                        Warn(a.Value, $"noise stage audio \"{audio.name}\" is kind \"{audio.kind}\", expected \"noise\"");
+                    }
+                }
+
                 foreach (var g in _grantShardRefs)
                 {
                     if (_hoverGrantedShards.Contains(g.Key))
