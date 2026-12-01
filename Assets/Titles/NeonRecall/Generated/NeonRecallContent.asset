@@ -15,9 +15,9 @@ MonoBehaviour:
   header:
     schemaVersion: 3
     schemaMinor: 1
-    contentHash: sha256:665d1949c4ec24c28b0c2f536d0767b3f9b3e9ed7f4ddddd15573e3950268fa3
-    exportedAt: 2026-12-01T04:59:15.750Z
-    forgeVersion: 3796dc191d7046aaf662ad361bd57f66991cc3da
+    contentHash: sha256:ba482257b19520ecc18b48f17216ab4965814a3d3d52699fbcddd0abea106f23
+    exportedAt: 2026-12-01T18:19:08.803Z
+    forgeVersion: 59ec9f88ccde91f809127d16b046c0f807914321
     gameId: game-neon-recall
     gameName: Neon Recall
     startWorldId: ab016fd8-315f-4bdd-a2c7-e280994242e2
@@ -183,7 +183,7 @@ MonoBehaviour:
       sceneId: 9272113e-6dd2-48cd-a437-35c5a2659720
     - id: n-meet_your_mentor
       stageId: 7339ad2e-41ba-4afc-bbbb-3016fce2c49e
-      sceneId: 
+      sceneId: 726c72b9-61d7-4f1b-b8e8-e94d6d708b95
   stages:
   - id: 41f22efa-b53c-428a-84af-33f3d874561f
     key: the_gate
@@ -224,7 +224,7 @@ MonoBehaviour:
     clearedBy: []
     unlockAfter:
     - e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
-    entrySceneId: 
+    entrySceneId: 726c72b9-61d7-4f1b-b8e8-e94d6d708b95
   regions:
   - id: 267db9b2-9c87-4735-a3e4-352e918fde00
     key: region-intro-yard
@@ -1076,6 +1076,18 @@ MonoBehaviour:
     file: library/audio/568acd26-211b-40de-844c-cfcdfe9c2782.wav
     sha256: f23207e5160671cf1538c5fa2a1cd039601ea4b4077669f914a953ab87fa6b51
     durationSec: 2
+  - id: a392df6d-b8e0-4394-8e70-38998a4d7e37
+    name: World 1 noise placeholder (short circuit)
+    kind: noise
+    file: library/audio/a392df6d-b8e0-4394-8e70-38998a4d7e37.wav
+    sha256: 5dea54d41e295921e3345d8208c20db5f07ad029e94350c2523df9fbb62ed89d
+    durationSec: 2
+  - id: 83b36a7d-8731-45a7-b302-c4f0e68fce73
+    name: PH Comm Board Static Noise Bed
+    kind: noise
+    file: library/audio/83b36a7d-8731-45a7-b302-c4f0e68fce73.wav
+    sha256: 0870c0f38d480fd5a8e315dad4d72282e6a978781d89f3644f0c41b45820db35
+    durationSec: 8
   difficultyProfiles:
   - id: d9408193-78d3-45eb-8c00-357436b2cfc9
     key: story
@@ -1109,7 +1121,7 @@ MonoBehaviour:
     key: hover_a
     name: Hover A
     color: '#2EC4B6'
-    symbolAssetId: 
+    symbolAssetId: 197e5745-68fd-443c-8445-b83112c6cc1a
     padIndex: 1
     toneAudioId: 
     collectedFlagId: b7eee88d-c262-4fc8-86a1-518ce56e17d9
@@ -1118,7 +1130,7 @@ MonoBehaviour:
     key: hover_b
     name: Hover B
     color: '#FF2BD6'
-    symbolAssetId: 
+    symbolAssetId: 87d52e7b-7a58-4d17-87ed-291f22a223a4
     padIndex: 2
     toneAudioId: 
     collectedFlagId: fe439e8e-a180-45c5-be85-6ba72856f2b4
@@ -1127,7 +1139,7 @@ MonoBehaviour:
     key: hover_c
     name: Hover C
     color: '#FFD166'
-    symbolAssetId: 
+    symbolAssetId: 5fec7999-54e6-4b37-ab59-0442d1d32137
     padIndex: 3
     toneAudioId: 
     collectedFlagId: 247bdacb-8589-4726-aa69-6448c4dfe632
@@ -1136,7 +1148,7 @@ MonoBehaviour:
     key: hover_d
     name: Hover D
     color: '#3A86FF'
-    symbolAssetId: 
+    symbolAssetId: 015e8bc1-77fc-48ef-89b8-854722594042
     padIndex: 4
     toneAudioId: 
     collectedFlagId: b3dad330-a4a5-4ca1-a749-4645ccd88ef9
@@ -1152,7 +1164,16 @@ MonoBehaviour:
     sequence: 0100000002000000
     major: 0
     lockInSceneId: 
-    onLockIn: []
+    onLockIn:
+    - kind: 13
+      targetId: 
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 0
+        intValue: 0
+      amount: 0
+      padIndex: 5
   - id: 9d7d0e33-a7b9-4b89-8fec-2665bb0f817f
     key: set-hover-run-2
     name: Hover run 2
@@ -1164,7 +1185,16 @@ MonoBehaviour:
     sequence: 010000000200000003000000
     major: 0
     lockInSceneId: 
-    onLockIn: []
+    onLockIn:
+    - kind: 13
+      targetId: 
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 0
+        intValue: 0
+      amount: 0
+      padIndex: 6
   - id: 67e34b4a-b0e8-432a-b64c-e37560fc7a1c
     key: set-hover-run-3
     name: Hover run 3
@@ -1177,7 +1207,16 @@ MonoBehaviour:
     sequence: 01000000020000000300000004000000
     major: 0
     lockInSceneId: 
-    onLockIn: []
+    onLockIn:
+    - kind: 13
+      targetId: 
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 0
+        intValue: 0
+      amount: 0
+      padIndex: 7
   - id: 78e6d530-16db-45f1-b169-502cd183b961
     key: set-hover-run-4
     name: Hover run 4
@@ -1190,12 +1229,21 @@ MonoBehaviour:
     sequence: 0100000002000000030000000400000001000000
     major: 0
     lockInSceneId: 
-    onLockIn: []
+    onLockIn:
+    - kind: 13
+      targetId: 
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 0
+        intValue: 0
+      amount: 0
+      padIndex: 8
   commBoard:
     present: 1
     startingPadCount: 4
     maxPadCount: 8
-    staticMissAudioId: fe3cafb6-1784-4252-92f4-5cae1002fad2
+    staticMissAudioId: 83b36a7d-8731-45a7-b302-c4f0e68fce73
     pads:
     - index: 1
       shardId: 79690b2d-2de5-4cea-a6a0-b0cd1be721ab
@@ -1265,7 +1313,18 @@ MonoBehaviour:
     patternModes:
     - normal
     - reverse
-  noiseProfiles: []
+  noiseProfiles:
+  - id: 90b05423-16b4-4251-aefa-ba9a9df7d7a0
+    key: noise_world_1_placeholder
+    name: World 1 noise (placeholder)
+    progressesOn: miss
+    stages:
+    - index: 1
+      audioId: 83b36a7d-8731-45a7-b302-c4f0e68fce73
+      intensity: 1
+      loop: 1
+      visualPresetId: 
+      label: placeholder static (swap when noise bed arrives)
   themeSlots:
   - id: f54df41a-0b1f-4667-8be3-1a955b50bdce
     key: 

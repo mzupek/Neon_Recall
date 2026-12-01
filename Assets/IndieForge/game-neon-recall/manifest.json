@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "exportedAt": "2026-12-01T04:59:15.750Z",
+  "exportedAt": "2026-12-01T18:19:08.803Z",
   "game": {
     "id": "game-neon-recall",
     "name": "Neon Recall",
@@ -568,7 +568,8 @@
             "height": 9
           },
           "backgroundImage": "backgrounds/1793895282747-01_establish.png",
-          "backgroundFile": "backgrounds/1793895282747-01_establish.png",
+          "backgroundVisualAssetId": "1fc48973-4ea6-5e13-8f38-2ad0668d2db2",
+          "backgroundFile": "library/backgrounds/1793895282747-01_establish.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -630,7 +631,9 @@
             "height": 9
           },
           "backgroundImage": "backgrounds/1793895282754-02_vs_intro.png",
-          "backgroundFile": "backgrounds/1793895282754-02_vs_intro.png",
+          "backgroundClipId": "7f6e5d9a-853f-4b34-a46f-d39d67b2cb99",
+          "backgroundVisualAssetId": "ae539ce8-856b-50dc-a39f-fae4ce7d20a3",
+          "backgroundFile": "library/backgrounds/1793895282754-02_vs_intro.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -688,7 +691,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "ed0282b1-ea02-4767-a412-ca9f845d1c34",
-          "backgroundFile": "assets/ed0282b1-ea02-4767-a412-ca9f845d1c34/image.png",
+          "backgroundFile": "library/visuals/ed0282b1-ea02-4767-a412-ca9f845d1c34.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -841,7 +844,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "ed0282b1-ea02-4767-a412-ca9f845d1c34",
-          "backgroundFile": "assets/ed0282b1-ea02-4767-a412-ca9f845d1c34/image.png",
+          "backgroundFile": "library/visuals/ed0282b1-ea02-4767-a412-ca9f845d1c34.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -993,14 +996,28 @@
         {
           "id": "bbf800f3-2995-4d73-a5f5-4233c298e800",
           "name": "Hit",
-          "durationSec": 1.5,
+          "durationSec": 3.042,
           "aspectRatio": {
             "width": 16,
             "height": 9
           },
-          "backgroundClipId": "ef59207f-d87d-463b-abcb-7276bb7f9599",
+          "backgroundClipId": "3a1883ae-9923-446c-a8f0-16a5d6559c04",
           "backgroundKeys": [],
-          "layers": [],
+          "layers": [
+            {
+              "id": "d1a6872f-bc01-4a63-a842-46ab12fb0f25",
+              "zOrder": 2,
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+              "poseId": "4ed80ef0-7092-46d6-bc52-3e62155673a0",
+              "poseFile": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_hurt.png"
+            }
+          ],
           "cameraTrack": [],
           "effectsTrack": [],
           "notes": "Poses needed: hero success / enemy hurt. Hit clip ef59207f-d87d-463b-abcb-7276bb7f9599; zoom_punch 0e3a2ec1-285b-43c6-9ed3-2a5a51294ebe + flash 8fed5dbb-1bf2-47bf-97a5-2edad8ac7d05."
@@ -1013,7 +1030,6 @@
             "width": 16,
             "height": 9
           },
-          "backgroundClipId": "e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f",
           "backgroundKeys": [],
           "layers": [],
           "cameraTrack": [],
@@ -1028,13 +1044,15 @@
         {
           "id": "84cc5b05-552c-4872-967d-1645405d5de5",
           "name": "Finisher KO",
-          "durationSec": 2,
+          "durationSec": 4.042,
           "aspectRatio": {
             "width": 16,
             "height": 9
           },
           "backgroundImage": "backgrounds/1793895282784-07_finisher_ko.png",
-          "backgroundFile": "backgrounds/1793895282784-07_finisher_ko.png",
+          "backgroundClipId": "9ea13fd5-6ec6-44c9-8312-038dde6ba2d3",
+          "backgroundVisualAssetId": "28ed3e8d-11de-53bb-8460-d7e806bac6a9",
+          "backgroundFile": "library/backgrounds/1793895282784-07_finisher_ko.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -1047,6 +1065,19 @@
               "flipX": false,
               "opacity": 1,
               "visibleFromSec": 0.22121589233038347
+            },
+            {
+              "id": "bc04f877-3d94-444c-b384-c0a34f6e350a",
+              "zOrder": 2,
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+              "poseId": "465f0906-9ce0-4849-b6d4-47e3ac0c774e",
+              "poseFile": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_defeat.png"
             }
           ],
           "cameraTrack": [],
@@ -1067,13 +1098,15 @@
         {
           "id": "7cfd96a6-461e-48dd-8969-f49d3df6e4d5",
           "name": "Defeat",
-          "durationSec": 2,
+          "durationSec": 4.042,
           "aspectRatio": {
             "width": 16,
             "height": 9
           },
           "backgroundImage": "backgrounds/1793895282790-08_defeat.png",
-          "backgroundFile": "backgrounds/1793895282790-08_defeat.png",
+          "backgroundClipId": "319f2c7f-3a02-49f5-af00-53e12458a519",
+          "backgroundVisualAssetId": "662d3ab2-243b-58e8-83a2-08ad7ceea4cd",
+          "backgroundFile": "library/backgrounds/1793895282790-08_defeat.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -1086,6 +1119,19 @@
               "flipX": false,
               "opacity": 1,
               "visibleFromSec": 0.18448101032448377
+            },
+            {
+              "id": "d9117660-580c-48e1-80de-5b5d3ec9022c",
+              "zOrder": 2,
+              "x": 0.5,
+              "y": 0.5,
+              "scale": 1,
+              "rotation": 0,
+              "flipX": false,
+              "opacity": 1,
+              "characterId": "a2366477-6dbf-430b-83d3-51acb78e0fb8",
+              "poseId": "221f6781-b435-44b5-b47d-e4e9774ad56b",
+              "poseFile": "poses/a2366477-6dbf-430b-83d3-51acb78e0fb8_win.png"
             }
           ],
           "cameraTrack": [],
@@ -1112,7 +1158,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551",
-          "backgroundFile": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/image.png",
+          "backgroundFile": "library/visuals/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -1178,7 +1224,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551",
-          "backgroundFile": "assets/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551/image.png",
+          "backgroundFile": "library/visuals/e9c68a86-7a87-4cb6-8a0a-2b3d9bd93551.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -1250,7 +1296,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "56783b6c-8f02-46a4-bd19-27e8ed61d885",
-          "backgroundFile": "assets/56783b6c-8f02-46a4-bd19-27e8ed61d885/image.png",
+          "backgroundFile": "library/visuals/56783b6c-8f02-46a4-bd19-27e8ed61d885.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -1347,7 +1393,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "14a80111-47ff-4a52-9270-79c59fe5d062",
-          "backgroundFile": "assets/14a80111-47ff-4a52-9270-79c59fe5d062/image.png",
+          "backgroundFile": "library/visuals/14a80111-47ff-4a52-9270-79c59fe5d062.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -1373,7 +1419,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "7b1240b3-170e-4e32-9bba-8b92e242c341",
-          "backgroundFile": "assets/7b1240b3-170e-4e32-9bba-8b92e242c341/image.png",
+          "backgroundFile": "library/visuals/7b1240b3-170e-4e32-9bba-8b92e242c341.png",
           "backgroundKeys": [],
           "layers": [],
           "cameraTrack": [],
@@ -1393,7 +1439,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "c6177a14-d170-4855-9c17-ca2a41ba6523",
-          "backgroundFile": "assets/c6177a14-d170-4855-9c17-ca2a41ba6523/image.png",
+          "backgroundFile": "library/visuals/c6177a14-d170-4855-9c17-ca2a41ba6523.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -1424,7 +1470,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "88ea2d23-f410-4bb4-a2d4-10ca3391a939",
-          "backgroundFile": "assets/88ea2d23-f410-4bb4-a2d4-10ca3391a939/image.png",
+          "backgroundFile": "library/visuals/88ea2d23-f410-4bb4-a2d4-10ca3391a939.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -1450,7 +1496,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "7a55bcb6-dceb-4237-8364-3305efc920fc",
-          "backgroundFile": "assets/7a55bcb6-dceb-4237-8364-3305efc920fc/image.png",
+          "backgroundFile": "library/visuals/7a55bcb6-dceb-4237-8364-3305efc920fc.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -1492,7 +1538,7 @@
             "height": 9
           },
           "backgroundVisualAssetId": "98bd573e-c735-432d-a7fe-104825c418f2",
-          "backgroundFile": "assets/98bd573e-c735-432d-a7fe-104825c418f2/image.png",
+          "backgroundFile": "library/visuals/98bd573e-c735-432d-a7fe-104825c418f2.png",
           "backgroundKeys": [],
           "layers": [
             {
@@ -1526,47 +1572,44 @@
           "effectsTrack": []
         }
       ]
+    },
+    {
+      "id": "169fe8da-c222-4ebb-82ca-ef4b793da95d",
+      "name": "Intro Yard Wide",
+      "shots": [
+        {
+          "id": "4035fa9a-c4a4-4d37-bbe7-8da102702ddd",
+          "name": "Intro Yard Wide",
+          "durationSec": 4,
+          "aspectRatio": {
+            "width": 16,
+            "height": 9
+          },
+          "backgroundVisualAssetId": "98bd573e-c735-432d-a7fe-104825c418f2",
+          "backgroundFile": "library/visuals/98bd573e-c735-432d-a7fe-104825c418f2.png",
+          "backgroundKeys": [],
+          "layers": [],
+          "cameraTrack": [],
+          "effectsTrack": [],
+          "notes": "Placeholder still of Intro Yard Wide for the Meet Your Mentor entry."
+        }
+      ]
     }
   ],
   "schemaMinor": 1,
-  "forgeVersion": "3796dc191d7046aaf662ad361bd57f66991cc3da",
-  "contentHash": "sha256:665d1949c4ec24c28b0c2f536d0767b3f9b3e9ed7f4ddddd15573e3950268fa3",
+  "forgeVersion": "59ec9f88ccde91f809127d16b046c0f807914321",
+  "contentHash": "sha256:ba482257b19520ecc18b48f17216ab4965814a3d3d52699fbcddd0abea106f23",
   "validation": {
     "ok": true,
-    "at": "2026-12-01T04:59:15.822Z",
+    "at": "2026-12-01T18:19:08.920Z",
     "errors": [],
     "warnings": [
-      "symbolAssetId is omitted; art may land later",
       "Shard 'Hover A' appears in more than one set (set-hover-run-1, set-hover-run-2, set-hover-run-3, set-hover-run-4)",
       "Shard 'Hover B' appears in more than one set (set-hover-run-1, set-hover-run-2, set-hover-run-3, set-hover-run-4)",
       "Shard 'Hover C' appears in more than one set (set-hover-run-2, set-hover-run-3, set-hover-run-4)",
       "Shard 'Hover D' appears in more than one set (set-hover-run-3, set-hover-run-4)"
     ],
     "checks": [
-      {
-        "id": "shard:shards.hover_a.symbolAssetId",
-        "ok": false,
-        "level": "warning",
-        "message": "symbolAssetId is omitted; art may land later"
-      },
-      {
-        "id": "shard:shards.hover_b.symbolAssetId",
-        "ok": false,
-        "level": "warning",
-        "message": "symbolAssetId is omitted; art may land later"
-      },
-      {
-        "id": "shard:shards.hover_c.symbolAssetId",
-        "ok": false,
-        "level": "warning",
-        "message": "symbolAssetId is omitted; art may land later"
-      },
-      {
-        "id": "shard:shards.hover_d.symbolAssetId",
-        "ok": false,
-        "level": "warning",
-        "message": "symbolAssetId is omitted; art may land later"
-      },
       {
         "id": "shard:shards.hover_a",
         "ok": false,
@@ -1796,8 +1839,7 @@
       "refillOnEncounterStart": true,
       "maxHearts": 10,
       "continuePolicy": {
-        "adventure": "unlimited",
-        "classic": "gameOver"
+        "adventure": "unlimited"
       },
       "newContainerArrivesFull": true
     },
@@ -1806,10 +1848,6 @@
         "key": "adventure",
         "name": "Adventure",
         "default": true
-      },
-      {
-        "key": "classic",
-        "name": "Classic"
       }
     ],
     "commBoard": {
@@ -1875,7 +1913,7 @@
         "reverse"
       ],
       "missFeedbackAudio": {
-        "static": "fe3cafb6-1784-4252-92f4-5cae1002fad2"
+        "static": "83b36a7d-8731-45a7-b302-c4f0e68fce73"
       }
     }
   },
@@ -1961,7 +1999,8 @@
             "pos": [
               0.1647663605803513,
               0.8415194163454325
-            ]
+            ],
+            "sceneId": "726c72b9-61d7-4f1b-b8e8-e94d6d708b95"
           }
         ],
         "paths": [
@@ -2036,12 +2075,13 @@
       "order": 2,
       "schemaVersion": 2,
       "createdAt": "2026-11-28T01:52:57.002Z",
-      "updatedAt": "2026-11-28T01:55:05.615Z",
+      "updatedAt": "2026-12-01T17:40:43.785Z",
       "key": "meet_your_mentor",
       "optional": false,
       "unlockAfter": [
         "e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6"
-      ]
+      ],
+      "entrySceneId": "726c72b9-61d7-4f1b-b8e8-e94d6d708b95"
     }
   ],
   "regions": [
@@ -2883,8 +2923,9 @@
       "lockedFlagId": "cae7c891-6202-4268-bcd5-f92f2971fa75",
       "schemaVersion": 2,
       "createdAt": "2026-12-01T03:53:44.494Z",
-      "updatedAt": "2026-12-01T04:01:14.332Z",
-      "key": "hover_a"
+      "updatedAt": "2026-12-01T18:13:19.546Z",
+      "key": "hover_a",
+      "symbolAssetId": "197e5745-68fd-443c-8445-b83112c6cc1a"
     },
     {
       "id": "01d130ae-f155-4a38-b57b-64eba750473a",
@@ -2896,8 +2937,9 @@
       "lockedFlagId": "e06ca5ec-063a-4b1d-a9d4-a72b04485080",
       "schemaVersion": 2,
       "createdAt": "2026-12-01T03:53:44.556Z",
-      "updatedAt": "2026-12-01T04:01:14.390Z",
-      "key": "hover_b"
+      "updatedAt": "2026-12-01T18:13:49.620Z",
+      "key": "hover_b",
+      "symbolAssetId": "87d52e7b-7a58-4d17-87ed-291f22a223a4"
     },
     {
       "id": "d9b6414e-606e-47db-b4fe-540b145d590b",
@@ -2909,8 +2951,9 @@
       "lockedFlagId": "e6869f79-a2fc-462f-9c2f-3d3798e10e97",
       "schemaVersion": 2,
       "createdAt": "2026-12-01T03:53:44.617Z",
-      "updatedAt": "2026-12-01T04:01:14.448Z",
-      "key": "hover_c"
+      "updatedAt": "2026-12-01T18:14:19.686Z",
+      "key": "hover_c",
+      "symbolAssetId": "5fec7999-54e6-4b37-ab59-0442d1d32137"
     },
     {
       "id": "33450fd1-9eae-4b2c-95d4-a3286759fcfd",
@@ -2922,8 +2965,9 @@
       "lockedFlagId": "7eaf8f35-075f-4c40-a0ed-4aafa5b8e7a6",
       "schemaVersion": 2,
       "createdAt": "2026-12-01T03:53:44.678Z",
-      "updatedAt": "2026-12-01T04:01:14.506Z",
-      "key": "hover_d"
+      "updatedAt": "2026-12-01T18:14:49.771Z",
+      "key": "hover_d",
+      "symbolAssetId": "015e8bc1-77fc-48ef-89b8-854722594042"
     }
   ],
   "shardSets": [
@@ -2938,12 +2982,19 @@
       "major": false,
       "schemaVersion": 2,
       "createdAt": "2026-12-01T03:53:44.738Z",
-      "updatedAt": "2026-12-01T03:53:44.739Z",
+      "updatedAt": "2026-12-01T17:31:07.516Z",
       "key": "set-hover-run-1",
       "name": "Hover run 1",
       "sequence": [
         1,
         2
+      ],
+      "onLockIn": [
+        {
+          "addPad": {
+            "padIndex": 5
+          }
+        }
       ]
     },
     {
@@ -2958,13 +3009,20 @@
       "major": false,
       "schemaVersion": 2,
       "createdAt": "2026-12-01T03:53:44.799Z",
-      "updatedAt": "2026-12-01T03:53:44.799Z",
+      "updatedAt": "2026-12-01T17:31:37.585Z",
       "key": "set-hover-run-2",
       "name": "Hover run 2",
       "sequence": [
         1,
         2,
         3
+      ],
+      "onLockIn": [
+        {
+          "addPad": {
+            "padIndex": 6
+          }
+        }
       ]
     },
     {
@@ -2980,7 +3038,7 @@
       "major": false,
       "schemaVersion": 2,
       "createdAt": "2026-12-01T03:53:44.859Z",
-      "updatedAt": "2026-12-01T03:53:44.860Z",
+      "updatedAt": "2026-12-01T17:32:07.662Z",
       "key": "set-hover-run-3",
       "name": "Hover run 3",
       "sequence": [
@@ -2988,6 +3046,13 @@
         2,
         3,
         4
+      ],
+      "onLockIn": [
+        {
+          "addPad": {
+            "padIndex": 7
+          }
+        }
       ]
     },
     {
@@ -3003,7 +3068,7 @@
       "major": false,
       "schemaVersion": 2,
       "createdAt": "2026-12-01T03:53:44.932Z",
-      "updatedAt": "2026-12-01T03:53:44.932Z",
+      "updatedAt": "2026-12-01T17:32:37.734Z",
       "key": "set-hover-run-4",
       "name": "Hover run 4",
       "sequence": [
@@ -3012,6 +3077,13 @@
         3,
         4,
         1
+      ],
+      "onLockIn": [
+        {
+          "addPad": {
+            "padIndex": 8
+          }
+        }
       ]
     }
   ],
@@ -3124,6 +3196,11 @@
       "id": "a35541d5-6e4e-4aa1-abe8-0553b24ac986",
       "name": "Hoverboard Gift Mini Game",
       "storyboardId": "c7e2d15b-ab80-4f7c-90ba-5961407cdf47"
+    },
+    {
+      "id": "726c72b9-61d7-4f1b-b8e8-e94d6d708b95",
+      "name": "Intro Yard Wide",
+      "storyboardId": "169fe8da-c222-4ebb-82ca-ef4b793da95d"
     }
   ],
   "visualAssets": [
@@ -3996,6 +4073,330 @@
           "sha256": "c95f0b45a74fb2093edfa836e7e3d33b5c7415fcd317fb184f66154cb2c4791b"
         }
       ]
+    },
+    {
+      "id": "197e5745-68fd-443c-8445-b83112c6cc1a",
+      "name": "PH Shard Hover A",
+      "category": "symbol",
+      "defaultStateId": null,
+      "image": "library/visuals/197e5745-68fd-443c-8445-b83112c6cc1a.png",
+      "sha256": "496bd96b2735a30c33a983253206dde2a6c0cbe246e0d706cf8058f3293eed32",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      }
+    },
+    {
+      "id": "87d52e7b-7a58-4d17-87ed-291f22a223a4",
+      "name": "PH Shard Hover B",
+      "category": "symbol",
+      "defaultStateId": null,
+      "image": "library/visuals/87d52e7b-7a58-4d17-87ed-291f22a223a4.png",
+      "sha256": "ea40c53b91490a4e4fa0caf6d6eae9026c135909b7fba9585baaa5d6ff3f37ae",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      }
+    },
+    {
+      "id": "5fec7999-54e6-4b37-ab59-0442d1d32137",
+      "name": "PH Shard Hover C",
+      "category": "symbol",
+      "defaultStateId": null,
+      "image": "library/visuals/5fec7999-54e6-4b37-ab59-0442d1d32137.png",
+      "sha256": "99da320f1dee75c423bddccb2770cf4eb8ef57aca659ec53c80efbfc32a1f311",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      }
+    },
+    {
+      "id": "015e8bc1-77fc-48ef-89b8-854722594042",
+      "name": "PH Shard Hover D",
+      "category": "symbol",
+      "defaultStateId": null,
+      "image": "library/visuals/015e8bc1-77fc-48ef-89b8-854722594042.png",
+      "sha256": "3e030962e17e17c1bb95f1005dd60868af01ce0d342dc38e54332ab3ceec4272",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      }
+    },
+    {
+      "id": "c9075e34-ed12-4e36-b995-8722f80281f4",
+      "name": "PH Wrist Comm HUD Frame",
+      "category": "prop",
+      "defaultStateId": null,
+      "image": "library/visuals/c9075e34-ed12-4e36-b995-8722f80281f4.png",
+      "sha256": "7477f2bc3674d85ab57dc846e5f1ad2c1daf6687a8bdead215cb9e6b5d119eee",
+      "pixelSize": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "id": "b60babce-dda8-4d41-a7ad-b4d3b0583242",
+      "name": "PH Comm Pad 1",
+      "category": "prop",
+      "defaultStateId": "19df1bd2-834a-4664-831a-a8e96c683603",
+      "image": "library/visuals/b60babce-dda8-4d41-a7ad-b4d3b0583242.png",
+      "sha256": "6b9c605228bf71fe51b15c645ea43253c5acd4142d5e42fc2a9c14475b199b6b",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      },
+      "states": [
+        {
+          "id": "19df1bd2-834a-4664-831a-a8e96c683603",
+          "name": "Idle",
+          "file": "library/visuals/b60babce-dda8-4d41-a7ad-b4d3b0583242_19df1bd2-834a-4664-831a-a8e96c683603.png",
+          "sha256": "6b9c605228bf71fe51b15c645ea43253c5acd4142d5e42fc2a9c14475b199b6b"
+        },
+        {
+          "id": "fe50832f-c52d-44f2-b5a9-3447c2cf3315",
+          "name": "Lit",
+          "file": "library/visuals/b60babce-dda8-4d41-a7ad-b4d3b0583242_fe50832f-c52d-44f2-b5a9-3447c2cf3315.png",
+          "sha256": "828ea87f0e5023f8434f1b4b0cf0c946ea1301a9e65faebd0f8e5757a69aa818"
+        }
+      ]
+    },
+    {
+      "id": "2a5a0fa1-3b2f-4259-b6d3-060137a72623",
+      "name": "PH Comm Pad 2",
+      "category": "prop",
+      "defaultStateId": "ddb2b598-1343-47c4-a4cd-ed9e22082529",
+      "image": "library/visuals/2a5a0fa1-3b2f-4259-b6d3-060137a72623.png",
+      "sha256": "0399f33813b872b780f376bd38f583aad720d7f1ed9d7f26c12cf18118ddb1d4",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      },
+      "states": [
+        {
+          "id": "ddb2b598-1343-47c4-a4cd-ed9e22082529",
+          "name": "Idle",
+          "file": "library/visuals/2a5a0fa1-3b2f-4259-b6d3-060137a72623_ddb2b598-1343-47c4-a4cd-ed9e22082529.png",
+          "sha256": "0399f33813b872b780f376bd38f583aad720d7f1ed9d7f26c12cf18118ddb1d4"
+        },
+        {
+          "id": "aa12a083-479f-4ca1-81f1-d6179f26b21c",
+          "name": "Lit",
+          "file": "library/visuals/2a5a0fa1-3b2f-4259-b6d3-060137a72623_aa12a083-479f-4ca1-81f1-d6179f26b21c.png",
+          "sha256": "729155af50324554496a0fddd453ae0acb1fc4147523dda3c3ac2d07f3ac0f4a"
+        }
+      ]
+    },
+    {
+      "id": "fcea7f8b-dcad-4c2e-9683-1a4a6f8d772e",
+      "name": "PH Comm Pad 3",
+      "category": "prop",
+      "defaultStateId": "e140f6e5-65d0-4956-a77a-3ef16f07d954",
+      "image": "library/visuals/fcea7f8b-dcad-4c2e-9683-1a4a6f8d772e.png",
+      "sha256": "2da40f7b35dce5a7894aad5a8d18b03949b2e3579b6e2dc54dff5ca8af0a6e82",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      },
+      "states": [
+        {
+          "id": "e140f6e5-65d0-4956-a77a-3ef16f07d954",
+          "name": "Idle",
+          "file": "library/visuals/fcea7f8b-dcad-4c2e-9683-1a4a6f8d772e_e140f6e5-65d0-4956-a77a-3ef16f07d954.png",
+          "sha256": "2da40f7b35dce5a7894aad5a8d18b03949b2e3579b6e2dc54dff5ca8af0a6e82"
+        },
+        {
+          "id": "9f15ea32-38d7-4ded-ac99-e52e65d9d146",
+          "name": "Lit",
+          "file": "library/visuals/fcea7f8b-dcad-4c2e-9683-1a4a6f8d772e_9f15ea32-38d7-4ded-ac99-e52e65d9d146.png",
+          "sha256": "6793d4b3b0955da97d4f5b1bde0c8fbbd9474a6d009b3ad1d505a5933915dd25"
+        }
+      ]
+    },
+    {
+      "id": "ab73797e-7829-45f0-9d5b-7c551001270a",
+      "name": "PH Comm Pad 4",
+      "category": "prop",
+      "defaultStateId": "083b62bd-7552-4c71-a11d-1a425bd94e88",
+      "image": "library/visuals/ab73797e-7829-45f0-9d5b-7c551001270a.png",
+      "sha256": "d0559c8caf490dc9955518b187dcd999f290fe0432c29700faae19b43f28fe8f",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      },
+      "states": [
+        {
+          "id": "083b62bd-7552-4c71-a11d-1a425bd94e88",
+          "name": "Idle",
+          "file": "library/visuals/ab73797e-7829-45f0-9d5b-7c551001270a_083b62bd-7552-4c71-a11d-1a425bd94e88.png",
+          "sha256": "d0559c8caf490dc9955518b187dcd999f290fe0432c29700faae19b43f28fe8f"
+        },
+        {
+          "id": "38894bc9-f9f6-4fd9-83e9-9399be3195c6",
+          "name": "Lit",
+          "file": "library/visuals/ab73797e-7829-45f0-9d5b-7c551001270a_38894bc9-f9f6-4fd9-83e9-9399be3195c6.png",
+          "sha256": "906754e9d564ec72d1048feece2f1327209c630c78f36279b7e46df547cf926b"
+        }
+      ]
+    },
+    {
+      "id": "45b599aa-1d3a-434d-8329-304d7956a99a",
+      "name": "PH Comm Pad 5",
+      "category": "prop",
+      "defaultStateId": "1693a03b-5640-4a68-ada8-ff0f24587416",
+      "image": "library/visuals/45b599aa-1d3a-434d-8329-304d7956a99a.png",
+      "sha256": "db366d2dbdb57de876cc703fe5c95bc160e42ea87c8b1a9eb2bafd399e10a3b3",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      },
+      "states": [
+        {
+          "id": "1693a03b-5640-4a68-ada8-ff0f24587416",
+          "name": "Idle",
+          "file": "library/visuals/45b599aa-1d3a-434d-8329-304d7956a99a_1693a03b-5640-4a68-ada8-ff0f24587416.png",
+          "sha256": "db366d2dbdb57de876cc703fe5c95bc160e42ea87c8b1a9eb2bafd399e10a3b3"
+        },
+        {
+          "id": "dfd1f8f1-877e-4046-9cce-254ab0af7fa7",
+          "name": "Lit",
+          "file": "library/visuals/45b599aa-1d3a-434d-8329-304d7956a99a_dfd1f8f1-877e-4046-9cce-254ab0af7fa7.png",
+          "sha256": "022396fd3dd7e677238588f70f522d70169ea70633efaa19abe1e78ef746673e"
+        }
+      ]
+    },
+    {
+      "id": "0d9b1470-17db-43f2-bd16-c6fffd097e51",
+      "name": "PH Comm Pad 6",
+      "category": "prop",
+      "defaultStateId": "7e618ca7-61dd-473b-8258-a95db0ffb978",
+      "image": "library/visuals/0d9b1470-17db-43f2-bd16-c6fffd097e51.png",
+      "sha256": "c7a2dc1131af8893bb63e7218d929cc5a0291bd90a339b2a9941633c64532cad",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      },
+      "states": [
+        {
+          "id": "7e618ca7-61dd-473b-8258-a95db0ffb978",
+          "name": "Idle",
+          "file": "library/visuals/0d9b1470-17db-43f2-bd16-c6fffd097e51_7e618ca7-61dd-473b-8258-a95db0ffb978.png",
+          "sha256": "c7a2dc1131af8893bb63e7218d929cc5a0291bd90a339b2a9941633c64532cad"
+        },
+        {
+          "id": "7cae810f-224d-4b21-afb0-83a62e700ec7",
+          "name": "Lit",
+          "file": "library/visuals/0d9b1470-17db-43f2-bd16-c6fffd097e51_7cae810f-224d-4b21-afb0-83a62e700ec7.png",
+          "sha256": "7706dd25fb9d08f034faa5810553e365b3ca60b88fcc06dcbd911db9fc84d805"
+        }
+      ]
+    },
+    {
+      "id": "5d7b752f-5e30-487a-88de-7eb685318958",
+      "name": "PH Comm Pad 7",
+      "category": "prop",
+      "defaultStateId": "da8bef01-5c73-4777-8e8b-f73bdad8a9cc",
+      "image": "library/visuals/5d7b752f-5e30-487a-88de-7eb685318958.png",
+      "sha256": "f107f24d65f9b67070d886e3298f6f3618d135a68fc356bf34ecd83032bf2d79",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      },
+      "states": [
+        {
+          "id": "da8bef01-5c73-4777-8e8b-f73bdad8a9cc",
+          "name": "Idle",
+          "file": "library/visuals/5d7b752f-5e30-487a-88de-7eb685318958_da8bef01-5c73-4777-8e8b-f73bdad8a9cc.png",
+          "sha256": "f107f24d65f9b67070d886e3298f6f3618d135a68fc356bf34ecd83032bf2d79"
+        },
+        {
+          "id": "def6dea0-aae9-4eae-9dba-dc5c659cc557",
+          "name": "Lit",
+          "file": "library/visuals/5d7b752f-5e30-487a-88de-7eb685318958_def6dea0-aae9-4eae-9dba-dc5c659cc557.png",
+          "sha256": "4aa2f07e77eb281ac76effe09b0930fdf2e4a8cc92cee2988970182d7e7fddbe"
+        }
+      ]
+    },
+    {
+      "id": "c7e39bec-08cb-47bb-a7a9-5a9a308ada77",
+      "name": "PH Comm Pad 8",
+      "category": "prop",
+      "defaultStateId": "1c3648dd-f925-4070-b03e-1a9148b043ca",
+      "image": "library/visuals/c7e39bec-08cb-47bb-a7a9-5a9a308ada77.png",
+      "sha256": "f307bfa9c496cdb1250f6074eb21ca36f7f113a35fcbf322b5ba80620746f26f",
+      "pixelSize": {
+        "width": 512,
+        "height": 512
+      },
+      "states": [
+        {
+          "id": "1c3648dd-f925-4070-b03e-1a9148b043ca",
+          "name": "Idle",
+          "file": "library/visuals/c7e39bec-08cb-47bb-a7a9-5a9a308ada77_1c3648dd-f925-4070-b03e-1a9148b043ca.png",
+          "sha256": "f307bfa9c496cdb1250f6074eb21ca36f7f113a35fcbf322b5ba80620746f26f"
+        },
+        {
+          "id": "c6b4c1dd-b5f1-482b-a30a-3311b99c930b",
+          "name": "Lit",
+          "file": "library/visuals/c7e39bec-08cb-47bb-a7a9-5a9a308ada77_c6b4c1dd-b5f1-482b-a30a-3311b99c930b.png",
+          "sha256": "6f77d0cc6c5d9c653608f41755cb42c39b0846ce2ec99bd1a95211304022e6bd"
+        }
+      ]
+    },
+    {
+      "id": "1fc48973-4ea6-5e13-8f38-2ad0668d2db2",
+      "key": "export_still_1793895282747_01_establish",
+      "name": "1793895282747-01_establish",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/backgrounds/1793895282747-01_establish.png",
+      "sha256": "5babf7948e492c07903579a524c7af978b90754a09f89197c3c4f7c0b5bcf816"
+    },
+    {
+      "id": "ae539ce8-856b-50dc-a39f-fae4ce7d20a3",
+      "key": "export_still_1793895282754_02_vs_intro",
+      "name": "1793895282754-02_vs_intro",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/backgrounds/1793895282754-02_vs_intro.png",
+      "sha256": "a9d06ffd45b3353263c61d87812cb887593e6ae14cfead644d965a42bc569f3a"
+    },
+    {
+      "id": "28ed3e8d-11de-53bb-8460-d7e806bac6a9",
+      "key": "export_still_1793895282784_07_finisher_ko",
+      "name": "1793895282784-07_finisher_ko",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/backgrounds/1793895282784-07_finisher_ko.png",
+      "sha256": "f6f699f3a84371bc39721bfe9207cdaf915f6e7d7aba6c80e1c5c240bfc491e6"
+    },
+    {
+      "id": "662d3ab2-243b-58e8-83a2-08ad7ceea4cd",
+      "key": "export_still_1793895282790_08_defeat",
+      "name": "1793895282790-08_defeat",
+      "category": "background",
+      "defaultStateId": null,
+      "image": "library/backgrounds/1793895282790-08_defeat.png",
+      "sha256": "0fa1602873e4288f0a84cb831ec59c24d8d6d4f2d3e112496d619992777b73d7"
+    }
+  ],
+  "noiseProfiles": [
+    {
+      "id": "90b05423-16b4-4251-aefa-ba9a9df7d7a0",
+      "gameId": "game-neon-recall",
+      "name": "World 1 noise (placeholder)",
+      "stages": [
+        {
+          "index": 1,
+          "audioId": "83b36a7d-8731-45a7-b302-c4f0e68fce73",
+          "label": "placeholder static (swap when noise bed arrives)",
+          "loop": true
+        }
+      ],
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T17:34:07.970Z",
+      "updatedAt": "2026-12-01T18:12:49.469Z",
+      "key": "noise_world_1_placeholder",
+      "progressesOn": "miss"
     }
   ],
   "themeSlots": [
@@ -4245,6 +4646,22 @@
       "file": "library/audio/568acd26-211b-40de-844c-cfcdfe9c2782.wav",
       "sha256": "f23207e5160671cf1538c5fa2a1cd039601ea4b4077669f914a953ab87fa6b51",
       "durationSec": 2
+    },
+    {
+      "id": "a392df6d-b8e0-4394-8e70-38998a4d7e37",
+      "name": "World 1 noise placeholder (short circuit)",
+      "kind": "noise",
+      "file": "library/audio/a392df6d-b8e0-4394-8e70-38998a4d7e37.wav",
+      "sha256": "5dea54d41e295921e3345d8208c20db5f07ad029e94350c2523df9fbb62ed89d",
+      "durationSec": 2
+    },
+    {
+      "id": "83b36a7d-8731-45a7-b302-c4f0e68fce73",
+      "name": "PH Comm Board Static Noise Bed",
+      "kind": "noise",
+      "file": "library/audio/83b36a7d-8731-45a7-b302-c4f0e68fce73.wav",
+      "sha256": "0870c0f38d480fd5a8e315dad4d72282e6a978781d89f3644f0c41b45820db35",
+      "durationSec": 8
     }
   ]
 }

@@ -124,3 +124,6 @@ Recordings/
 # Unity recovery scenes (do not commit)
 Assets/_Recovery/
 Assets/_Recovery.meta
+
+# Forge drop folder at repo root (do not commit)
+/ForgeExport/
