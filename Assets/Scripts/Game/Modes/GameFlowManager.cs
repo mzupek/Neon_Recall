@@ -146,9 +146,13 @@ namespace NeonRecall.Game.Modes
             ResetRunState();
             NeonRecall.Shell.Framework.AdventureSessionService.StartNew();
             NeonRecall.Shell.Framework.GateDroneBootFlags.MarkFreshStart();
-            // Shell flow: Title → Battle. Backstory/Walk are skipped (Walk stays in project).
-            LogTimestamp($"[GameFlowManager] Shell route → {SCENE_PUZZLE}");
-            GameStateService.Instance.GoBattle(fade: true);
+            // Shell flow: Title → World 1 (intro, hover runs + lock-ins, mentor) → Gate (Battle) → Results.
+            // Backstory/Walk are skipped (Walk stays in project, unrouted).
+            var db = NeonRecall.Title.NeonRecallContent.Database;
+            var target = AdventureLens.Core.Flow.WorldStart.Resolve(db, db != null && db.header != null ? db.header.startWorldId : null);
+            NeonRecall.Shell.Framework.World1Director.PendingWorldId = target.WorldId;
+            LogTimestamp($"[GameFlowManager] Shell route → {ShellScenes.World1} (world {target.WorldId}, entry scene {target.SceneId ?? "-"})");
+            GameStateService.Instance.GoWorld(fade: true);
         }
 
         /// <summary>Resets HP/score/encounter index without loading a scene.</summary>
@@ -354,13 +358,9 @@ namespace NeonRecall.Game.Modes
             GameStateService.Instance.Resume();
             // The intro comic shows once per save: the replay goes straight to the encounter.
             NeonRecall.Shell.Framework.GateDroneBootFlags.MarkRetry();
-            if (target.HasScene)
-            {
-                Debug.Log($"[GameFlowManager] World start scene {target.SceneId} has no Unity route yet (Step 7/8); using the Adventure entry route");
-            }
-
-            LogTimestamp("[GameFlowManager] Continue → world start (Battle)");
-            GameStateService.Instance.GoBattle(fade: true);
+            NeonRecall.Shell.Framework.World1Director.PendingWorldId = target.WorldId;
+            LogTimestamp($"[GameFlowManager] Continue → world start {ShellScenes.World1} (world {target.WorldId}, entry scene {target.SceneId ?? "-"}; cleared encounters skipped)");
+            GameStateService.Instance.GoWorld(fade: true);
         }
 
         /// <summary>Quit from the continue screen: to the world map, or Title until the map exists. Same save either way.</summary>

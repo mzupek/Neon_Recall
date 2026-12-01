@@ -69,21 +69,19 @@ namespace NeonRecall.Tests.PlayMode
             host.ReportLoss();
             yield return null;
 
+            // Continue goes to the lost encounter's world start: World 1 (Adventure_World1), not straight back to the Gate.
             host.ContinueScreen.Continue();
-            float guard = 8f;
-            ShellBattleHost fresh = null;
-            while (guard > 0f)
+            float guard = 10f;
+            while (guard > 0f && (SceneManager.GetActiveScene().name != ShellScenes.World1 || World1Director.Active == null))
             {
-                fresh = Object.FindFirstObjectByType<ShellBattleHost>();
-                if (fresh != null && fresh != host && !fresh.IsFinished) break;
                 guard -= Time.unscaledDeltaTime;
                 yield return null;
             }
 
-            Assert.AreEqual(ShellScenes.Battle, SceneManager.GetActiveScene().name);
-            Assert.IsNotNull(fresh);
-            Assert.AreNotSame(host, fresh, "World 1 starts again (the Gate replays from its first lock)");
-            Assert.IsFalse(fresh.IsFinished);
+            Assert.AreEqual(ShellScenes.World1, SceneManager.GetActiveScene().name);
+            Assert.IsNotNull(World1Director.Active, "World 1 starts again");
+            Assert.IsNotNull(World1Director.Active.Flow);
+            Assert.IsTrue(World1Director.Active.Flow.IsReplay);
             Assert.IsNull(GameFlowManager.Instance.LastBattleWon);
             Assert.AreEqual(1, AdventureSessionService.Current.Continues);
         }

@@ -11,7 +11,8 @@ namespace NeonRecall.Shell
         MainMenu,
         Battle,
         Paused,
-        Results
+        Results,
+        World
     }
 
     /// <summary>
@@ -103,6 +104,9 @@ namespace NeonRecall.Shell
 
         public void GoBattle(bool fade = true) => LoadRouted(ShellScenes.Battle, GameState.Battle, fade);
 
+        /// <summary>World 1 (intro, hover runs, lock-ins, mentor) before the Gate.</summary>
+        public void GoWorld(bool fade = true) => LoadRouted(ShellScenes.World1, GameState.World, fade);
+
         public void GoResults(bool fade = true) => LoadRouted(ShellScenes.Results, GameState.Results, fade);
 
         public void Pause()
@@ -127,6 +131,7 @@ namespace NeonRecall.Shell
             if (name == ShellScenes.Title) State = GameState.MainMenu;
             else if (name == ShellScenes.Battle) State = GameState.Battle;
             else if (name == ShellScenes.Results) State = GameState.Results;
+            else if (name == ShellScenes.World1) State = GameState.World;
             else State = GameState.Boot;
 
             if (immediate && Time.timeScale <= 0f && State != GameState.Paused)

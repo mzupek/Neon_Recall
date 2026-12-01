@@ -339,7 +339,11 @@ namespace NeonRecall.Shell.Framework
                 // A memory_pad lock is one pattern round.
                 _noise?.Notify(NoiseEvent.Round);
             };
-            _core.Won += () => _presenter.OnWin();
+            // Two-phase Gate: phase 1 opening the locks is not the encounter's win; the Finisher plays after the hack.
+            _core.Won += () =>
+            {
+                if (_hack == null) _presenter.OnWin();
+            };
             _core.Lost += () => _presenter.OnLose();
         }
 
@@ -404,8 +408,11 @@ namespace NeonRecall.Shell.Framework
                     // Phase 2: the wrist-comm hack. onWin fires once, after it (PhasedModule).
                     yield return RunHack();
                     if (!_running) yield break;
+                    var hackWon = _hack.Phase == CommBoardPhase.Won;
+                    if (hackWon) _presenter.OnWin();
+                    else _presenter.OnLose();
                     yield return _presenter.CoAwaitPendingCue();
-                    Finish(_hack.Phase == CommBoardPhase.Won);
+                    Finish(hackWon);
                 }
                 else
                 {

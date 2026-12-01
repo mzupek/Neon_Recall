@@ -491,7 +491,7 @@ namespace NeonRecall.Shell
 
         private void OnStart()
         {
-            Debug.Log("[TitleMenuController] Start → Gate Drone battle");
+            Debug.Log("[TitleMenuController] Start → World 1 (intro, hover runs, lock-ins, mentor, Gate)");
             Time.timeScale = 1f;
             GameStateService.Instance?.DisarmFadeRaycasts();
             GameFlowManager.Instance.StartNewGame();
@@ -504,7 +504,7 @@ namespace NeonRecall.Shell
                 Debug.Log("[TitleMenuController] Continue ignored (no save)");
                 return;
             }
-            Debug.Log("[TitleMenuController] Continue → Gate Drone battle");
+            Debug.Log("[TitleMenuController] Continue → new World 1 run (no save yet)");
             GameStateService.Instance?.DisarmFadeRaycasts();
             GameFlowManager.Instance.StartNewGame();
         }

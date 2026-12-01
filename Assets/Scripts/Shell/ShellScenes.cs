@@ -12,5 +12,7 @@ namespace NeonRecall.Shell
         public const string Results = "Results";
         public const string Walk = "Adventure_Walk"; // kept for reference; shell never routes here
         public const string Transition = "Transition";
+        /// <summary>World 1 runner: intro, hover runs and lock-ins, mentor; the Gate then loads Battle.</summary>
+        public const string World1 = "Adventure_World1";
     }
 }

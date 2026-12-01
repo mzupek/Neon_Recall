@@ -16,6 +16,9 @@ namespace NeonRecall.IndieForge
         public List<ExportPreset> presets = new List<ExportPreset>();
         public List<ExportStoryboardRef> storyboards = new List<ExportStoryboardRef>();
 
+        /// <summary>Forge scenes (id, name, storyboardId): World 1 plays a scene's storyboard as its cutscene.</summary>
+        public List<ExportSceneRef> scenes = new List<ExportSceneRef>();
+
         /// <summary>Manifest v3 art list (Forge visualAssets). Fills in art the storyboard sidecar does not list.</summary>
         public List<StoryboardAsset> visualAssets = new List<StoryboardAsset>();
 
@@ -68,6 +71,14 @@ namespace NeonRecall.IndieForge
         public string type;
         [JsonProperty("params")]
         public JObject paramsObject;
+    }
+
+    [Serializable]
+    public class ExportSceneRef
+    {
+        public string id;
+        public string name;
+        public string storyboardId;
     }
 
     [Serializable]
