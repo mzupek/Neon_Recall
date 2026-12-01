@@ -67,7 +67,10 @@ namespace NeonRecall.Shell.Framework
         public string EncounterId => _config?.EncounterId ?? "enc-gate-drone";
         public string TypeId => "battle";
         public MemoryGameCore Core => _core;
-        public bool IsWaitingForInput => _core != null && _core.IsWaitingForInput;
+        public bool IsWaitingForInput => (_core != null && _core.IsWaitingForInput) || IsHackWaitingForInput;
+
+        /// <summary>SW10 phase 2: the comm hack is on YOUR TURN and taking pad presses.</summary>
+        public bool IsHackWaitingForInput => _hackActive && _acceptingInput && _hack != null && _hack.IsWaitingForInput;
 
         /// <summary>The hero's one life (baked Forge settings.playerLife), shared by core, hero and HUD.</summary>
         public IPlayerLife Life => _life;
@@ -244,6 +247,13 @@ namespace NeonRecall.Shell.Framework
 
         public void DebugPressExpected()
         {
+            if (IsHackWaitingForInput)
+            {
+                var round = _hack.CurrentRound;
+                if (round != null && _hack.InputIndex < round.Expected.Count) HandleHackPad(round.Expected[_hack.InputIndex]);
+                return;
+            }
+
             if (_core == null || !_core.IsWaitingForInput) return;
             if (_core.InputIndex >= _core.Pattern.Count) return;
             HandlePad(_core.Pattern[_core.InputIndex]);

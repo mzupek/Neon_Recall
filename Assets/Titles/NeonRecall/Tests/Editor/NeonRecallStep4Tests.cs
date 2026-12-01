@@ -92,7 +92,7 @@ namespace NeonRecall.Title.Tests
             AdventureSessionService.StartNew();
             var target = AdventureSessionService.ContinueToWorldStart(NeonRecallContent.GateDroneEncounterKey);
             Assert.AreEqual(db.FindWorld("world-1").id, target.WorldId);
-            Assert.IsFalse(target.HasScene, "export v3.0 has no worlds[].entrySceneId yet");
+            Assert.IsTrue(target.HasScene, "export 3.1 authors the World Start entry scene");
             Assert.IsTrue(AdventureSessionService.Current.IsWorldStartReplay);
             Assert.AreEqual(ContinuePolicy.ContinueToWorldStart, AdventureSessionService.Current.Policy);
         }

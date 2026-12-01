@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: AdventureLens.Core::AdventureLens.Core.Content.ContentDatabase
   header:
     schemaVersion: 3
-    schemaMinor: 0
-    contentHash: sha256:f9ad4de8b40cac55bccadbc495f50aba36f98ff6894fa224d6e358c226b7c30f
-    exportedAt: 2026-11-30T08:52:25.690Z
-    forgeVersion: d7cb6928acd9766e1f9092901343866374714190
+    schemaMinor: 1
+    contentHash: sha256:665d1949c4ec24c28b0c2f536d0767b3f9b3e9ed7f4ddddd15573e3950268fa3
+    exportedAt: 2026-12-01T04:59:15.750Z
+    forgeVersion: 3796dc191d7046aaf662ad361bd57f66991cc3da
     gameId: game-neon-recall
     gameName: Neon Recall
     startWorldId: ab016fd8-315f-4bdd-a2c7-e280994242e2
@@ -67,21 +67,120 @@ MonoBehaviour:
       type: 1
       boolValue: 0
       intValue: 0
+  - id: 2df80261-1d13-430b-9d6e-44b0f9cc6afb
+    key: comm_pads
+    name: Comm pads
+    type: 1
+    scope: 0
+    defaultValue:
+      type: 1
+      boolValue: 0
+      intValue: 4
+  - id: b7eee88d-c262-4fc8-86a1-518ce56e17d9
+    key: shard_hover_a
+    name: Hover A
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: cae7c891-6202-4268-bcd5-f92f2971fa75
+    key: locked_shard_hover_a
+    name: Locked Hover A
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: a694ff1a-443a-4af2-990e-eb2378162d4c
+    key: shards_locked
+    name: Shards locked
+    type: 1
+    scope: 0
+    defaultValue:
+      type: 1
+      boolValue: 0
+      intValue: 0
+  - id: fe439e8e-a180-45c5-be85-6ba72856f2b4
+    key: shard_hover_b
+    name: Hover B
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: e06ca5ec-063a-4b1d-a9d4-a72b04485080
+    key: locked_shard_hover_b
+    name: Locked Hover B
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: 247bdacb-8589-4726-aa69-6448c4dfe632
+    key: shard_hover_c
+    name: Hover C
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: e6869f79-a2fc-462f-9c2f-3d3798e10e97
+    key: locked_shard_hover_c
+    name: Locked Hover C
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: b3dad330-a4a5-4ca1-a749-4645ccd88ef9
+    key: shard_hover_d
+    name: Hover D
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: 7eaf8f35-075f-4c40-a0ed-4aafa5b8e7a6
+    key: locked_shard_hover_d
+    name: Locked Hover D
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
+  - id: f8e5d977-5e81-4ae8-90a1-4095e3fc6219
+    key: power_pattern_echo
+    name: Pattern Echo
+    type: 0
+    scope: 0
+    defaultValue:
+      type: 0
+      boolValue: 0
+      intValue: 0
   worlds:
   - id: ab016fd8-315f-4bdd-a2c7-e280994242e2
     key: world-1
     name: World 1
     order: 1
-    entrySceneId: 
+    entrySceneId: 2e254fb5-6db5-40c3-9f44-9e1ddce673e2
     noiseProfileId: 
     mapStartNodeId: n-intro
     mapNodes:
     - id: n-intro
       stageId: e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
-      sceneId: 
+      sceneId: 2e254fb5-6db5-40c3-9f44-9e1ddce673e2
     - id: n-the_gate
       stageId: 41f22efa-b53c-428a-84af-33f3d874561f
-      sceneId: 
+      sceneId: 9272113e-6dd2-48cd-a437-35c5a2659720
     - id: n-meet_your_mentor
       stageId: 7339ad2e-41ba-4afc-bbbb-3016fce2c49e
       sceneId: 
@@ -99,7 +198,7 @@ MonoBehaviour:
     - c70c6f2d-4b5d-4e4f-ae43-d3174725a0f1
     unlockAfter:
     - 7339ad2e-41ba-4afc-bbbb-3016fce2c49e
-    entrySceneId: 
+    entrySceneId: 9272113e-6dd2-48cd-a437-35c5a2659720
   - id: e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
     key: intro
     name: Intro
@@ -112,7 +211,7 @@ MonoBehaviour:
     clearedBy:
     - c533065e-c2d7-46a7-89a1-f8e7c2b0369a
     unlockAfter: []
-    entrySceneId: 
+    entrySceneId: 2e254fb5-6db5-40c3-9f44-9e1ddce673e2
   - id: 7339ad2e-41ba-4afc-bbbb-3016fce2c49e
     key: meet_your_mentor
     name: Meet Your Mentor
@@ -176,67 +275,160 @@ MonoBehaviour:
       numberValue: 3
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: locks
       kind: 0
       numberValue: 3
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: patternLengthLock1
       kind: 0
       numberValue: 3
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: patternLengthLock2
       kind: 0
       numberValue: 4
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: patternLengthLock3
       kind: 0
       numberValue: 5
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: startPattern
       kind: 2
       numberValue: 0
       boolValue: 0
       stringValue: 1-5-7
+      numberList: []
     - key: missDamage
       kind: 0
       numberValue: 10
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: missResetsCurrentLock
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
     - key: openedLocksPersist
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
     - key: watchReplaysAfterLock
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
     - key: showHeroHpNextToLockStrip
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
     - key: winGoesToResults
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
     moduleParamsBaked: 1
     enemyIds:
     - 8de82c52-bb8b-4af0-b2a0-e81271131b57
     onWin: []
     onLose: []
-    playModeKey: 
+    playModeKey: adventure
+    continueReset: worldStart
+    missSpendsLife: 1
+    hasMissDamage: 0
+    missDamage: 0
+    missFeedback: 
+    retryAttempts: -1
+    noiseProfileId: 
+    pattern:
+      hasPattern: 0
+      rounds: 1
+      defaultVariation: normal
+      defaultSequenceSource: authored
+      roundsSpec: []
+    phases:
+    - key: open-the-gate
+      moduleId: memory_pad
+      padSource: 
+      pattern:
+        hasPattern: 0
+        rounds: 1
+        defaultVariation: normal
+        defaultSequenceSource: authored
+        roundsSpec: []
+      hasMissDamage: 0
+      missDamage: 0
+    - key: hack-the-drone
+      moduleId: comm_board
+      padSource: unlockedShards
+      pattern:
+        hasPattern: 1
+        rounds: 2
+        defaultVariation: normal
+        defaultSequenceSource: authored
+        roundsSpec:
+        - index: 1
+          variation: normal
+          sequenceSource: authored
+          sequence: 01000000030000000200000004000000
+        - index: 2
+          variation: normal
+          sequenceSource: authored
+          sequence: 02000000040000000100000003000000
+      hasMissDamage: 0
+      missDamage: 0
+    lockInEncounterId: 
+    lockInSetIds: []
+  - id: c533065e-c2d7-46a7-89a1-f8e7c2b0369a
+    key: enc-hover-test
+    name: Hoverboard test
+    stageId: e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
+    typeId: minigame
+    moduleId: hover_test
+    sceneId: 
+    tuningProfileId: 783b9393-cc24-4b18-b4e3-f8f988d60802
+    moduleParams:
+    - key: lanes
+      kind: 0
+      numberValue: 3
+      boolValue: 0
+      stringValue: 
+      numberList: []
+    - key: debrisDamage
+      kind: 0
+      numberValue: 20
+      boolValue: 0
+      stringValue: 
+      numberList: []
+    moduleParamsBaked: 0
+    enemyIds: []
+    onWin:
+    - kind: 0
+      targetId: e4c0eff7-fa17-4450-a923-56a3252e19aa
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 1
+        intValue: 0
+      amount: 0
+      padIndex: 0
+    onLose: []
+    playModeKey: adventure
     continueReset: worldStart
     missSpendsLife: 1
     hasMissDamage: 0
@@ -251,44 +443,89 @@ MonoBehaviour:
       defaultSequenceSource: authored
       roundsSpec: []
     phases: []
-    lockInEncounterId: 
-    lockInSetIds: []
-  - id: c533065e-c2d7-46a7-89a1-f8e7c2b0369a
-    key: enc-hover-test
-    name: Hoverboard test
+    lockInEncounterId: be1b21cf-746f-4416-873e-250e1b57d714
+    lockInSetIds:
+    - 37f8b840-4aaa-4f62-9f47-789b8d182f42
+    - 9d7d0e33-a7b9-4b89-8fec-2665bb0f817f
+    - 67e34b4a-b0e8-432a-b64c-e37560fc7a1c
+    - 78e6d530-16db-45f1-b169-502cd183b961
+  - id: be1b21cf-746f-4416-873e-250e1b57d714
+    key: enc-comm-hover-lockin
+    name: Hover lock-in
     stageId: e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
-    typeId: minigame
-    moduleId: hover_test
+    typeId: puzzle
+    moduleId: comm_board
     sceneId: 
-    tuningProfileId: 
-    moduleParams: []
-    moduleParamsBaked: 0
+    tuningProfileId: 09dd2e67-6a51-4a10-90bf-3a2dfeef2622
+    moduleParams:
+    - key: padCount
+      kind: 0
+      numberValue: 4
+      boolValue: 0
+      stringValue: 
+      numberList: []
+    - key: sequenceLengths
+      kind: 3
+      numberValue: 0
+      boolValue: 0
+      stringValue: 
+      numberList:
+      - 2
+      - 3
+      - 4
+      - 5
+    - key: missSpendsLife
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+      numberList: []
+    - key: missDamage
+      kind: 0
+      numberValue: 10
+      boolValue: 0
+      stringValue: 
+      numberList: []
+    - key: missFeedback
+      kind: 2
+      numberValue: 0
+      boolValue: 0
+      stringValue: static
+      numberList: []
+    moduleParamsBaked: 1
     enemyIds: []
-    onWin:
-    - kind: 0
-      targetId: e4c0eff7-fa17-4450-a923-56a3252e19aa
-      anchorId: 
-      value:
-        type: 0
-        boolValue: 1
-        intValue: 0
-      amount: 0
-      padIndex: 0
+    onWin: []
     onLose: []
-    playModeKey: 
+    playModeKey: adventure
     continueReset: worldStart
     missSpendsLife: 1
-    hasMissDamage: 0
-    missDamage: 0
-    missFeedback: 
+    hasMissDamage: 1
+    missDamage: 10
+    missFeedback: static
     retryAttempts: -1
     noiseProfileId: 
     pattern:
-      hasPattern: 0
-      rounds: 1
+      hasPattern: 1
+      rounds: 4
       defaultVariation: normal
       defaultSequenceSource: authored
-      roundsSpec: []
+      roundsSpec:
+      - index: 1
+        variation: normal
+        sequenceSource: authored
+        sequence: 0100000002000000
+      - index: 2
+        variation: normal
+        sequenceSource: authored
+        sequence: 010000000200000003000000
+      - index: 3
+        variation: normal
+        sequenceSource: authored
+        sequence: 01000000020000000300000004000000
+      - index: 4
+        variation: normal
+        sequenceSource: authored
+        sequence: 0100000002000000030000000400000001000000
     phases: []
     lockInEncounterId: 
     lockInSetIds: []
@@ -353,6 +590,23 @@ MonoBehaviour:
         intValue: 0
       amount: 1
       padIndex: 0
+  - id: 5a829a3b-e1c8-4659-9ecb-a4115ee11013
+    key: trg-hover-run-4-lockin
+    name: Unlock Pattern Echo
+    kind: 6
+    sourceRef: 78e6d530-16db-45f1-b169-502cd183b961
+    once: 1
+    conditionJson: 
+    effects:
+    - kind: 14
+      targetId: 73ee8183-21e8-4f0b-8185-47ea165f4a36
+      anchorId: 
+      value:
+        type: 0
+        boolValue: 0
+        intValue: 0
+      amount: 0
+      padIndex: 0
   tuningProfiles:
   - id: 0dbd5adc-dedc-4e63-a883-320730efd40a
     name: Hero Stats
@@ -362,16 +616,19 @@ MonoBehaviour:
       numberValue: 100
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: maxHP
       kind: 0
       numberValue: 100
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: damagePerHit
       kind: 0
       numberValue: 10
       boolValue: 0
       stringValue: 
+      numberList: []
   - id: 80b4ff4b-3975-4e2a-986e-757936036f82
     name: Gate Drone Encounter
     parameters:
@@ -380,61 +637,73 @@ MonoBehaviour:
       numberValue: 3
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: locks
       kind: 0
       numberValue: 3
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: patternLengthLock1
       kind: 0
       numberValue: 3
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: patternLengthLock2
       kind: 0
       numberValue: 4
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: patternLengthLock3
       kind: 0
       numberValue: 5
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: startPattern
       kind: 2
       numberValue: 0
       boolValue: 0
       stringValue: 1-5-7
+      numberList: []
     - key: missDamage
       kind: 0
       numberValue: 10
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: missResetsCurrentLock
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
     - key: openedLocksPersist
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
     - key: watchReplaysAfterLock
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
     - key: showHeroHpNextToLockStrip
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
     - key: winGoesToResults
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
   - id: 4e631dfb-1fcf-4923-b141-b4e3f55257e9
     name: Classic Difficulty Profiles
     parameters:
@@ -443,46 +712,55 @@ MonoBehaviour:
       numberValue: 2
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: easy_mistakeTolerance
       kind: 0
       numberValue: 1
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: easy_scoreMultiplier
       kind: 0
       numberValue: 0.8
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: normal_initialPatternLength
       kind: 0
       numberValue: 2
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: normal_mistakeTolerance
       kind: 0
       numberValue: 0
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: normal_scoreMultiplier
       kind: 0
       numberValue: 1
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: hard_initialPatternLength
       kind: 0
       numberValue: 2
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: hard_mistakeTolerance
       kind: 0
       numberValue: 0
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: hard_scoreMultiplier
       kind: 0
       numberValue: 1.5
       boolValue: 0
       stringValue: 
+      numberList: []
   - id: 5e1f184d-bea4-4f6d-ae62-fcfa21b7377a
     name: Audio
     parameters:
@@ -491,11 +769,65 @@ MonoBehaviour:
       numberValue: 0.75
       boolValue: 0
       stringValue: 
+      numberList: []
     - key: pentatonicScale
       kind: 1
       numberValue: 0
       boolValue: 1
       stringValue: 
+      numberList: []
+  - id: 09dd2e67-6a51-4a10-90bf-3a2dfeef2622
+    name: Comm hover lock-in
+    parameters:
+    - key: padCount
+      kind: 0
+      numberValue: 4
+      boolValue: 0
+      stringValue: 
+      numberList: []
+    - key: sequenceLengths
+      kind: 3
+      numberValue: 0
+      boolValue: 0
+      stringValue: 
+      numberList:
+      - 2
+      - 3
+      - 4
+      - 5
+    - key: missSpendsLife
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+      numberList: []
+    - key: missDamage
+      kind: 0
+      numberValue: 10
+      boolValue: 0
+      stringValue: 
+      numberList: []
+    - key: missFeedback
+      kind: 2
+      numberValue: 0
+      boolValue: 0
+      stringValue: static
+      numberList: []
+  - id: 783b9393-cc24-4b18-b4e3-f8f988d60802
+    name: Hover test
+    parameters:
+    - key: lanes
+      kind: 0
+      numberValue: 3
+      boolValue: 0
+      stringValue: 
+      numberList: []
+    - key: debrisDamage
+      kind: 0
+      numberValue: 20
+      boolValue: 0
+      stringValue: 
+      numberList: []
   attackTables:
   - id: 0bf65a06-8c0d-4857-a6a4-602351b16811
     name: Gate Drone attacks
@@ -523,6 +855,7 @@ MonoBehaviour:
         numberValue: 1
         boolValue: 0
         stringValue: 
+        numberList: []
     - id: alarm_pulse
       label: Alarm Pulse
       kind: damage
@@ -532,6 +865,54 @@ MonoBehaviour:
       minRound: 2
       maxRound: 0
       parameters: []
+    - id: pattern_swap
+      label: Pattern Swap
+      kind: patternSwap
+      weight: 20
+      hasDamage: 0
+      damage: 0
+      minRound: 2
+      maxRound: 0
+      parameters:
+      - key: afterStep
+        kind: 0
+        numberValue: 2
+        boolValue: 0
+        stringValue: 
+        numberList: []
+      - key: mode
+        kind: 2
+        numberValue: 0
+        boolValue: 0
+        stringValue: swap
+        numberList: []
+    - id: glitch_obscure
+      label: Glitch Obscure
+      kind: glitchObscure
+      weight: 15
+      hasDamage: 0
+      damage: 0
+      minRound: 2
+      maxRound: 0
+      parameters:
+      - key: durationSec
+        kind: 0
+        numberValue: 1.5
+        boolValue: 0
+        stringValue: 
+        numberList: []
+      - key: target
+        kind: 2
+        numberValue: 0
+        boolValue: 0
+        stringValue: pads
+        numberList: []
+      - key: afterStep
+        kind: 0
+        numberValue: 1
+        boolValue: 0
+        stringValue: 
+        numberList: []
   revealTokens:
   - id: f6fddb1d-95d2-4300-ab67-38f7c01ee995
     key: fragment_gate
@@ -703,8 +1084,8 @@ MonoBehaviour:
     playbackSpeed: 0.85
     attackWeightScale: 0.75
     hintCharges: 3
-    hasMissDamage: 0
-    missDamage: 0
+    hasMissDamage: 1
+    missDamage: 10
   - id: a8602f65-ea9f-45e4-b9d1-778c8f7d0155
     key: normal
     name: Normal
@@ -712,8 +1093,8 @@ MonoBehaviour:
     playbackSpeed: 1
     attackWeightScale: 1
     hintCharges: 1
-    hasMissDamage: 0
-    missDamage: 0
+    hasMissDamage: 1
+    missDamage: 10
   - id: ec4d9dc4-85f8-4e35-9dd0-618ff162873c
     key: hard
     name: Hard
@@ -721,22 +1102,206 @@ MonoBehaviour:
     playbackSpeed: 1.15
     attackWeightScale: 1.25
     hintCharges: 0
-    hasMissDamage: 0
-    missDamage: 0
-  shards: []
-  shardSets: []
+    hasMissDamage: 1
+    missDamage: 20
+  shards:
+  - id: 79690b2d-2de5-4cea-a6a0-b0cd1be721ab
+    key: hover_a
+    name: Hover A
+    color: '#2EC4B6'
+    symbolAssetId: 
+    padIndex: 1
+    toneAudioId: 
+    collectedFlagId: b7eee88d-c262-4fc8-86a1-518ce56e17d9
+    lockedFlagId: cae7c891-6202-4268-bcd5-f92f2971fa75
+  - id: 01d130ae-f155-4a38-b57b-64eba750473a
+    key: hover_b
+    name: Hover B
+    color: '#FF2BD6'
+    symbolAssetId: 
+    padIndex: 2
+    toneAudioId: 
+    collectedFlagId: fe439e8e-a180-45c5-be85-6ba72856f2b4
+    lockedFlagId: e06ca5ec-063a-4b1d-a9d4-a72b04485080
+  - id: d9b6414e-606e-47db-b4fe-540b145d590b
+    key: hover_c
+    name: Hover C
+    color: '#FFD166'
+    symbolAssetId: 
+    padIndex: 3
+    toneAudioId: 
+    collectedFlagId: 247bdacb-8589-4726-aa69-6448c4dfe632
+    lockedFlagId: e6869f79-a2fc-462f-9c2f-3d3798e10e97
+  - id: 33450fd1-9eae-4b2c-95d4-a3286759fcfd
+    key: hover_d
+    name: Hover D
+    color: '#3A86FF'
+    symbolAssetId: 
+    padIndex: 4
+    toneAudioId: 
+    collectedFlagId: b3dad330-a4a5-4ca1-a749-4645ccd88ef9
+    lockedFlagId: 7eaf8f35-075f-4c40-a0ed-4aafa5b8e7a6
+  shardSets:
+  - id: 37f8b840-4aaa-4f62-9f47-789b8d182f42
+    key: set-hover-run-1
+    name: Hover run 1
+    shardIds:
+    - 79690b2d-2de5-4cea-a6a0-b0cd1be721ab
+    - 01d130ae-f155-4a38-b57b-64eba750473a
+    sequenceLength: 2
+    sequence: 0100000002000000
+    major: 0
+    lockInSceneId: 
+    onLockIn: []
+  - id: 9d7d0e33-a7b9-4b89-8fec-2665bb0f817f
+    key: set-hover-run-2
+    name: Hover run 2
+    shardIds:
+    - 79690b2d-2de5-4cea-a6a0-b0cd1be721ab
+    - 01d130ae-f155-4a38-b57b-64eba750473a
+    - d9b6414e-606e-47db-b4fe-540b145d590b
+    sequenceLength: 3
+    sequence: 010000000200000003000000
+    major: 0
+    lockInSceneId: 
+    onLockIn: []
+  - id: 67e34b4a-b0e8-432a-b64c-e37560fc7a1c
+    key: set-hover-run-3
+    name: Hover run 3
+    shardIds:
+    - 79690b2d-2de5-4cea-a6a0-b0cd1be721ab
+    - 01d130ae-f155-4a38-b57b-64eba750473a
+    - d9b6414e-606e-47db-b4fe-540b145d590b
+    - 33450fd1-9eae-4b2c-95d4-a3286759fcfd
+    sequenceLength: 4
+    sequence: 01000000020000000300000004000000
+    major: 0
+    lockInSceneId: 
+    onLockIn: []
+  - id: 78e6d530-16db-45f1-b169-502cd183b961
+    key: set-hover-run-4
+    name: Hover run 4
+    shardIds:
+    - 79690b2d-2de5-4cea-a6a0-b0cd1be721ab
+    - 01d130ae-f155-4a38-b57b-64eba750473a
+    - d9b6414e-606e-47db-b4fe-540b145d590b
+    - 33450fd1-9eae-4b2c-95d4-a3286759fcfd
+    sequenceLength: 5
+    sequence: 0100000002000000030000000400000001000000
+    major: 0
+    lockInSceneId: 
+    onLockIn: []
   commBoard:
-    present: 0
+    present: 1
     startingPadCount: 4
-    maxPadCount: 4
-    staticMissAudioId: 
-    pads: []
-    powers: []
+    maxPadCount: 8
+    staticMissAudioId: fe3cafb6-1784-4252-92f4-5cae1002fad2
+    pads:
+    - index: 1
+      shardId: 79690b2d-2de5-4cea-a6a0-b0cd1be721ab
+      unlockedByDefault: 1
+      color: 
+      toneAudioId: 
+      unlocksOnSetId: 
+      unlocksOnTokenId: 
+    - index: 2
+      shardId: 01d130ae-f155-4a38-b57b-64eba750473a
+      unlockedByDefault: 1
+      color: 
+      toneAudioId: 
+      unlocksOnSetId: 
+      unlocksOnTokenId: 
+    - index: 3
+      shardId: d9b6414e-606e-47db-b4fe-540b145d590b
+      unlockedByDefault: 1
+      color: 
+      toneAudioId: 
+      unlocksOnSetId: 
+      unlocksOnTokenId: 
+    - index: 4
+      shardId: 33450fd1-9eae-4b2c-95d4-a3286759fcfd
+      unlockedByDefault: 1
+      color: 
+      toneAudioId: 
+      unlocksOnSetId: 
+      unlocksOnTokenId: 
+    - index: 5
+      shardId: 
+      unlockedByDefault: 0
+      color: 
+      toneAudioId: 
+      unlocksOnSetId: 
+      unlocksOnTokenId: 
+    - index: 6
+      shardId: 
+      unlockedByDefault: 0
+      color: 
+      toneAudioId: 
+      unlocksOnSetId: 
+      unlocksOnTokenId: 
+    - index: 7
+      shardId: 
+      unlockedByDefault: 0
+      color: 
+      toneAudioId: 
+      unlocksOnSetId: 
+      unlocksOnTokenId: 
+    - index: 8
+      shardId: 
+      unlockedByDefault: 0
+      color: 
+      toneAudioId: 
+      unlocksOnSetId: 
+      unlocksOnTokenId: 
+    powers:
+    - id: 73ee8183-21e8-4f0b-8185-47ea165f4a36
+      key: power_pattern_echo
+      name: Pattern Echo
+      behavior: echo_replay
+      iconAssetId: 
+      flagId: f8e5d977-5e81-4ae8-90a1-4095e3fc6219
+      chargesPerEncounter: 1
+      unlocksOnFlagId: e4c0eff7-fa17-4450-a923-56a3252e19aa
     patternModes:
     - normal
     - reverse
   noiseProfiles: []
-  themeSlots: []
+  themeSlots:
+  - id: f54df41a-0b1f-4667-8be3-1a955b50bdce
+    key: 
+    name: Title Screen
+    description: Adventure + Classic mode buttons
+    reference: Title.unity scene, TitleController
+  - id: bc675c18-28e8-4063-9fa4-f6005c2ce32e
+    key: 
+    name: Battle HUD
+    description: 3 lock icons / Lock Progress strip, Hearts HUD next to the lock
+      strip, portraits, WATCH/YOUR TURN/MISS/VICTORY/DEFEATED, pause stub. No enemy-HP
+      bar for this encounter.
+    reference: Adventure battle HUD in Adventure_Puzzle; Lock Indicator + Lock Progress
+      assets
+  - id: 18fe1cff-bd55-4d4a-ac32-b29e3591edbc
+    key: 
+    name: Backstory Panels
+    description: 3 neon-apocalypse panels with typewriter text + Continue/Skip buttons
+    reference: Backstory.unity scene
+  - id: f6fff1ae-4003-4fa4-870d-d742198f2ff7
+    key: 
+    name: Versus Presentation
+    description: VS clip + ready poses, Marvel vs Capcom style intro
+    reference: versus preset (front, zoom 1, padding 50, Hero left / Gate Drone right)
+  - id: 9b68ea99-731c-449b-95b3-512f6617772d
+    key: 
+    name: Battle Moments
+    description: "Zoom punch (1.15\xD7, 180ms), flash (#ffffff, 200ms, 0.8 opacity),
+      shake effects"
+    reference: zoom_punch, flash, shake, freeze presets tagged gate-drone
+  - id: 0412e6f8-3e9f-4ece-b9c1-da05b39fd573
+    key: wrist_comm_hud
+    name: Wrist Comm HUD
+    description: 'Wrist communicator face: lit pads, locked shard symbols, earned
+      powers. Same device family as the Results Wrist Tablet.'
+    reference: Results Wrist Tablet / comm board face
   modules:
   - id: memory_pad
     hasAttackKinds: 1
@@ -755,7 +1320,60 @@ MonoBehaviour:
         max: 3
         required: 0
         options: []
+    - key: patternSwap
+      label: Pattern swap
+      parameters:
+      - key: afterStep
+        type: int
+        hasMin: 1
+        min: 0
+        hasMax: 0
+        max: 0
+        required: 0
+        options: []
+      - key: mode
+        type: enum
+        hasMin: 0
+        min: 0
+        hasMax: 0
+        max: 0
+        required: 0
+        options:
+        - swap
+        - randomizeRemaining
+    - key: glitchObscure
+      label: Glitch obscure
+      parameters:
+      - key: durationSec
+        type: float
+        hasMin: 1
+        min: 0
+        hasMax: 0
+        max: 0
+        required: 1
+        options: []
+      - key: target
+        type: enum
+        hasMin: 0
+        min: 0
+        hasMax: 0
+        max: 0
+        required: 1
+        options:
+        - pads
+        - screen
+      - key: afterStep
+        type: int
+        hasMin: 1
+        min: 0
+        hasMax: 0
+        max: 0
+        required: 1
+        options: []
   - id: hover_test
+    hasAttackKinds: 0
+    attackKinds: []
+  - id: comm_board
     hasAttackKinds: 0
     attackKinds: []
   continuePolicyAdventure: unlimited

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "exportedAt": "2026-11-30T08:52:25.690Z",
+  "exportedAt": "2026-12-01T04:59:15.750Z",
   "game": {
     "id": "game-neon-recall",
     "name": "Neon Recall",
@@ -1528,20 +1528,68 @@
       ]
     }
   ],
-  "schemaMinor": 0,
-  "forgeVersion": "d7cb6928acd9766e1f9092901343866374714190",
-  "contentHash": "sha256:f9ad4de8b40cac55bccadbc495f50aba36f98ff6894fa224d6e358c226b7c30f",
+  "schemaMinor": 1,
+  "forgeVersion": "3796dc191d7046aaf662ad361bd57f66991cc3da",
+  "contentHash": "sha256:665d1949c4ec24c28b0c2f536d0767b3f9b3e9ed7f4ddddd15573e3950268fa3",
   "validation": {
     "ok": true,
-    "at": "2026-11-30T08:52:25.782Z",
+    "at": "2026-12-01T04:59:15.822Z",
     "errors": [],
-    "warnings": [],
+    "warnings": [
+      "symbolAssetId is omitted; art may land later",
+      "Shard 'Hover A' appears in more than one set (set-hover-run-1, set-hover-run-2, set-hover-run-3, set-hover-run-4)",
+      "Shard 'Hover B' appears in more than one set (set-hover-run-1, set-hover-run-2, set-hover-run-3, set-hover-run-4)",
+      "Shard 'Hover C' appears in more than one set (set-hover-run-2, set-hover-run-3, set-hover-run-4)",
+      "Shard 'Hover D' appears in more than one set (set-hover-run-3, set-hover-run-4)"
+    ],
     "checks": [
       {
-        "id": "v3-ok",
-        "ok": true,
+        "id": "shard:shards.hover_a.symbolAssetId",
+        "ok": false,
         "level": "warning",
-        "message": "v3 ref and effect checks passed"
+        "message": "symbolAssetId is omitted; art may land later"
+      },
+      {
+        "id": "shard:shards.hover_b.symbolAssetId",
+        "ok": false,
+        "level": "warning",
+        "message": "symbolAssetId is omitted; art may land later"
+      },
+      {
+        "id": "shard:shards.hover_c.symbolAssetId",
+        "ok": false,
+        "level": "warning",
+        "message": "symbolAssetId is omitted; art may land later"
+      },
+      {
+        "id": "shard:shards.hover_d.symbolAssetId",
+        "ok": false,
+        "level": "warning",
+        "message": "symbolAssetId is omitted; art may land later"
+      },
+      {
+        "id": "shard:shards.hover_a",
+        "ok": false,
+        "level": "warning",
+        "message": "Shard 'Hover A' appears in more than one set (set-hover-run-1, set-hover-run-2, set-hover-run-3, set-hover-run-4)"
+      },
+      {
+        "id": "shard:shards.hover_b",
+        "ok": false,
+        "level": "warning",
+        "message": "Shard 'Hover B' appears in more than one set (set-hover-run-1, set-hover-run-2, set-hover-run-3, set-hover-run-4)"
+      },
+      {
+        "id": "shard:shards.hover_c",
+        "ok": false,
+        "level": "warning",
+        "message": "Shard 'Hover C' appears in more than one set (set-hover-run-2, set-hover-run-3, set-hover-run-4)"
+      },
+      {
+        "id": "shard:shards.hover_d",
+        "ok": false,
+        "level": "warning",
+        "message": "Shard 'Hover D' appears in more than one set (set-hover-run-3, set-hover-run-4)"
       }
     ]
   },
@@ -1592,6 +1640,52 @@
                 "max": 3
               }
             ]
+          },
+          {
+            "key": "patternSwap",
+            "label": "Pattern swap",
+            "params": [
+              {
+                "key": "afterStep",
+                "type": "int",
+                "min": 0
+              },
+              {
+                "key": "mode",
+                "type": "enum",
+                "options": [
+                  "swap",
+                  "randomizeRemaining"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "glitchObscure",
+            "label": "Glitch obscure",
+            "params": [
+              {
+                "key": "durationSec",
+                "type": "float",
+                "min": 0,
+                "required": true
+              },
+              {
+                "key": "target",
+                "type": "enum",
+                "options": [
+                  "pads",
+                  "screen"
+                ],
+                "required": true
+              },
+              {
+                "key": "afterStep",
+                "type": "int",
+                "min": 0,
+                "required": true
+              }
+            ]
           }
         ],
         "counterKinds": [
@@ -1639,6 +1733,60 @@
             "default": 20
           }
         ]
+      },
+      {
+        "id": "comm_board",
+        "label": "Comm board",
+        "typeIds": [
+          "puzzle"
+        ],
+        "winConditions": [
+          "sequence"
+        ],
+        "paramSpecs": [
+          {
+            "key": "padCount",
+            "type": "int",
+            "min": 4,
+            "default": 4,
+            "required": true
+          },
+          {
+            "key": "sequenceLengths",
+            "type": "intList",
+            "required": true
+          },
+          {
+            "key": "playbackStepSec",
+            "type": "float",
+            "min": 0
+          },
+          {
+            "key": "missSpendsLife",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "key": "missDamage",
+            "type": "int",
+            "min": 0,
+            "default": 10,
+            "required": true
+          },
+          {
+            "key": "missFeedback",
+            "type": "enum",
+            "options": [
+              "static"
+            ],
+            "default": "static"
+          },
+          {
+            "key": "retryAttempts",
+            "type": "int",
+            "min": 1
+          }
+        ]
       }
     ],
     "playerLife": {
@@ -1647,7 +1795,88 @@
       "heartsDisplay": "half",
       "refillOnEncounterStart": true,
       "maxHearts": 10,
+      "continuePolicy": {
+        "adventure": "unlimited",
+        "classic": "gameOver"
+      },
       "newContainerArrivesFull": true
+    },
+    "playModes": [
+      {
+        "key": "adventure",
+        "name": "Adventure",
+        "default": true
+      },
+      {
+        "key": "classic",
+        "name": "Classic"
+      }
+    ],
+    "commBoard": {
+      "startingPadCount": 4,
+      "maxPadCount": 8,
+      "pads": [
+        {
+          "index": 1,
+          "unlockedByDefault": true,
+          "shardId": "79690b2d-2de5-4cea-a6a0-b0cd1be721ab"
+        },
+        {
+          "index": 2,
+          "unlockedByDefault": true,
+          "shardId": "01d130ae-f155-4a38-b57b-64eba750473a"
+        },
+        {
+          "index": 3,
+          "unlockedByDefault": true,
+          "shardId": "d9b6414e-606e-47db-b4fe-540b145d590b"
+        },
+        {
+          "index": 4,
+          "unlockedByDefault": true,
+          "shardId": "33450fd1-9eae-4b2c-95d4-a3286759fcfd"
+        },
+        {
+          "index": 5,
+          "unlockedByDefault": false
+        },
+        {
+          "index": 6,
+          "unlockedByDefault": false
+        },
+        {
+          "index": 7,
+          "unlockedByDefault": false
+        },
+        {
+          "index": 8,
+          "unlockedByDefault": false
+        }
+      ],
+      "powers": [
+        {
+          "id": "73ee8183-21e8-4f0b-8185-47ea165f4a36",
+          "gameId": "game-neon-recall",
+          "key": "power_pattern_echo",
+          "name": "Pattern Echo",
+          "chargesPerEncounter": 1,
+          "flagId": "f8e5d977-5e81-4ae8-90a1-4095e3fc6219",
+          "schemaVersion": 2,
+          "createdAt": "2026-12-01T03:53:45.000Z",
+          "updatedAt": "2026-12-01T03:53:45.000Z",
+          "behavior": "echo_replay",
+          "unlocksOn": {
+            "flagId": "e4c0eff7-fa17-4450-a923-56a3252e19aa"
+          }
+        }
+      ],
+      "patternModes": [
+        "normal",
+        "reverse"
+      ],
+      "missFeedbackAudio": {
+        "static": "fe3cafb6-1784-4252-92f4-5cae1002fad2"
+      }
     }
   },
   "difficultyProfiles": [
@@ -1661,8 +1890,9 @@
       "hintCharges": 3,
       "schemaVersion": 2,
       "createdAt": "2026-11-22T06:08:38.332Z",
-      "updatedAt": "2026-11-22T06:08:38.332Z",
-      "key": "story"
+      "updatedAt": "2026-12-01T03:53:45.768Z",
+      "key": "story",
+      "missDamage": 10
     },
     {
       "id": "a8602f65-ea9f-45e4-b9d1-778c8f7d0155",
@@ -1674,8 +1904,9 @@
       "hintCharges": 1,
       "schemaVersion": 2,
       "createdAt": "2026-11-22T06:08:38.332Z",
-      "updatedAt": "2026-11-22T06:08:38.332Z",
-      "key": "normal"
+      "updatedAt": "2026-12-01T03:53:45.647Z",
+      "key": "normal",
+      "missDamage": 10
     },
     {
       "id": "ec4d9dc4-85f8-4e35-9dd0-618ff162873c",
@@ -1687,8 +1918,9 @@
       "hintCharges": 0,
       "schemaVersion": 2,
       "createdAt": "2026-11-22T06:08:38.332Z",
-      "updatedAt": "2026-11-22T06:08:38.332Z",
-      "key": "hard"
+      "updatedAt": "2026-12-01T03:53:45.707Z",
+      "key": "hard",
+      "missDamage": 20
     }
   ],
   "worlds": [
@@ -1699,7 +1931,7 @@
       "order": 1,
       "schemaVersion": 2,
       "createdAt": "2026-11-19T20:41:47.635Z",
-      "updatedAt": "2026-11-28T01:55:48.269Z",
+      "updatedAt": "2026-12-01T03:53:45.122Z",
       "key": "world-1",
       "description": "starting world",
       "map": {
@@ -1711,7 +1943,8 @@
             "pos": [
               0.04782295501840884,
               0.9485292215351978
-            ]
+            ],
+            "sceneId": "2e254fb5-6db5-40c3-9f44-9e1ddce673e2"
           },
           {
             "id": "n-the_gate",
@@ -1719,7 +1952,8 @@
             "pos": [
               0.33262147649053364,
               0.8216438568804492
-            ]
+            ],
+            "sceneId": "9272113e-6dd2-48cd-a437-35c5a2659720"
           },
           {
             "id": "n-meet_your_mentor",
@@ -1743,7 +1977,8 @@
           }
         ],
         "startNodeId": "n-intro"
-      }
+      },
+      "entrySceneId": "2e254fb5-6db5-40c3-9f44-9e1ddce673e2"
     }
   ],
   "stages": [
@@ -1755,7 +1990,7 @@
       "order": 3,
       "schemaVersion": 2,
       "createdAt": "2026-11-19T20:42:30.328Z",
-      "updatedAt": "2026-11-28T01:55:32.676Z",
+      "updatedAt": "2026-12-01T03:53:45.262Z",
       "key": "the_gate",
       "optional": false,
       "entryRegionId": "234fb12b-ea87-40f3-b747-1200bf57631b",
@@ -1772,7 +2007,8 @@
       },
       "unlockAfter": [
         "7339ad2e-41ba-4afc-bbbb-3016fce2c49e"
-      ]
+      ],
+      "entrySceneId": "9272113e-6dd2-48cd-a437-35c5a2659720"
     },
     {
       "id": "e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6",
@@ -1782,14 +2018,15 @@
       "order": 1,
       "schemaVersion": 2,
       "createdAt": "2026-11-20T01:04:49.898Z",
-      "updatedAt": "2026-11-28T01:53:01.442Z",
+      "updatedAt": "2026-12-01T03:53:45.182Z",
       "key": "intro",
       "optional": false,
       "entryRegionId": "267db9b2-9c87-4735-a3e4-352e918fde00",
       "entryAnchor": "a-start",
       "clearedBy": [
         "c533065e-c2d7-46a7-89a1-f8e7c2b0369a"
-      ]
+      ],
+      "entrySceneId": "2e254fb5-6db5-40c3-9f44-9e1ddce673e2"
     },
     {
       "id": "7339ad2e-41ba-4afc-bbbb-3016fce2c49e",
@@ -1953,13 +2190,55 @@
       "order": 1,
       "schemaVersion": 2,
       "createdAt": "2026-11-19T20:49:19.761Z",
-      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-12-01T03:53:45.461Z",
       "sceneId": "9272113e-6dd2-48cd-a437-35c5a2659720",
       "tuningProfileId": "80b4ff4b-3975-4e2a-986e-757936036f82",
       "key": "enc-gate-drone",
       "enemies": [
         {
           "enemyId": "8de82c52-bb8b-4af0-b2a0-e81271131b57"
+        }
+      ],
+      "continueReset": "worldStart",
+      "playModeKey": "adventure",
+      "phases": [
+        {
+          "key": "open-the-gate",
+          "moduleId": "memory_pad"
+        },
+        {
+          "key": "hack-the-drone",
+          "moduleId": "comm_board",
+          "padSource": "unlockedShards",
+          "pattern": {
+            "rounds": 2,
+            "defaultVariation": "normal",
+            "defaultSequenceSource": "authored",
+            "roundsSpec": [
+              {
+                "index": 1,
+                "variation": "normal",
+                "sequenceSource": "authored",
+                "sequence": [
+                  1,
+                  3,
+                  2,
+                  4
+                ]
+              },
+              {
+                "index": 2,
+                "variation": "normal",
+                "sequenceSource": "authored",
+                "sequence": [
+                  2,
+                  4,
+                  1,
+                  3
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -1980,7 +2259,7 @@
       "order": 1,
       "schemaVersion": 2,
       "createdAt": "2026-11-22T06:08:38.332Z",
-      "updatedAt": "2026-11-22T06:08:38.332Z",
+      "updatedAt": "2026-12-01T03:53:45.398Z",
       "key": "enc-hover-test",
       "onWin": [
         {
@@ -1989,7 +2268,86 @@
             "value": true
           }
         }
-      ]
+      ],
+      "tuningProfileId": "783b9393-cc24-4b18-b4e3-f8f988d60802",
+      "lockInEncounterId": "be1b21cf-746f-4416-873e-250e1b57d714",
+      "lockInSetIds": [
+        "37f8b840-4aaa-4f62-9f47-789b8d182f42",
+        "9d7d0e33-a7b9-4b89-8fec-2665bb0f817f",
+        "67e34b4a-b0e8-432a-b64c-e37560fc7a1c",
+        "78e6d530-16db-45f1-b169-502cd183b961"
+      ],
+      "continueReset": "worldStart",
+      "playModeKey": "adventure"
+    },
+    {
+      "id": "be1b21cf-746f-4416-873e-250e1b57d714",
+      "gameId": "game-neon-recall",
+      "stageId": "e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6",
+      "name": "Hover lock-in",
+      "typeId": "puzzle",
+      "moduleId": "comm_board",
+      "stars": [],
+      "order": 2,
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:45.323Z",
+      "updatedAt": "2026-12-01T03:53:45.323Z",
+      "key": "enc-comm-hover-lockin",
+      "tuningProfileId": "09dd2e67-6a51-4a10-90bf-3a2dfeef2622",
+      "pattern": {
+        "rounds": 4,
+        "defaultVariation": "normal",
+        "defaultSequenceSource": "authored",
+        "roundsSpec": [
+          {
+            "index": 1,
+            "variation": "normal",
+            "sequenceSource": "authored",
+            "sequence": [
+              1,
+              2
+            ]
+          },
+          {
+            "index": 2,
+            "variation": "normal",
+            "sequenceSource": "authored",
+            "sequence": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "index": 3,
+            "variation": "normal",
+            "sequenceSource": "authored",
+            "sequence": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "index": 4,
+            "variation": "normal",
+            "sequenceSource": "authored",
+            "sequence": [
+              1,
+              2,
+              3,
+              4,
+              1
+            ]
+          }
+        ]
+      },
+      "continueReset": "worldStart",
+      "playModeKey": "adventure",
+      "missSpendsLife": true,
+      "missDamage": 10,
+      "missFeedback": "static"
     }
   ],
   "enemies": [
@@ -2069,11 +2427,44 @@
             "kind": "perfectRound",
             "result": "halve"
           }
+        },
+        {
+          "id": "pattern_swap",
+          "label": "Pattern Swap",
+          "telegraph": "",
+          "kind": "patternSwap",
+          "weight": 20,
+          "params": {
+            "afterStep": 2,
+            "mode": "swap"
+          },
+          "minRound": 2,
+          "counter": {
+            "kind": "perfectRound",
+            "result": "cancel"
+          }
+        },
+        {
+          "id": "glitch_obscure",
+          "label": "Glitch Obscure",
+          "telegraph": "",
+          "kind": "glitchObscure",
+          "weight": 15,
+          "params": {
+            "durationSec": 1.5,
+            "target": "pads",
+            "afterStep": 1
+          },
+          "minRound": 2,
+          "counter": {
+            "kind": "perfectRound",
+            "result": "cancel"
+          }
         }
       ],
       "schemaVersion": 2,
       "createdAt": "2026-11-20T05:08:43.215Z",
-      "updatedAt": "2026-11-30T05:36:14.053Z",
+      "updatedAt": "2026-12-01T03:53:45.585Z",
       "key": "gate_drone_attacks"
     }
   ],
@@ -2221,6 +2612,149 @@
       "schemaVersion": 1,
       "createdAt": "2026-11-30T05:36:14.053Z",
       "updatedAt": "2026-11-30T05:36:14.053Z"
+    },
+    {
+      "id": "2df80261-1d13-430b-9d6e-44b0f9cc6afb",
+      "gameId": "game-neon-recall",
+      "key": "comm_pads",
+      "name": "Comm pads",
+      "type": "int",
+      "default": 4,
+      "scope": "game",
+      "description": "Mirror of the unlocked wrist-comm pad count",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.433Z",
+      "updatedAt": "2026-12-01T03:53:44.433Z"
+    },
+    {
+      "id": "b7eee88d-c262-4fc8-86a1-518ce56e17d9",
+      "gameId": "game-neon-recall",
+      "key": "shard_hover_a",
+      "name": "Hover A",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "description": "Collected mirror for shard hover_a",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.495Z",
+      "updatedAt": "2026-12-01T04:01:26.604Z"
+    },
+    {
+      "id": "cae7c891-6202-4268-bcd5-f92f2971fa75",
+      "gameId": "game-neon-recall",
+      "key": "locked_shard_hover_a",
+      "name": "Locked Hover A",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "description": "Locked mirror for shard hover_a",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.495Z",
+      "updatedAt": "2026-12-01T04:01:26.663Z"
+    },
+    {
+      "id": "a694ff1a-443a-4af2-990e-eb2378162d4c",
+      "gameId": "game-neon-recall",
+      "key": "shards_locked",
+      "name": "Shards locked",
+      "type": "int",
+      "default": 0,
+      "scope": "game",
+      "description": "Convenience count of locked shards",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.495Z",
+      "updatedAt": "2026-12-01T03:53:44.495Z"
+    },
+    {
+      "id": "fe439e8e-a180-45c5-be85-6ba72856f2b4",
+      "gameId": "game-neon-recall",
+      "key": "shard_hover_b",
+      "name": "Hover B",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "description": "Collected mirror for shard hover_b",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.557Z",
+      "updatedAt": "2026-12-01T04:01:26.724Z"
+    },
+    {
+      "id": "e06ca5ec-063a-4b1d-a9d4-a72b04485080",
+      "gameId": "game-neon-recall",
+      "key": "locked_shard_hover_b",
+      "name": "Locked Hover B",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "description": "Locked mirror for shard hover_b",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.557Z",
+      "updatedAt": "2026-12-01T04:01:26.783Z"
+    },
+    {
+      "id": "247bdacb-8589-4726-aa69-6448c4dfe632",
+      "gameId": "game-neon-recall",
+      "key": "shard_hover_c",
+      "name": "Hover C",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "description": "Collected mirror for shard hover_c",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.617Z",
+      "updatedAt": "2026-12-01T04:01:26.840Z"
+    },
+    {
+      "id": "e6869f79-a2fc-462f-9c2f-3d3798e10e97",
+      "gameId": "game-neon-recall",
+      "key": "locked_shard_hover_c",
+      "name": "Locked Hover C",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "description": "Locked mirror for shard hover_c",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.617Z",
+      "updatedAt": "2026-12-01T04:01:26.899Z"
+    },
+    {
+      "id": "b3dad330-a4a5-4ca1-a749-4645ccd88ef9",
+      "gameId": "game-neon-recall",
+      "key": "shard_hover_d",
+      "name": "Hover D",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "description": "Collected mirror for shard hover_d",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.678Z",
+      "updatedAt": "2026-12-01T04:01:26.956Z"
+    },
+    {
+      "id": "7eaf8f35-075f-4c40-a0ed-4aafa5b8e7a6",
+      "gameId": "game-neon-recall",
+      "key": "locked_shard_hover_d",
+      "name": "Locked Hover D",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "description": "Locked mirror for shard hover_d",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.678Z",
+      "updatedAt": "2026-12-01T04:01:27.015Z"
+    },
+    {
+      "id": "f8e5d977-5e81-4ae8-90a1-4095e3fc6219",
+      "gameId": "game-neon-recall",
+      "key": "power_pattern_echo",
+      "name": "Pattern Echo",
+      "type": "bool",
+      "default": false,
+      "scope": "game",
+      "description": "Unlocked mirror for power power_pattern_echo",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:45.000Z",
+      "updatedAt": "2026-12-01T03:53:45.000Z"
     }
   ],
   "triggers": [
@@ -2292,6 +2826,25 @@
       "createdAt": "2026-11-24T15:52:45.874Z",
       "updatedAt": "2026-11-30T05:36:14.053Z",
       "key": "trg-gate-drone-win-fragment"
+    },
+    {
+      "id": "5a829a3b-e1c8-4659-9ecb-a4115ee11013",
+      "gameId": "game-neon-recall",
+      "name": "Unlock Pattern Echo",
+      "kind": "onShardLockIn",
+      "sourceRef": "78e6d530-16db-45f1-b169-502cd183b961",
+      "once": true,
+      "effects": [
+        {
+          "unlockPower": {
+            "powerId": "73ee8183-21e8-4f0b-8185-47ea165f4a36"
+          }
+        }
+      ],
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:45.061Z",
+      "updatedAt": "2026-12-01T03:53:45.061Z",
+      "key": "trg-hover-run-4-lockin"
     }
   ],
   "revealTokens": [
@@ -2317,6 +2870,149 @@
         ]
       },
       "canonStatus": "draft"
+    }
+  ],
+  "shards": [
+    {
+      "id": "79690b2d-2de5-4cea-a6a0-b0cd1be721ab",
+      "gameId": "game-neon-recall",
+      "name": "Hover A",
+      "color": "#2EC4B6",
+      "padIndex": 1,
+      "collectedFlagId": "b7eee88d-c262-4fc8-86a1-518ce56e17d9",
+      "lockedFlagId": "cae7c891-6202-4268-bcd5-f92f2971fa75",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.494Z",
+      "updatedAt": "2026-12-01T04:01:14.332Z",
+      "key": "hover_a"
+    },
+    {
+      "id": "01d130ae-f155-4a38-b57b-64eba750473a",
+      "gameId": "game-neon-recall",
+      "name": "Hover B",
+      "color": "#FF2BD6",
+      "padIndex": 2,
+      "collectedFlagId": "fe439e8e-a180-45c5-be85-6ba72856f2b4",
+      "lockedFlagId": "e06ca5ec-063a-4b1d-a9d4-a72b04485080",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.556Z",
+      "updatedAt": "2026-12-01T04:01:14.390Z",
+      "key": "hover_b"
+    },
+    {
+      "id": "d9b6414e-606e-47db-b4fe-540b145d590b",
+      "gameId": "game-neon-recall",
+      "name": "Hover C",
+      "color": "#FFD166",
+      "padIndex": 3,
+      "collectedFlagId": "247bdacb-8589-4726-aa69-6448c4dfe632",
+      "lockedFlagId": "e6869f79-a2fc-462f-9c2f-3d3798e10e97",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.617Z",
+      "updatedAt": "2026-12-01T04:01:14.448Z",
+      "key": "hover_c"
+    },
+    {
+      "id": "33450fd1-9eae-4b2c-95d4-a3286759fcfd",
+      "gameId": "game-neon-recall",
+      "name": "Hover D",
+      "color": "#3A86FF",
+      "padIndex": 4,
+      "collectedFlagId": "b3dad330-a4a5-4ca1-a749-4645ccd88ef9",
+      "lockedFlagId": "7eaf8f35-075f-4c40-a0ed-4aafa5b8e7a6",
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.678Z",
+      "updatedAt": "2026-12-01T04:01:14.506Z",
+      "key": "hover_d"
+    }
+  ],
+  "shardSets": [
+    {
+      "id": "37f8b840-4aaa-4f62-9f47-789b8d182f42",
+      "gameId": "game-neon-recall",
+      "shardIds": [
+        "79690b2d-2de5-4cea-a6a0-b0cd1be721ab",
+        "01d130ae-f155-4a38-b57b-64eba750473a"
+      ],
+      "sequenceLength": 2,
+      "major": false,
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.738Z",
+      "updatedAt": "2026-12-01T03:53:44.739Z",
+      "key": "set-hover-run-1",
+      "name": "Hover run 1",
+      "sequence": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "9d7d0e33-a7b9-4b89-8fec-2665bb0f817f",
+      "gameId": "game-neon-recall",
+      "shardIds": [
+        "79690b2d-2de5-4cea-a6a0-b0cd1be721ab",
+        "01d130ae-f155-4a38-b57b-64eba750473a",
+        "d9b6414e-606e-47db-b4fe-540b145d590b"
+      ],
+      "sequenceLength": 3,
+      "major": false,
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.799Z",
+      "updatedAt": "2026-12-01T03:53:44.799Z",
+      "key": "set-hover-run-2",
+      "name": "Hover run 2",
+      "sequence": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "67e34b4a-b0e8-432a-b64c-e37560fc7a1c",
+      "gameId": "game-neon-recall",
+      "shardIds": [
+        "79690b2d-2de5-4cea-a6a0-b0cd1be721ab",
+        "01d130ae-f155-4a38-b57b-64eba750473a",
+        "d9b6414e-606e-47db-b4fe-540b145d590b",
+        "33450fd1-9eae-4b2c-95d4-a3286759fcfd"
+      ],
+      "sequenceLength": 4,
+      "major": false,
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.859Z",
+      "updatedAt": "2026-12-01T03:53:44.860Z",
+      "key": "set-hover-run-3",
+      "name": "Hover run 3",
+      "sequence": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "78e6d530-16db-45f1-b169-502cd183b961",
+      "gameId": "game-neon-recall",
+      "shardIds": [
+        "79690b2d-2de5-4cea-a6a0-b0cd1be721ab",
+        "01d130ae-f155-4a38-b57b-64eba750473a",
+        "d9b6414e-606e-47db-b4fe-540b145d590b",
+        "33450fd1-9eae-4b2c-95d4-a3286759fcfd"
+      ],
+      "sequenceLength": 5,
+      "major": false,
+      "schemaVersion": 2,
+      "createdAt": "2026-12-01T03:53:44.932Z",
+      "updatedAt": "2026-12-01T03:53:44.932Z",
+      "key": "set-hover-run-4",
+      "name": "Hover run 4",
+      "sequence": [
+        1,
+        2,
+        3,
+        4,
+        1
+      ]
     }
   ],
   "revealTokenRules": {
@@ -2377,6 +3073,30 @@
         "pentatonicScale": true
       },
       "notes": "AudioPitchMapper for tile tones. World music loops: Neon Circuitry, Cyberpunk, Synth Sunset, Arcade Pulse, Ethereal Arcade"
+    },
+    {
+      "id": "09dd2e67-6a51-4a10-90bf-3a2dfeef2622",
+      "name": "Comm hover lock-in",
+      "params": {
+        "padCount": 4,
+        "sequenceLengths": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "missSpendsLife": true,
+        "missDamage": 10,
+        "missFeedback": "static"
+      }
+    },
+    {
+      "id": "783b9393-cc24-4b18-b4e3-f8f988d60802",
+      "name": "Hover test",
+      "params": {
+        "lanes": 3,
+        "debrisDamage": 20
+      }
     }
   ],
   "scenes": [
@@ -3276,6 +3996,45 @@
           "sha256": "c95f0b45a74fb2093edfa836e7e3d33b5c7415fcd317fb184f66154cb2c4791b"
         }
       ]
+    }
+  ],
+  "themeSlots": [
+    {
+      "id": "f54df41a-0b1f-4667-8be3-1a955b50bdce",
+      "name": "Title Screen",
+      "description": "Adventure + Classic mode buttons",
+      "reference": "Title.unity scene, TitleController"
+    },
+    {
+      "id": "bc675c18-28e8-4063-9fa4-f6005c2ce32e",
+      "name": "Battle HUD",
+      "description": "3 lock icons / Lock Progress strip, Hearts HUD next to the lock strip, portraits, WATCH/YOUR TURN/MISS/VICTORY/DEFEATED, pause stub. No enemy-HP bar for this encounter.",
+      "reference": "Adventure battle HUD in Adventure_Puzzle; Lock Indicator + Lock Progress assets"
+    },
+    {
+      "id": "18fe1cff-bd55-4d4a-ac32-b29e3591edbc",
+      "name": "Backstory Panels",
+      "description": "3 neon-apocalypse panels with typewriter text + Continue/Skip buttons",
+      "reference": "Backstory.unity scene"
+    },
+    {
+      "id": "f6fff1ae-4003-4fa4-870d-d742198f2ff7",
+      "name": "Versus Presentation",
+      "description": "VS clip + ready poses, Marvel vs Capcom style intro",
+      "reference": "versus preset (front, zoom 1, padding 50, Hero left / Gate Drone right)"
+    },
+    {
+      "id": "9b68ea99-731c-449b-95b3-512f6617772d",
+      "name": "Battle Moments",
+      "description": "Zoom punch (1.15×, 180ms), flash (#ffffff, 200ms, 0.8 opacity), shake effects",
+      "reference": "zoom_punch, flash, shake, freeze presets tagged gate-drone"
+    },
+    {
+      "id": "0412e6f8-3e9f-4ece-b9c1-da05b39fd573",
+      "name": "Wrist Comm HUD",
+      "key": "wrist_comm_hud",
+      "description": "Wrist communicator face: lit pads, locked shard symbols, earned powers. Same device family as the Results Wrist Tablet.",
+      "reference": "Results Wrist Tablet / comm board face"
     }
   ],
   "audioAssets": [

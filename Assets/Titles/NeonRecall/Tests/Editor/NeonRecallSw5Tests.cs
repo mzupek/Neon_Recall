@@ -42,6 +42,8 @@ namespace NeonRecall.Title.Tests
         public void Encounter_Then_Difficulty_Miss_Damage_Override_Tuning()
         {
             var db = Copy();
+            // The 3.1 export sets difficulty missDamage (story/normal 10, hard 20); clear it so each layer is tested alone.
+            foreach (var d in db.difficultyProfiles) d.hasMissDamage = false;
             var gate = db.FindEncounter(NeonRecallContent.GateDroneEncounterKey);
             gate.hasMissDamage = true;
             gate.missDamage = 20;

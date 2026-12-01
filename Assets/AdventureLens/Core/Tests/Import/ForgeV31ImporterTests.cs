@@ -16,7 +16,9 @@ namespace AdventureLens.Core.Tests.Import
     public partial class ForgeV31ImporterTests
     {
         private static string ExportRoot => Path.Combine(Application.dataPath, "IndieForge", "game-neon-recall");
-        private static string ManifestPath => Path.Combine(ExportRoot, "manifest.json");
+        // The last 3.0 Neon Recall export (Forge-produced, kept verbatim in Fixtures/) is the base these tests graft
+        // 3.1 data onto. The live export is 3.1 since the bake, so it already carries shards, comm board and phases.
+        private static string ManifestPath => Path.Combine(Application.dataPath, "AdventureLens", "Core", "Tests", "Import", "Fixtures", "neon-recall-3.0", "manifest.json");
         private static string PhaseAPath => Path.Combine(Application.dataPath, "AdventureLens", "Core", "Tests", "Import", "Fixtures", "forge-3.1-phase-a", "manifest.json");
 
         private ForgeImportResult _last;
@@ -30,7 +32,7 @@ namespace AdventureLens.Core.Tests.Import
 
         private static JsonNode LoadReal()
         {
-            Assume.That(File.Exists(ManifestPath), "real Forge export not found at " + ManifestPath);
+            Assume.That(File.Exists(ManifestPath), "Neon Recall 3.0 export fixture not found at " + ManifestPath);
             return JsonParser.Parse(File.ReadAllText(ManifestPath));
         }
 

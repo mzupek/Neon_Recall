@@ -78,7 +78,7 @@ namespace AdventureLens.Core.Tests.Import
             Assert.IsTrue(r.Ok, string.Join("\n", r.Errors));
             var h = r.Database.header;
             Assert.AreEqual(3, h.schemaVersion);
-            Assert.AreEqual(0, h.schemaMinor);
+            Assert.AreEqual(1, h.schemaMinor, "the live export is 3.1 since the bake");
             Assert.AreEqual("game-neon-recall", h.gameId);
             Assert.IsNotNull(r.Database.FindWorld(h.startWorldId));
             StringAssert.StartsWith("sha256:", h.contentHash);
@@ -149,7 +149,8 @@ namespace AdventureLens.Core.Tests.Import
             var entries = ForgeContentHash.CollectFiles(root)
                 .Where(f => f.InContentHash)
                 .Select(f => new System.Collections.Generic.KeyValuePair<string, string>(
-                    f.Rel, ForgeContentHash.Sha256File(Path.Combine(ExportRoot, f.Rel))));
+                    f.Rel, ForgeContentHash.Sha256File(Path.Combine(ExportRoot, f.Rel)))).ToList();
+            if (root.Get("schemaMinor").NumberValue >= 1) entries.AddRange(ForgeContentHash.CollectBlocks(root));
             Assert.AreEqual(root.Get("contentHash").StringValue, ForgeContentHash.Compute(entries));
         }
 
@@ -465,7 +466,7 @@ namespace AdventureLens.Core.Tests.Import
             {
                 Assert.IsTrue(ForgeImportService.ApplyIfValid(good, target));
                 var goodHash = target.header.contentHash;
-                Assert.AreEqual(2, target.encounters.Count);
+                Assert.AreEqual(3, target.encounters.Count);
 
                 var broken = LoadReal();
                 broken.Get("settings").Get("playerLife").Remove("maxHearts");
@@ -473,7 +474,7 @@ namespace AdventureLens.Core.Tests.Import
                 Assert.IsFalse(bad.Ok);
                 Assert.IsFalse(ForgeImportService.ApplyIfValid(bad, target));
                 Assert.AreEqual(goodHash, target.header.contentHash);
-                Assert.AreEqual(2, target.encounters.Count);
+                Assert.AreEqual(3, target.encounters.Count);
                 Assert.AreEqual(10, target.playerLife.maxHearts);
             }
             finally
