@@ -256,6 +256,46 @@ namespace NeonRecall.Shell
             return _hearts;
         }
 
+        private RectTransform _droneBar;
+        private Image _droneFill;
+
+        /// <summary>SW10: Gate hack drone bar, a visual of hack progress only (1 = full, 0 = hacked). Hidden with a negative value.</summary>
+        public void SetDroneHp(float fraction)
+        {
+            if (fraction < 0f)
+            {
+                if (_droneBar != null) _droneBar.gameObject.SetActive(false);
+                return;
+            }
+
+            if (_droneBar == null)
+            {
+                var obj = new GameObject("DroneHP");
+                obj.transform.SetParent(_safeArea != null ? _safeArea : transform, false);
+                _droneBar = obj.AddComponent<RectTransform>();
+                _droneBar.anchorMin = _droneBar.anchorMax = new Vector2(0.5f, 1f);
+                _droneBar.pivot = new Vector2(0.5f, 1f);
+                _droneBar.anchoredPosition = new Vector2(0f, -60f);
+                _droneBar.sizeDelta = new Vector2(420f, 18f);
+                obj.AddComponent<Image>().color = new Color(0.15f, 0.15f, 0.15f, 0.9f);
+                var fill = new GameObject("Fill");
+                fill.transform.SetParent(obj.transform, false);
+                var frt = fill.AddComponent<RectTransform>();
+                frt.anchorMin = Vector2.zero;
+                frt.anchorMax = Vector2.one;
+                frt.offsetMin = frt.offsetMax = Vector2.zero;
+                frt.pivot = new Vector2(0f, 0.5f);
+                _droneFill = fill.AddComponent<Image>();
+                _droneFill.color = new Color(0.95f, 0.25f, 0.3f, 1f);
+            }
+
+            _droneBar.gameObject.SetActive(true);
+            var rt = _droneFill.rectTransform;
+            rt.anchorMax = new Vector2(Mathf.Clamp01(fraction), 1f);
+        }
+
+        public float DroneHpShown => _droneFill != null && _droneBar.gameObject.activeSelf ? _droneFill.rectTransform.anchorMax.x : -1f;
+
         public void SetHeroHp(int current, int max)
         {
             max = Mathf.Max(1, max);

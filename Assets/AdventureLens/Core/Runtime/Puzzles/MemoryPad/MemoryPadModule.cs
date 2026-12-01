@@ -167,6 +167,46 @@ namespace AdventureLens.Core.Puzzles.MemoryPad
             return MemoryPadPressResult.Correct;
         }
 
+        /// <summary>
+        /// SW10 drone attack (extendPattern / patternSwap): replace this lock's pattern before its playback.
+        /// Only during Watch. A miss replays the attacked pattern.
+        /// </summary>
+        public bool ReplacePattern(IReadOnlyList<int> pattern)
+        {
+            if (Phase != MemoryPadPhase.Watch || pattern == null || pattern.Count == 0) return false;
+            _pattern.Clear();
+            _pattern.AddRange(pattern);
+            return true;
+        }
+
+        /// <summary>SW10 damage attack: the drone hits player life. 0 life loses like a miss would.</summary>
+        public int ApplyAttackDamage(int amount)
+        {
+            if (_finished || _aborted || amount <= 0 || Phase == MemoryPadPhase.Idle) return 0;
+            int dealt;
+            if (_life != null)
+            {
+                dealt = _life.Damage(amount);
+                HeroHp = _life.Points;
+            }
+            else
+            {
+                var before = HeroHp;
+                HeroHp = Math.Max(0, HeroHp - amount);
+                dealt = before - HeroHp;
+            }
+
+            _damageTaken += dealt;
+            if (HeroHp <= 0)
+            {
+                SetPhase(MemoryPadPhase.Lost);
+                Lost?.Invoke();
+                RaiseFinished(false);
+            }
+
+            return dealt;
+        }
+
         /// <summary>After miss presentation, replay the same pattern (opened locks unchanged).</summary>
         public void ContinueAfterMiss()
         {

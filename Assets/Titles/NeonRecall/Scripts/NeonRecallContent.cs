@@ -17,6 +17,9 @@ namespace NeonRecall.Title
         /// <summary>Forge key of the Gate Drone encounter.</summary>
         public const string GateDroneEncounterKey = "enc-gate-drone";
 
+        /// <summary>The Gate Drone's attack table (Forge attackTables[].name).</summary>
+        public const string GateDroneAttackTableName = "Gate Drone attacks";
+
         /// <summary>Forge difficultyProfiles key used when nothing else is chosen.</summary>
         public const string DefaultDifficultyKey = "normal";
 

@@ -7,6 +7,8 @@ using AdventureLens.Core.Content;
 using AdventureLens.Core.Flow;
 using AdventureLens.Core.Life;
 using AdventureLens.Core.Noise;
+using AdventureLens.Core.Puzzles;
+using AdventureLens.Core.Puzzles.CommBoard;
 using AdventureLens.Core.Puzzles.MemoryPad;
 using NeonRecall.IndieForge;
 using NeonRecall.Title;
@@ -40,6 +42,19 @@ namespace NeonRecall.Shell.Framework
         private PlayerLife _life;
         private EncounterRunner _runner;
         private NoiseBedBinding _noise;
+        // SW10: phases[] (memory_pad, then the comm_board hack) and data-driven drone attacks. Only when the
+        // export authors enc-gate-drone phases[]; a v3.0 Gate plays exactly as before.
+        private PhasedModule _phased;
+        private CommBoardModule _hack;
+        private bool _hackActive;
+        private readonly DroneHpMeter _droneHp = new DroneHpMeter();
+        private List<AttackRowRecord> _attackRows;
+        private IRng _attackRng;
+        private DroneAttack _attack;
+        private int _attackLock = -1;
+        private float _glitchStart = -1f;
+        private IDisposable _hackNoise;
+        private IDisposable _hackStatic;
         private RectTransform _uiRoot;
         private Coroutine _flow;
         private bool _running;
@@ -105,7 +120,16 @@ namespace NeonRecall.Shell.Framework
             // the memory_pad module built for it. A world-start replay skips a Gate already won.
             _runner = new EncounterRunner(AdventureSessionService.Current,
                 () => _life = NeonRecallLife.CreateForEncounter(content, NeonRecallContent.DifficultyKey));
-            if (!_runner.Begin(NeonRecallContent.GateDroneEncounterKey, life => new MemoryPadModule(MemoryGameCore.ToSettings(memory), life)))
+            var gateRecord = content != null ? content.FindEncounter(NeonRecallContent.GateDroneEncounterKey) : null;
+            bool phased = PhasedModule.HasPhases(gateRecord) && gateRecord.phases[0].moduleId == MemoryPadModule.TypeId;
+            if (PhasedModule.HasPhases(gateRecord) && !phased)
+            {
+                Debug.LogError("[GateDroneEncounter] phases[0] is not memory_pad; playing the single-phase Gate.");
+            }
+
+            Func<IPlayerLife, IPuzzleModule> build = life => new MemoryPadModule(MemoryGameCore.ToSettings(memory), life);
+            if (phased) build = life => BuildPhased(gateRecord, memory, content, life);
+            if (!_runner.Begin(NeonRecallContent.GateDroneEncounterKey, build))
             {
                 Debug.Log("[GateDroneEncounter] Gate already won this session; world-start replay does not refight it.");
                 _running = false;
@@ -114,7 +138,7 @@ namespace NeonRecall.Shell.Framework
                 return;
             }
 
-            _core = new MemoryGameCore(memory, (MemoryPadModule)_runner.Module);
+            _core = new MemoryGameCore(memory, _phased != null ? (MemoryPadModule)_phased.Modules[0] : (MemoryPadModule)_runner.Module);
             // SW3: the encounter's (or its world's) noise profile on the noise bus; silent when none is authored.
             _noise?.Dispose();
             _noise = NoiseBedBinding.BeginForEncounter(NeonRecallContent.GateDroneEncounterKey);
@@ -324,6 +348,8 @@ namespace NeonRecall.Shell.Framework
             {
                 if (_core.Phase == MemoryPhase.Watch)
                 {
+                    ApplyDroneAttack();
+                    if (_core.Phase != MemoryPhase.Watch) continue; // a damage attack emptied life
                     yield return PlayWatch(_core.Pattern);
                     if (!_running) yield break;
                     if (_core.Phase == MemoryPhase.Watch)
@@ -363,7 +389,18 @@ namespace NeonRecall.Shell.Framework
             {
                 _locks.SetOpened(_core.LocksOpened);
                 yield return _presenter.CoAwaitPendingCue();
-                Finish(true);
+                if (_hack != null && _phased != null && ReferenceEquals(_phased.Current, _hack))
+                {
+                    // Phase 2: the wrist-comm hack. onWin fires once, after it (PhasedModule).
+                    yield return RunHack();
+                    if (!_running) yield break;
+                    yield return _presenter.CoAwaitPendingCue();
+                    Finish(_hack.Phase == CommBoardPhase.Won);
+                }
+                else
+                {
+                    Finish(true);
+                }
             }
             else if (_core.Phase == MemoryPhase.Lost)
             {
@@ -386,7 +423,7 @@ namespace NeonRecall.Shell.Framework
             {
                 if (_abortWatch || !_running) yield break;
                 int tile = pattern[i];
-                _pad.FlashLit(tile, WatchStepDelay * 0.8f);
+                if (!IsGlitched(i)) _pad.FlashLit(tile, WatchStepDelay * 0.8f);
                 _pad.PlayButtonAudio(tile);
                 _presenter.OnTilePlayed(tile, i);
                 yield return new WaitForSecondsRealtime(WatchStepDelay);
@@ -430,6 +467,12 @@ namespace NeonRecall.Shell.Framework
 
         private void HandlePad(int button)
         {
+            if (_hackActive)
+            {
+                HandleHackPad(button);
+                return;
+            }
+
             if (!_running || !_acceptingInput) return;
             if (_presenter != null && _presenter.IsCuePlaying) return;
             if (_host != null && _host.PauseMenu != null && _host.PauseMenu.IsPaused) return;
@@ -515,8 +558,161 @@ namespace NeonRecall.Shell.Framework
             };
         }
 
+        private PhasedModule BuildPhased(EncounterRecord gate, MemoryGameConfig memory, ContentDatabase content, IPlayerLife life)
+        {
+            var comm = AdventureSessionService.Current.Comm;
+            var difficulty = content.FindDifficulty(NeonRecallContent.DifficultyKey);
+            _phased = new PhasedModule(gate.phases, (i, phase) =>
+            {
+                if (phase.moduleId == MemoryPadModule.TypeId)
+                {
+                    var miss = MissDamageRule.Resolve(memory.missDamage, gate, phase, difficulty);
+                    return new MemoryPadModule(MemoryGameCore.ToSettings(WithMissDamage(memory, miss)), life);
+                }
+
+                if (phase.moduleId == CommBoardModule.TypeId)
+                {
+                    var setup = CommBoardSetupFactory.FromEncounter(gate, phase, difficulty, PhasedModule.PadsFor(phase, comm), null);
+                    _hack = new CommBoardModule(setup, life);
+                    return _hack;
+                }
+
+                return PuzzleModuleRegistry.Create(phase.moduleId);
+            });
+            _attackRows = content.FindAttackTable(NeonRecallContent.GateDroneAttackTableName)?.rows;
+            _attackRng = new SeededRng(Environment.TickCount);
+            Debug.Log($"[GateDroneEncounter] Phased Gate: {_phased.Phases.Count} phases, attacks={(_attackRows?.Count ?? 0)} rows, hack pads={(_hack != null ? string.Join(",", PhasedModule.PadsFor(gate.phases[1], comm)) : "-")}");
+            return _phased;
+        }
+
+        /// <summary>Once per lock: roll the drone's attack (weight, minRound, maxRound) and apply it before playback.</summary>
+        private void ApplyDroneAttack()
+        {
+            if (_phased == null || _attackRows == null || _attackRows.Count == 0) return;
+            int lockIndex = _core.LocksOpened;
+            if (lockIndex == _attackLock) return; // a miss replays the attacked pattern; no new roll
+            _attackLock = lockIndex;
+            _glitchStart = -1f;
+            _attack = DroneAttackPlanner.Pick(_attackRows, lockIndex + 1, _attackRng);
+            if (_attack == null) return;
+
+            var module = _core.Module;
+            switch (_attack.Kind)
+            {
+                case DroneAttack.Damage:
+                    var dealt = module.ApplyAttackDamage(_attack.DamageAmount);
+                    SyncHud();
+                    _hud.ShowCallout(_attack.Label.ToUpperInvariant());
+                    Debug.Log($"[GateDroneEncounter] Drone attack {_attack.Label}: {dealt} damage");
+                    break;
+                case DroneAttack.ExtendPattern:
+                case DroneAttack.PatternSwap:
+                    module.ReplacePattern(DroneAttackPlanner.ApplyToPattern(module.Pattern, _attack, _attackRng, 9));
+                    Debug.Log($"[GateDroneEncounter] Drone attack {_attack.Label} ({_attack.Kind}): pattern now {string.Join("-", module.Pattern)}");
+                    break;
+                default:
+                    Debug.Log($"[GateDroneEncounter] Drone attack {_attack.Label} ({_attack.Kind}) after step {_attack.AfterStep} for {_attack.DurationSec}s on {_attack.Target}");
+                    break;
+            }
+        }
+
+        private bool IsGlitched(int step)
+        {
+            if (_attack == null || _attack.Kind != DroneAttack.GlitchObscure || step < _attack.AfterStep) return false;
+            if (_glitchStart < 0f)
+            {
+                _glitchStart = Time.realtimeSinceStartup;
+                if (_attack.Target == "screen") _hud.ShowCallout("GLITCH");
+            }
+
+            return Time.realtimeSinceStartup - _glitchStart < _attack.DurationSec;
+        }
+
+        private IEnumerator RunHack()
+        {
+            _hackActive = true;
+            _droneHp.Reset();
+            _hud.SetDroneHp(1f);
+            _hackNoise = _noise?.Tracker?.Attach(_hack);
+            _hackStatic = CommMissFeedbackPlayer.Attach(_hack, NeonRecallContent.Database);
+            _hud.ShowCallout("HACK THE DRONE");
+            yield return new WaitForSecondsRealtime(0.8f);
+
+            while (_running && _hack.Phase != CommBoardPhase.Won && _hack.Phase != CommBoardPhase.Lost)
+            {
+                switch (_hack.Phase)
+                {
+                    case CommBoardPhase.Watch:
+                        yield return PlayHackWatch(_hack.CurrentRound.Playback);
+                        if (!_running) yield break;
+                        _hack.FinishWatch();
+                        _hud.ShowCallout("YOUR TURN", persistent: true);
+                        _acceptingInput = true;
+                        _pad.SetInputEnabled(true);
+                        while (_running && _hack.Phase == CommBoardPhase.YourTurn) yield return null;
+                        _acceptingInput = false;
+                        _pad.SetInputEnabled(false);
+                        break;
+                    case CommBoardPhase.ResolvingMiss:
+                        SyncHud();
+                        yield return new WaitForSecondsRealtime(0.6f);
+                        _hack.ContinueAfterMiss();
+                        break;
+                    case CommBoardPhase.ResolvingRound:
+                        _hud.SetDroneHp(_droneHp.Update(_hack));
+                        yield return new WaitForSecondsRealtime(0.4f);
+                        _hack.ContinueAfterRound();
+                        break;
+                    default:
+                        yield return null;
+                        break;
+                }
+            }
+
+            _hud.SetDroneHp(_droneHp.Update(_hack));
+            _hackNoise?.Dispose();
+            _hackStatic?.Dispose();
+            _hackNoise = _hackStatic = null;
+            _hackActive = false;
+            SyncHud();
+        }
+
+        private IEnumerator PlayHackWatch(IReadOnlyList<int> playback)
+        {
+            _acceptingInput = false;
+            _pad.SetInputEnabled(false);
+            _pad.ResetAllIdle();
+            _hud.ShowCallout("WATCH", persistent: true);
+            var step = _hack.Settings != null && _hack.Settings.playbackStepSec > 0f ? _hack.Settings.playbackStepSec : WatchStepDelay;
+            for (int i = 0; i < playback.Count; i++)
+            {
+                if (!_running) yield break;
+                _pad.FlashLit(playback[i], step * 0.8f);
+                _pad.PlayButtonAudio(playback[i]);
+                yield return new WaitForSecondsRealtime(step);
+            }
+
+            yield return new WaitForSecondsRealtime(0.2f);
+        }
+
+        private void HandleHackPad(int button)
+        {
+            if (!_running || !_acceptingInput || _hack == null) return;
+            if (_host != null && _host.PauseMenu != null && _host.PauseMenu.IsPaused) return;
+            var result = _hack.Press(button);
+            SyncHud();
+            if (result == CommPressResult.Miss || result == CommPressResult.RoundComplete)
+            {
+                _acceptingInput = false;
+                _pad.SetInputEnabled(false);
+            }
+        }
+
         private void StopNoise()
         {
+            _hackNoise?.Dispose();
+            _hackStatic?.Dispose();
+            _hackNoise = _hackStatic = null;
             _noise?.Dispose();
             _noise = null;
         }

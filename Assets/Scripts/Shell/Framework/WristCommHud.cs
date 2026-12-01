@@ -54,9 +54,10 @@ namespace NeonRecall.Shell.Framework
         private void Build()
         {
             var rt = (RectTransform)transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
-            rt.pivot = new Vector2(0f, 0f);
-            rt.anchoredPosition = new Vector2(24f, 24f);
+            // Bottom-right: the hearts box owns bottom-left.
+            rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(1f, 0f);
+            rt.anchoredPosition = new Vector2(-24f, 24f);
             rt.sizeDelta = new Vector2(360f, 96f);
             var bg = gameObject.AddComponent<Image>();
             bg.color = new Color(0.04f, 0.06f, 0.1f, 0.75f);
