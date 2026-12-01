@@ -15,13 +15,22 @@ namespace NeonRecall.Shell.Framework
     /// <summary>
     /// Runs World 1 in the Adventure_World1 scene: Forge cutscenes (tap only), hover runs and their comm
     /// lock-ins, then hands the Gate to Adventure_Puzzle. Logic lives in <see cref="World1Flow"/>; this only
-    /// draws it and reads legacy Input (mouse, touch, Space/Return, number keys). Attached automatically when
-    /// the scene loads, like ShellBootstrap does for the battle.
+    /// draws it. Touch is the primary input (Neon Recall is a mobile game): every step completes by tapping an
+    /// on-screen uGUI control inside the safe area (the full-screen continue target, the lanes, the pads).
+    /// Keys (Space/Return, 1-9, arrows) are editor and development-build shortcuts only; no key hint is shown.
+    /// Attached automatically when the scene loads, like ShellBootstrap does for the battle.
     /// </summary>
     public sealed class World1Director : MonoBehaviour
     {
+        public const string ContinueTargetName = "ContinueTapTarget";
+        public const string LaneButtonPrefix = "Lane";
+        public const string PadButtonPrefix = "Pad";
+
         private const float TapDebounceSec = 0.25f;
         private const float DefaultWatchStepSec = 0.5f;
+        private static readonly Color LaneLit = new Color(0.25f, 0.95f, 1f, 1f);
+        private static readonly Color LaneDim = new Color(0.12f, 0.17f, 0.27f, 1f);
+        private static readonly Color PadFace = new Color(0.15f, 0.2f, 0.3f, 1f);
 
         public static World1Director Active { get; private set; }
 
@@ -34,19 +43,23 @@ namespace NeonRecall.Shell.Framework
         private ForgeExportLoader _loader;
         private Font _font;
         private Canvas _canvas;
+        private RectTransform _safe;
+        private RectTransform _controls;
         private RawImage _background;
         private Text _title;
         private Text _status;
         private Text _prompt;
         private Text _banner;
+        private Button _continueTarget;
         private RectTransform _lanePanel;
         private RectTransform _padPanel;
         private readonly List<Button> _laneButtons = new List<Button>();
+        private readonly List<GameObject> _laneLitMarkers = new List<GameObject>();
+        private readonly Dictionary<int, Button> _padButtons = new Dictionary<int, Button>();
         private readonly Dictionary<int, Image> _padImages = new Dictionary<int, Image>();
         private List<ExportShot> _shots = new List<ExportShot>();
         private int _shotIndex;
         private float _tapReadyAt;
-        private bool _skipWatch;
         private bool _lockInLoopRunning;
         private IDisposable _missFeedback;
         private float _bannerUntil;
@@ -58,6 +71,48 @@ namespace NeonRecall.Shell.Framework
         public bool IsAwaitingTap => _flow != null && (_flow.State == World1FlowState.Cutscene || _flow.State == World1FlowState.LockInOutro);
         public bool IsWatching { get; private set; }
         public bool IsLockInAwaitingPress => _flow?.LockIn != null && _flow.State == World1FlowState.LockIn && _flow.LockIn.Phase == CommBoardPhase.YourTurn;
+
+        // ---------- read-only views of the on-screen controls (tests, layout checks) ----------
+
+        /// <summary>The full-screen tap target a touch lands on for cutscene shots and the LOCKED IN card.</summary>
+        public Button ContinueTarget => _continueTarget;
+
+        public IReadOnlyList<Button> LaneButtons => _laneButtons;
+        public IReadOnlyDictionary<int, Button> PadButtons => _padButtons;
+        public RectTransform SafeRoot => _safe;
+        public string StatusText => _status != null ? _status.text : "";
+        public string TitleText => _title != null ? _title.text : "";
+        public string BannerText => _banner != null ? _banner.text : "";
+        public bool IsBannerShowing => _banner != null && _banner.enabled;
+
+        /// <summary>1-based lane marked as lit on screen, 0 when none is lit.</summary>
+        public int LitLane
+        {
+            get
+            {
+                for (int i = 0; i < _laneLitMarkers.Count; i++)
+                {
+                    if (_laneLitMarkers[i] != null && _laneLitMarkers[i].activeSelf && _laneButtons[i].gameObject.activeSelf) return i + 1;
+                }
+
+                return 0;
+            }
+        }
+
+        /// <summary>True when the 1-based lane is the highlighted (lit) one.</summary>
+        public bool IsLaneLit(int lane) => lane >= 1 && lane <= _laneLitMarkers.Count && _laneLitMarkers[lane - 1].activeSelf && _laneButtons[lane - 1].gameObject.activeSelf;
+
+        /// <summary>The pad the lock-in expects next (1-based), 0 when it is not waiting for a press. Read-only.</summary>
+        public int ExpectedPad
+        {
+            get
+            {
+                if (!IsLockInAwaitingPress) return 0;
+                var round = _flow.LockIn.CurrentRound;
+                var i = _flow.LockIn.InputIndex;
+                return round != null && i < round.Expected.Count ? round.Expected[i] : 0;
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Hook()
@@ -111,7 +166,7 @@ namespace NeonRecall.Shell.Framework
             _flow.Start();
         }
 
-        // ---------- public input (UI, keys, tests) ----------
+        // ---------- input: what the on-screen controls call ----------
 
         /// <summary>Tap: next cutscene shot, or dismiss the lock-in result card.</summary>
         public bool Tap()
@@ -150,7 +205,8 @@ namespace NeonRecall.Shell.Framework
             if (_flow?.State != World1FlowState.HoverRun || _flow.HoverRun == null) return false;
             var run = _flow.HoverRun;
             var passed = run.PressLane(lane);
-            if (_flow.State == World1FlowState.HoverRun) RefreshHover(passed ? null : "Wrong lane: dodge to the lit lane");
+            if (_flow.State == World1FlowState.HoverRun) RefreshHover(passed ? null : "Wrong lane: tap the lit lane");
+            RefreshInteractable();
             return passed;
         }
 
@@ -163,40 +219,13 @@ namespace NeonRecall.Shell.Framework
             return result;
         }
 
-        /// <summary>Test hook: the correct input for whatever is waiting (lane or pad).</summary>
-        public bool DebugPressExpected()
-        {
-            if (_flow?.State == World1FlowState.HoverRun && _flow.HoverRun != null) return PressLane(_flow.HoverRun.TargetLane);
-            if (IsLockInAwaitingPress)
-            {
-                var round = _flow.LockIn.CurrentRound;
-                return PressPad(round.Expected[_flow.LockIn.InputIndex]) != CommPressResult.Ignored;
-            }
-
-            return false;
-        }
-
-        /// <summary>Test hook: a wrong pad during a lock-in.</summary>
-        public bool DebugPressWrong()
-        {
-            if (!IsLockInAwaitingPress) return false;
-            var expected = _flow.LockIn.CurrentRound.Expected[_flow.LockIn.InputIndex];
-            var wrong = _flow.LockIn.Pads.FirstOrDefault(p => p != expected);
-            return PressPad(wrong) == CommPressResult.Miss;
-        }
-
-        /// <summary>Test hook: end the current watch playback now.</summary>
-        public void DebugFinishWatchImmediate() => _skipWatch = true;
-
-        /// <summary>Test hook: ignore the tap debounce.</summary>
-        public void DebugClearTapDebounce() => _tapReadyAt = 0f;
-
         // ---------- flow ----------
 
         private void OnStateChanged(World1FlowState state)
         {
             _lanePanel.gameObject.SetActive(state == World1FlowState.HoverRun);
             _padPanel.gameObject.SetActive(state == World1FlowState.LockIn || state == World1FlowState.LockInOutro);
+            _continueTarget.gameObject.SetActive(state == World1FlowState.Cutscene || state == World1FlowState.LockInOutro);
             _tapReadyAt = Time.unscaledTime + TapDebounceSec;
             switch (state)
             {
@@ -234,6 +263,8 @@ namespace NeonRecall.Shell.Framework
                     GameFlowManager.Instance.CompleteEncounter(true);
                     break;
             }
+
+            RefreshInteractable();
         }
 
         /// <summary>The router drops a fade route while the previous one (the fade into this scene) is still running.</summary>
@@ -281,7 +312,8 @@ namespace NeonRecall.Shell.Framework
             _background.color = new Color(0.04f, 0.06f, 0.12f, 1f);
             _title.text = $"Hover run {IndexOfSet() + 1}/{_flow.Chain.Hover.lockInSetIds.Count}";
             SetPrompt(null);
-            for (int i = 0; i < _laneButtons.Count; i++) _laneButtons[i].gameObject.SetActive(i < _flow.HoverRun.Lanes);
+            var lanes = Mathf.Clamp(_flow.HoverRun.Lanes, 1, _laneButtons.Count);
+            LayoutLanes(lanes);
             RefreshHover(null);
         }
 
@@ -289,11 +321,15 @@ namespace NeonRecall.Shell.Framework
         {
             var run = _flow.HoverRun;
             if (run == null) return;
-            _status.text = $"Checkpoint {run.Passed + 1}/{run.Checkpoints}: lane {run.TargetLane}" + (note != null ? "\n" + note : "");
+            // TargetLane is 0 only after the last checkpoint (the state has moved on by then).
+            var lit = run.TargetLane;
+            _status.text = $"Checkpoint {Mathf.Min(run.Passed + 1, run.Checkpoints)}/{run.Checkpoints}\nTap Lane {lit}" + (note != null ? "\n" + note : "");
             for (int i = 0; i < _laneButtons.Count; i++)
             {
-                var img = _laneButtons[i].GetComponent<Image>();
-                img.color = i + 1 == run.TargetLane ? new Color(0.2f, 0.9f, 1f) : new Color(0.15f, 0.2f, 0.3f);
+                var isLit = i + 1 == lit;
+                _laneButtons[i].GetComponent<Image>().color = isLit ? LaneLit : LaneDim;
+                _laneLitMarkers[i].SetActive(isLit);
+                _laneButtons[i].GetComponentInChildren<Text>().color = isLit ? new Color(0.02f, 0.08f, 0.12f) : Color.white;
             }
         }
 
@@ -301,7 +337,7 @@ namespace NeonRecall.Shell.Framework
         {
             _title.text = $"Lock-in {IndexOfSet() + 1}/{_flow.Chain.Hover.lockInSetIds.Count}";
             var pads = _flow.LockIn.Pads ?? new List<int>();
-            foreach (var kv in _padImages) kv.Value.transform.parent.gameObject.SetActive(pads.Contains(kv.Key));
+            foreach (var kv in _padButtons) kv.Value.gameObject.SetActive(pads.Contains(kv.Key));
             try
             {
                 _missFeedback = CommMissFeedbackPlayer.Attach(_flow.LockIn, AdventureSessionService.Current.Content);
@@ -354,16 +390,15 @@ namespace NeonRecall.Shell.Framework
         private IEnumerator PlayWatch(CommBoardModule module)
         {
             IsWatching = true;
-            _skipWatch = false;
             var round = module.CurrentRound;
             _status.text = $"WATCH  (round {module.RoundIndex + 1}/{module.TotalRounds})";
             var step = module.Settings != null && module.Settings.playbackStepSec > 0f ? module.Settings.playbackStepSec : DefaultWatchStepSec;
             yield return new WaitForSecondsRealtime(0.3f);
-            for (int i = 0; round != null && i < round.Playback.Count && !_skipWatch; i++)
+            for (int i = 0; round != null && i < round.Playback.Count; i++)
             {
                 FlashPad(round.Playback[i], step * 0.8f);
                 var t = 0f;
-                while (t < step && !_skipWatch)
+                while (t < step)
                 {
                     t += Time.unscaledDeltaTime;
                     yield return null;
@@ -375,6 +410,7 @@ namespace NeonRecall.Shell.Framework
 
         private void RefreshLockIn()
         {
+            RefreshInteractable();
             var m = _flow.LockIn;
             if (m == null || _flow.State != World1FlowState.LockIn) return;
             var life = m.Life;
@@ -401,21 +437,44 @@ namespace NeonRecall.Shell.Framework
             return _loader?.Manifest?.scenes?.FirstOrDefault(s => s.id == sceneId)?.name ?? sceneId;
         }
 
-        // ---------- input ----------
+        // ---------- per-frame ----------
 
         private void Update()
         {
             if (_flow == null) return;
             if (_banner != null && _banner.enabled && Time.unscaledTime > _bannerUntil) _banner.enabled = false;
 
+            RefreshInteractable();
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            ReadDebugKeys();
+#endif
+        }
+
+        /// <summary>Pads and lanes only take a press when the game is waiting for one (disabled look otherwise).</summary>
+        private void RefreshInteractable()
+        {
+            if (_flow == null) return;
+            var padsLive = IsLockInAwaitingPress;
+            foreach (var kv in _padButtons)
+            {
+                if (kv.Value.interactable != padsLive) kv.Value.interactable = padsLive;
+            }
+
+            var lanesLive = _flow.State == World1FlowState.HoverRun && _flow.HoverRun != null && _flow.HoverRun.IsRunning;
+            for (int i = 0; i < _laneButtons.Count; i++)
+            {
+                if (_laneButtons[i].interactable != lanesLive) _laneButtons[i].interactable = lanesLive;
+            }
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Editor and development-build shortcuts only. Touch (the on-screen controls) is the real input.</summary>
+        private void ReadDebugKeys()
+        {
             if (IsAwaitingTap)
             {
-                if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) ||
-                    (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
-                {
-                    Tap();
-                }
-
+                if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)) Tap();
                 return;
             }
 
@@ -438,6 +497,7 @@ namespace NeonRecall.Shell.Framework
                 }
             }
         }
+#endif
 
         // ---------- UI ----------
 
@@ -454,6 +514,7 @@ namespace NeonRecall.Shell.Framework
             _canvas = BattleLayerStack.EnsureOverlayCanvas("World1Canvas", BattleLayerStack.Background);
             var root = _canvas.transform;
 
+            // Full-bleed art behind everything; all text and controls sit in the safe area.
             var bg = new GameObject("Background", typeof(RectTransform));
             bg.transform.SetParent(root, false);
             BattleLayerStack.StretchFull((RectTransform)bg.transform);
@@ -464,39 +525,94 @@ namespace NeonRecall.Shell.Framework
             fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             fitter.aspectRatio = 16f / 9f;
 
-            _title = MakeText(root, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(1600, 90), 48);
-            _status = MakeText(root, "Status", new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(1600, 200), 54);
-            _prompt = MakeText(root, "Prompt", new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(1200, 70), 36);
-            _banner = MakeText(root, "Banner", new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1600, 90), 56);
+            _safe = PhoneLayout.CreateSafeAreaRoot(root, "SafeArea");
+
+            _title = MakeText(_safe, "Title", PhoneLayout.World1.Title, 56);
+            _banner = MakeText(_safe, "Banner", PhoneLayout.World1.Banner, 52);
             _banner.color = new Color(1f, 0.85f, 0.2f);
             _banner.enabled = false;
+            _status = MakeText(_safe, "Status", PhoneLayout.World1.Status, 56);
+            _prompt = MakeText(_safe, "Prompt", PhoneLayout.World1.Prompt, 40);
 
-            _lanePanel = MakePanel(root, "Lanes", new Vector2(0f, -180f), new Vector2(1200, 260));
+            var controlsGo = new GameObject("Controls", typeof(RectTransform));
+            controlsGo.transform.SetParent(_safe, false);
+            _controls = (RectTransform)controlsGo.transform;
+            SetNormRect(_controls, PhoneLayout.World1.Controls);
+
+            // Lanes: three tall thirds, 1-based labels, the lit one highlighted.
+            _lanePanel = MakeStretchPanel(_controls, "Lanes");
             for (int i = 1; i <= 3; i++)
             {
                 var lane = i;
-                _laneButtons.Add(MakeButton(_lanePanel, "Lane" + lane, "LANE " + lane, new Vector2((lane - 2) * 400f, 0f), new Vector2(360, 220), () => PressLane(lane)).GetComponent<Button>());
+                var go = MakeButton(_lanePanel, LaneButtonPrefix + lane, "Lane " + lane, 56, () => PressLane(lane));
+                var marker = new GameObject("LitMarker", typeof(RectTransform));
+                marker.transform.SetParent(go.transform, false);
+                BattleLayerStack.StretchFull((RectTransform)marker.transform);
+                var outline = marker.AddComponent<Image>();
+                outline.color = new Color(1f, 1f, 1f, 0.28f);
+                outline.raycastTarget = false;
+                marker.SetActive(false);
+                _laneLitMarkers.Add(marker);
+                _laneButtons.Add(go.GetComponent<Button>());
             }
 
-            _padPanel = MakePanel(root, "Pads", new Vector2(0f, -200f), new Vector2(1700, 300));
+            LayoutLanes(3);
+
+            // Pads: a 4-column grid, all unlocked pads big enough for a thumb.
+            _padPanel = MakeStretchPanel(_controls, "Pads");
             var max = Math.Max(4, AdventureSessionService.Current.Comm?.MaxPadCount ?? 8);
             for (int p = 1; p <= max; p++)
             {
                 var pad = p;
-                var x = ((p - 1) % 4 - 1.5f) * 220f;
-                var y = (p - 1) < 4 ? 70f : -80f;
-                var go = MakeButton(_padPanel, "Pad" + pad, pad.ToString(), new Vector2(x, y), new Vector2(190, 130), () => PressPad(pad));
+                var go = MakeButton(_padPanel, PadButtonPrefix + pad, pad.ToString(), 72, () => PressPad(pad));
+                SetNormRect((RectTransform)go.transform, PhoneLayout.World1.Pad(pad, max));
                 var glow = new GameObject("Glow", typeof(RectTransform));
                 glow.transform.SetParent(go.transform, false);
                 BattleLayerStack.StretchFull((RectTransform)glow.transform);
                 var img = glow.AddComponent<Image>();
                 img.color = new Color(1f, 1f, 1f, 0f);
                 img.raycastTarget = false;
+                glow.transform.SetAsFirstSibling();
                 _padImages[pad] = img;
+                _padButtons[pad] = go.GetComponent<Button>();
             }
 
             _lanePanel.gameObject.SetActive(false);
             _padPanel.gameObject.SetActive(false);
+
+            // Last, so it sits on top: a transparent full-screen button for "Tap to continue".
+            var tapGo = new GameObject(ContinueTargetName, typeof(RectTransform));
+            tapGo.transform.SetParent(root, false);
+            BattleLayerStack.StretchFull((RectTransform)tapGo.transform);
+            var tapImg = tapGo.AddComponent<Image>();
+            tapImg.color = new Color(0f, 0f, 0f, 0f);
+            tapImg.raycastTarget = true;
+            _continueTarget = tapGo.AddComponent<Button>();
+            _continueTarget.targetGraphic = tapImg;
+            _continueTarget.transition = Selectable.Transition.None;
+            _continueTarget.navigation = new Navigation { mode = Navigation.Mode.None };
+            _continueTarget.onClick.AddListener(() => Tap());
+            tapGo.SetActive(false);
+        }
+
+        private void LayoutLanes(int count)
+        {
+            for (int i = 0; i < _laneButtons.Count; i++)
+            {
+                var active = i < count;
+                _laneButtons[i].gameObject.SetActive(active);
+                if (active) SetNormRect((RectTransform)_laneButtons[i].transform, PhoneLayout.World1.Lane(i, count));
+            }
+        }
+
+        private static void SetNormRect(RectTransform rt, PhoneLayout.NormRect r)
+        {
+            rt.anchorMin = new Vector2(r.X, r.Y);
+            rt.anchorMax = new Vector2(r.X + r.W, r.Y + r.H);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            rt.localScale = Vector3.one;
         }
 
         private void FlashPad(int pad, float seconds)
@@ -506,7 +622,7 @@ namespace NeonRecall.Shell.Framework
 
         private static IEnumerator CoFlash(Image img, float seconds)
         {
-            img.color = new Color(0.3f, 1f, 1f, 0.85f);
+            img.color = new Color(0.3f, 1f, 1f, 0.9f);
             yield return new WaitForSecondsRealtime(seconds);
             if (img != null) img.color = new Color(1f, 1f, 1f, 0f);
         }
@@ -524,17 +640,17 @@ namespace NeonRecall.Shell.Framework
             _prompt.text = text ?? "";
         }
 
-        private Text MakeText(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, int fontSize)
+        private Text MakeText(Transform parent, string name, PhoneLayout.NormRect rect, int fontSize)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            var rt = (RectTransform)go.transform;
-            rt.anchorMin = rt.anchorMax = anchor;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
+            SetNormRect((RectTransform)go.transform, rect);
             var t = go.AddComponent<Text>();
             t.font = _font;
             t.fontSize = fontSize;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 24;
+            t.resizeTextMaxSize = fontSize;
             t.alignment = TextAnchor.MiddleCenter;
             t.color = Color.white;
             t.raycastTarget = false;
@@ -543,30 +659,25 @@ namespace NeonRecall.Shell.Framework
             return t;
         }
 
-        private static RectTransform MakePanel(Transform parent, string name, Vector2 pos, Vector2 size)
+        private static RectTransform MakeStretchPanel(Transform parent, string name)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var rt = (RectTransform)go.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
+            BattleLayerStack.StretchFull(rt);
             return rt;
         }
 
-        private GameObject MakeButton(Transform parent, string name, string label, Vector2 pos, Vector2 size, UnityEngine.Events.UnityAction onClick)
+        private GameObject MakeButton(Transform parent, string name, string label, int fontSize, UnityEngine.Events.UnityAction onClick)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            var rt = (RectTransform)go.transform;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
             var img = go.AddComponent<Image>();
-            img.color = new Color(0.15f, 0.2f, 0.3f);
+            img.color = PadFace;
             var b = go.AddComponent<Button>();
             b.targetGraphic = img;
             b.onClick.AddListener(onClick);
-            var t = MakeText(go.transform, "Label", new Vector2(0.5f, 0.5f), Vector2.zero, size, 40);
+            var t = MakeText(go.transform, "Label", new PhoneLayout.NormRect(0f, 0f, 1f, 1f), fontSize);
             t.text = label;
             return go;
         }

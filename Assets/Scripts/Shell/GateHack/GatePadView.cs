@@ -21,6 +21,15 @@ namespace NeonRecall.Shell.GateHack
         private AudioClip _keypadPress;
         private bool _inputEnabled;
         private CanvasGroup _group;
+        private readonly Dictionary<int, Button> _buttons = new Dictionary<int, Button>();
+
+        /// <summary>The on-screen keypad buttons (1-9), for tests and layout checks.</summary>
+        public IReadOnlyDictionary<int, Button> Buttons => _buttons;
+
+        /// <summary>The phone-first layout the pad was built with.</summary>
+        public NeonRecall.Shell.PhoneLayout.GatePadLayout Layout { get; private set; }
+
+        public bool IsInputEnabled => _inputEnabled;
 
         public static GatePadView Create(Transform parent, ForgeExportLoader loader, AudioClip keypadPress = null)
         {
@@ -61,8 +70,11 @@ namespace NeonRecall.Shell.GateHack
             var rt = gameObject.AddComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(520, 520);
-            rt.anchoredPosition = new Vector2(0, -20);
+            // Phone-first: grows with the safe area (was a fixed 520 with 110-unit buttons).
+            var layout = NeonRecall.Shell.PhoneLayout.GatePad(NeonRecall.Shell.PhoneLayout.CurrentSafeRefSize());
+            Layout = layout;
+            rt.sizeDelta = new Vector2(layout.Size, layout.Size);
+            rt.anchoredPosition = new Vector2(0, NeonRecall.Shell.PhoneLayout.GatePadCenterY);
 
             var housing = _loader.FindAssetByNameContains("Keypad Housing");
             if (housing != null)
@@ -84,11 +96,14 @@ namespace NeonRecall.Shell.GateHack
                 var brt = img.rectTransform;
                 brt.anchorMin = new Vector2(0.5f, 0.5f);
                 brt.anchorMax = new Vector2(0.5f, 0.5f);
-                brt.sizeDelta = new Vector2(110, 110);
-                brt.anchoredPosition = new Vector2((col - 1) * 130f, (row - 1) * 130f);
+                brt.sizeDelta = new Vector2(layout.ButtonSize, layout.ButtonSize);
+                brt.anchoredPosition = new Vector2((col - 1) * layout.Pitch, (row - 1) * layout.Pitch);
+                // Wider touch area than the art: grows into the gap, never into the next button.
+                img.raycastPadding = new Vector4(-layout.HitPadding, -layout.HitPadding, -layout.HitPadding, -layout.HitPadding);
                 _images[n] = img;
 
                 var btn = img.gameObject.AddComponent<Button>();
+                _buttons[n] = btn;
                 btn.targetGraphic = img;
                 int captured = n;
                 btn.onClick.AddListener(() => HandlePress(captured));

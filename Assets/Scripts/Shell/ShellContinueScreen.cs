@@ -27,6 +27,12 @@ namespace NeonRecall.Shell
 
         public bool IsShowing => _root != null && _root.activeSelf;
 
+        /// <summary>The on-screen Continue button (tests and layout checks).</summary>
+        public Button ContinueButton => _continue;
+
+        /// <summary>The on-screen Quit button.</summary>
+        public Button QuitButton => _quit;
+
         /// <summary>Quit's label: "Quit to Map" once the world map exists, "Quit to Title" until then.</summary>
         public string QuitLabel { get; private set; }
 
@@ -47,21 +53,24 @@ namespace NeonRecall.Shell
             Stretch(rt);
             _root.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.72f);
 
+            // Phone-first: the card and its buttons sit in the safe area and grow with it (Continue was 300x56).
+            var safe = PhoneLayout.CreateSafeAreaRoot(_root.transform, "SafeArea");
+            var layout = PhoneLayout.Continue(PhoneLayout.CurrentSafeRefSize());
             var card = new GameObject("Card");
-            card.transform.SetParent(_root.transform, false);
+            card.transform.SetParent(safe, false);
             var cardRt = card.AddComponent<RectTransform>();
             cardRt.anchorMin = new Vector2(0.5f, 0.5f);
             cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRt.sizeDelta = new Vector2(520, 380);
+            cardRt.sizeDelta = layout.CardSize;
             card.AddComponent<Image>().color = new Color(0.07f, 0.1f, 0.16f, 0.98f);
 
-            CreateText(card.transform, "Title", "OUT OF HEARTS", new Vector2(0, 130), new Vector2(480, 56), 40);
+            CreateText(card.transform, "Title", "OUT OF HEARTS", new Vector2(0, layout.TitleY), new Vector2(layout.CardSize.x - 40f, 70), 52);
             CreateText(card.transform, "Body", "Continue from the start of the world.\nYou keep everything you've earned.",
-                new Vector2(0, 55), new Vector2(480, 80), 22);
+                new Vector2(0, layout.BodyY), new Vector2(layout.CardSize.x - 60f, 120), 30);
 
             QuitLabel = StageMapService.IsAvailable ? "Quit to Map" : "Quit to Title";
-            _continue = CreateButton(card.transform, ContinueButtonName, "Continue", new Vector2(0, -40), Continue);
-            _quit = CreateButton(card.transform, QuitButtonName, QuitLabel, new Vector2(0, -110), QuitToMap);
+            _continue = CreateButton(card.transform, ContinueButtonName, "Continue", new Vector2(0, layout.ContinueY), layout.ContinueButtonSize, 44, Continue);
+            _quit = CreateButton(card.transform, QuitButtonName, QuitLabel, new Vector2(0, layout.QuitY), layout.QuitButtonSize, 34, QuitToMap);
 
             _root.SetActive(false);
         }
@@ -91,21 +100,21 @@ namespace NeonRecall.Shell
             GameFlowManager.Instance.QuitToMap();
         }
 
-        private Button CreateButton(Transform parent, string name, string label, Vector2 pos, UnityEngine.Events.UnityAction onClick)
+        private Button CreateButton(Transform parent, string name, string label, Vector2 pos, Vector2 size, float fontSize, UnityEngine.Events.UnityAction onClick)
         {
             var obj = new GameObject(name);
             obj.transform.SetParent(parent, false);
             var rt = obj.AddComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(300, 56);
+            rt.sizeDelta = size;
             rt.anchoredPosition = pos;
             var img = obj.AddComponent<Image>();
             img.color = new Color(0.1f, 0.4f, 0.5f, 0.95f);
             var btn = obj.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(onClick);
-            CreateText(obj.transform, "Label", label, Vector2.zero, Vector2.zero, 26, stretch: true);
+            CreateText(obj.transform, "Label", label, Vector2.zero, Vector2.zero, fontSize, stretch: true);
             return btn;
         }
 

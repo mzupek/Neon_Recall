@@ -179,13 +179,15 @@ namespace NeonRecall.Shell.Framework
             LockIn = null;
             LockInRunner = null;
             _log.Add("HoverRun:" + Chain.CurrentSetId);
-            SetState(World1FlowState.HoverRun);
+            // Begin first: it sets the lane count and the first lit lane. The state change makes the screen draw
+            // the lanes, so it must see lanes 1..3, never the pre-Begin lane 0.
             HoverRun.Begin(new PuzzleContext
             {
                 EncounterId = _hover?.id,
                 Params = new ModuleParams(_hover?.moduleParams),
                 Rng = new SeededRng(_seed++)
             });
+            SetState(World1FlowState.HoverRun);
         }
 
         private void OnHoverRunFinished()

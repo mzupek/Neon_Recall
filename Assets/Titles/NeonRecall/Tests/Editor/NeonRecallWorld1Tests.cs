@@ -8,6 +8,7 @@ using AdventureLens.Core.Puzzles.CommBoard;
 using NeonRecall.Shell;
 using NeonRecall.Shell.Framework;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace NeonRecall.Title.Tests
 {
@@ -170,6 +171,162 @@ namespace NeonRecall.Title.Tests
             Assert.AreEqual(World1FlowState.HoverRun, replay.State, "the uncleared hover chain plays again");
             Assert.AreEqual(hover.lockInSetIds[1], replay.Chain.CurrentSetId, "the locked first set is not replayed");
             Assert.AreEqual(3, replay.Chain.RemainingSets.Count);
+        }
+
+        [Test]
+        public void Hover_Run_Is_Begun_Before_The_Screen_Draws_It()
+        {
+            // The screen builds its lane buttons when the state turns to HoverRun. The run must already be begun
+            // by then, or the lanes were hidden and the status read "lane 0" (the stuck screen).
+            var session = AdventureSessionService.StartNew();
+            var flow = new World1Flow(session);
+            var seen = new List<string>();
+            flow.StateChanged += state =>
+            {
+                if (state != World1FlowState.HoverRun) return;
+                var run = flow.HoverRun;
+                seen.Add($"lanes={run.Lanes} lit={run.TargetLane} running={run.IsRunning}");
+                Assert.AreEqual(3, run.Lanes, "3 lanes when the hover state is announced");
+                Assert.That(run.TargetLane, Is.InRange(1, 3), "the lit lane is 1-3, never 0");
+                Assert.IsTrue(run.IsRunning);
+            };
+            flow.Start();
+            flow.CompleteCutscene();
+            Assert.AreEqual(World1FlowState.HoverRun, flow.State);
+            DriveHoverRun(flow);
+            DriveLockIn(flow, win: true);
+            Assert.AreEqual(2, seen.Count, "second hover run announced too: " + string.Join(" | ", seen));
+        }
+
+        [Test]
+        public void Hover_Run_Lit_Lane_Is_Always_One_To_Three_Until_It_Finishes()
+        {
+            var session = AdventureSessionService.StartNew();
+            var flow = new World1Flow(session);
+            flow.Start();
+            flow.CompleteCutscene();
+            var run = flow.HoverRun;
+            var guard = 50;
+            while (flow.State == World1FlowState.HoverRun && guard-- > 0)
+            {
+                Assert.That(run.TargetLane, Is.InRange(1, 3));
+                run.PressLane(run.TargetLane);
+            }
+        }
+
+        // ---------- phone layout: 1920x1080 landscape, 1080x2400 portrait, 2400x1080 landscape phone, with and without a notch ----------
+
+        private static IEnumerable<TestCaseData> Screens()
+        {
+            yield return new TestCaseData(1920, 1080, new Rect(0, 0, 1920, 1080)).SetName("Landscape_1920x1080");
+            yield return new TestCaseData(1080, 2400, new Rect(0, 0, 1080, 2400)).SetName("Portrait_1080x2400");
+            yield return new TestCaseData(2400, 1080, new Rect(0, 0, 2400, 1080)).SetName("LandscapePhone_2400x1080");
+            yield return new TestCaseData(1080, 2400, new Rect(0, 102, 1080, 2400 - 102 - 150)).SetName("Portrait_1080x2400_Notch");
+            yield return new TestCaseData(2400, 1080, new Rect(132, 63, 2400 - 132 - 132, 1080 - 63)).SetName("LandscapePhone_Notch");
+        }
+
+        private static Vector2 SafeRef(int w, int h, Rect safe) => PhoneLayout.SafeRefSize(safe, w, h);
+
+        private static Rect Within(Rect parent, PhoneLayout.NormRect r)
+        {
+            var u = r.ToUnits(new Vector2(parent.width, parent.height));
+            return new Rect(parent.x + u.x, parent.y + u.y, u.width, u.height);
+        }
+
+        [TestCaseSource(nameof(Screens))]
+        public void World1_Lanes_And_Pads_Are_Big_On_Screen_And_Do_Not_Overlap(int w, int h, Rect safePx)
+        {
+            var safe = SafeRef(w, h, safePx);
+            var safeRect = new Rect(0, 0, safe.x, safe.y);
+            var controls = Within(safeRect, PhoneLayout.World1.Controls);
+            var bands = new[]
+            {
+                Within(safeRect, PhoneLayout.World1.Title), Within(safeRect, PhoneLayout.World1.Banner), Within(safeRect, PhoneLayout.World1.Status),
+                controls, Within(safeRect, PhoneLayout.World1.Prompt)
+            };
+            for (int i = 0; i < bands.Length; i++)
+            {
+                Assert.IsTrue(Contains(safeRect, bands[i]), "band " + i + " inside the safe area");
+                if (i > 0) Assert.GreaterOrEqual(bands[i - 1].yMin, bands[i].yMax - 0.01f, "band " + i + " is below band " + (i - 1));
+            }
+
+            foreach (var count in new[] { 1, 2, 3 })
+            {
+                var lanes = new List<Rect>();
+                for (int i = 0; i < count; i++) lanes.Add(Within(controls, PhoneLayout.World1.Lane(i, count)));
+                AssertTouchGrid(lanes, controls, $"{count} lanes");
+            }
+
+            foreach (var total in new[] { 4, 8 })
+            {
+                var pads = new List<Rect>();
+                for (int p = 1; p <= total; p++) pads.Add(Within(controls, PhoneLayout.World1.Pad(p, total)));
+                AssertTouchGrid(pads, controls, $"{total} pads");
+            }
+        }
+
+        private static bool Contains(Rect outer, Rect inner) =>
+            inner.xMin >= outer.xMin - 0.01f && inner.xMax <= outer.xMax + 0.01f && inner.yMin >= outer.yMin - 0.01f && inner.yMax <= outer.yMax + 0.01f;
+
+        private static void AssertTouchGrid(List<Rect> rects, Rect container, string what)
+        {
+            for (int i = 0; i < rects.Count; i++)
+            {
+                Assert.IsTrue(Contains(container, rects[i]), $"{what}: #{i + 1} inside its area");
+                Assert.GreaterOrEqual(rects[i].width, PhoneLayout.MinTouchTarget, $"{what}: #{i + 1} width {rects[i].width:0}");
+                Assert.GreaterOrEqual(rects[i].height, PhoneLayout.MinTouchTarget, $"{what}: #{i + 1} height {rects[i].height:0}");
+                for (int j = i + 1; j < rects.Count; j++)
+                {
+                    Assert.IsFalse(rects[i].Overlaps(rects[j]), $"{what}: #{i + 1} overlaps #{j + 1}");
+                }
+            }
+        }
+
+        [TestCaseSource(nameof(Screens))]
+        public void Gate_Pad_Is_Bigger_Than_Before_Fits_The_Safe_Area_And_Clears_The_Hud(int w, int h, Rect safePx)
+        {
+            var safe = SafeRef(w, h, safePx);
+            var l = PhoneLayout.GatePad(safe);
+            Assert.Greater(l.ButtonSize, 110f, "buttons are bigger than the old 110");
+            Assert.Greater(l.Size, 520f - 0.01f, "housing at least the old 520 (it only shrinks if the screen is tiny)");
+            Assert.GreaterOrEqual(l.ButtonSize + 2f * l.HitPadding, PhoneLayout.MinTouchTarget, "touch area incl. padding");
+            Assert.Less(l.ButtonSize + 2f * l.HitPadding, l.Pitch, "touch areas of neighbours do not overlap");
+            Assert.LessOrEqual(l.Size, safe.x + 0.01f, "inside the safe width");
+            // Safe area centred coordinates (y up). The pad is centred at GatePadCenterY.
+            var half = l.Size * 0.5f;
+            var top = PhoneLayout.GatePadCenterY + half;
+            var bottom = PhoneLayout.GatePadCenterY - half;
+            Assert.LessOrEqual(top, safe.y * 0.5f - 210f, "below the callout (100 high, 160 down) and the lock strip");
+            Assert.GreaterOrEqual(bottom, -safe.y * 0.5f, "above the bottom edge");
+            // Hero HP is bottom-left: 24..304 wide, 36..92 up. Either clear sideways or clear above it.
+            var padLeftFromLeftEdge = safe.x * 0.5f - half;
+            var hpTopFromBottom = 92f;
+            var padBottomFromBottom = bottom + safe.y * 0.5f;
+            Assert.IsTrue(padLeftFromLeftEdge >= 304f + 8f || padBottomFromBottom >= hpTopFromBottom + 8f, "keypad clears the hero HP bar");
+        }
+
+        [TestCaseSource(nameof(Screens))]
+        public void Continue_Screen_Buttons_Are_Big_And_Inside_The_Card(int w, int h, Rect safePx)
+        {
+            var safe = SafeRef(w, h, safePx);
+            var c = PhoneLayout.Continue(safe);
+            Assert.LessOrEqual(c.CardSize.x, safe.x + 0.01f);
+            Assert.LessOrEqual(c.CardSize.y, safe.y + 0.01f);
+            Assert.GreaterOrEqual(c.ContinueButtonSize.y, 120f, "Continue was 56 high");
+            Assert.GreaterOrEqual(c.ContinueButtonSize.x, 400f, "Continue was 300 wide");
+            Assert.GreaterOrEqual(c.QuitButtonSize.y, 90f);
+            var halfW = c.CardSize.x * 0.5f;
+            var halfH = c.CardSize.y * 0.5f;
+            Rect R(float y, Vector2 size) => new Rect(-size.x * 0.5f, y - size.y * 0.5f, size.x, size.y);
+            var card = new Rect(-halfW, -halfH, c.CardSize.x, c.CardSize.y);
+            var title = R(c.TitleY, new Vector2(c.CardSize.x - 40f, 70f));
+            var body = R(c.BodyY, new Vector2(c.CardSize.x - 60f, 120f));
+            var cont = R(c.ContinueY, c.ContinueButtonSize);
+            var quit = R(c.QuitY, c.QuitButtonSize);
+            foreach (var r in new[] { title, body, cont, quit }) Assert.IsTrue(Contains(card, r), "inside the card: " + r);
+            Assert.IsFalse(title.Overlaps(body));
+            Assert.IsFalse(body.Overlaps(cont));
+            Assert.IsFalse(cont.Overlaps(quit));
         }
 
         [Test]

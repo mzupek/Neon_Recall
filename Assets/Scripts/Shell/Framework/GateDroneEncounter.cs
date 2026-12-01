@@ -243,6 +243,29 @@ namespace NeonRecall.Shell.Framework
             if (Active == this) Active = null;
         }
 
+        /// <summary>The on-screen keypad (its buttons are the real touch controls).</summary>
+        public GatePadView PadView => _pad;
+
+        /// <summary>
+        /// Read-only: the keypad tile the player should press next (memory phase or the hack), for a bot that plays
+        /// through the real on-screen buttons. False when the game is not waiting for a press.
+        /// </summary>
+        public bool TryGetExpectedPad(out int tile)
+        {
+            tile = 0;
+            if (IsHackWaitingForInput)
+            {
+                var round = _hack.CurrentRound;
+                if (round == null || _hack.InputIndex >= round.Expected.Count) return false;
+                tile = round.Expected[_hack.InputIndex];
+                return true;
+            }
+
+            if (_core == null || !_core.IsWaitingForInput || _core.InputIndex >= _core.Pattern.Count) return false;
+            tile = _core.Pattern[_core.InputIndex];
+            return true;
+        }
+
         public void DebugForceMissOnce() => _forceMissOnce = true;
 
         public void DebugPressExpected()
@@ -299,8 +322,10 @@ namespace NeonRecall.Shell.Framework
             padRoot.offsetMin = Vector2.zero;
             padRoot.offsetMax = Vector2.zero;
 
-            _locks = LockStripView.Create(padRoot, _export);
-            _pad = GatePadView.Create(padRoot, _export);
+            // Phone-first: the lock strip and keypad live in the safe area (notches and home bars stay clear).
+            var padSafe = NeonRecall.Shell.PhoneLayout.CreateSafeAreaRoot(padRoot, "SafeArea");
+            _locks = LockStripView.Create(padSafe, _export);
+            _pad = GatePadView.Create(padSafe, _export);
             _pad.OnButtonPressed += HandlePad;
         }
 

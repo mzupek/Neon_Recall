@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 #if TMP_PRESENT || UNITY_TEXTMESHPRO
 using TMPro;
@@ -28,12 +29,20 @@ namespace NeonRecall.Shell.Framework
         private Coroutine _active;
         private bool _skipToHoldRequested;
         private bool _continueRequested;
+        private bool _tapQueued;
+        private Image _tapTargetImage;
         private bool _forceComplete;
         private float _cueStartUnscaled;
         private float _holdEnteredUnscaled;
         private float _debounceSec = DefaultInputDebounceSec;
         private Action _onEnterHold;
         private Action _onDismiss;
+
+        /// <summary>Name of the full-screen tap target a touch (or a UI click) lands on while a cue is active.</summary>
+        public const string TapTargetName = "CueTapTarget";
+
+        /// <summary>The full-screen tap target (raycastable only while a cue is Playing or Holding).</summary>
+        public Image TapTarget => _tapTargetImage;
 
         public string Id { get; private set; }
         public CuePhase Phase { get; private set; } = CuePhase.Idle;
@@ -75,6 +84,7 @@ namespace NeonRecall.Shell.Framework
             _onDismiss = onDismiss;
             _skipToHoldRequested = false;
             _continueRequested = false;
+            _tapQueued = false;
             _forceComplete = false;
             _cueStartUnscaled = Time.unscaledTime;
             _holdEnteredUnscaled = 0f;
@@ -82,6 +92,7 @@ namespace NeonRecall.Shell.Framework
             Phase = CuePhase.Playing;
             SetPromptVisible(false);
             SetDimmerVisible(true);
+            SetTapTarget(true);
             FullscreenCueActiveChanged?.Invoke(true);
 
             bool playbackDone = false;
@@ -98,7 +109,7 @@ namespace NeonRecall.Shell.Framework
             while (!playbackDone && !_skipToHoldRequested && !_forceComplete)
             {
                 // Tap during play → hold only (never complete past hold).
-                if (DebounceElapsed && ReadContinuePressed())
+                if (DebounceElapsed && ContinuePressed())
                 {
                     _skipToHoldRequested = true;
                     break;
@@ -123,7 +134,7 @@ namespace NeonRecall.Shell.Framework
             {
                 // Extra guard: ignore continue until a beat after entering hold (pad-solve bleed).
                 bool holdDebounceOk = (Time.unscaledTime - _holdEnteredUnscaled) >= _debounceSec;
-                if (DebounceElapsed && holdDebounceOk && (_continueRequested || ReadContinuePressed()))
+                if (DebounceElapsed && holdDebounceOk && (_continueRequested || ContinuePressed()))
                 {
                     break;
                 }
@@ -133,6 +144,7 @@ namespace NeonRecall.Shell.Framework
 
             SetPromptVisible(false);
             SetDimmerVisible(false);
+            SetTapTarget(false);
             try { _onDismiss?.Invoke(); }
             catch (Exception ex) { Debug.LogWarning($"[CuePlayer] onDismiss: {ex.Message}"); }
 
@@ -142,6 +154,7 @@ namespace NeonRecall.Shell.Framework
             _active = null;
             _skipToHoldRequested = false;
             _continueRequested = false;
+            _tapQueued = false;
             _forceComplete = false;
         }
 
@@ -174,6 +187,7 @@ namespace NeonRecall.Shell.Framework
             _continueRequested = true;
             SetPromptVisible(false);
             SetDimmerVisible(false);
+            SetTapTarget(false);
             if (Phase == CuePhase.Playing || Phase == CuePhase.Holding)
             {
                 Phase = CuePhase.Completed;
@@ -249,6 +263,14 @@ namespace NeonRecall.Shell.Framework
             _dimmerGroup.alpha = 0f;
             _dimmerGroup.blocksRaycasts = false;
 
+            var tapGo = new GameObject(TapTargetName, typeof(RectTransform));
+            tapGo.transform.SetParent(_promptCanvas.transform, false);
+            BattleLayerStack.StretchFull((RectTransform)tapGo.transform);
+            _tapTargetImage = tapGo.AddComponent<Image>();
+            _tapTargetImage.color = new Color(0f, 0f, 0f, 0f);
+            _tapTargetImage.raycastTarget = false;
+            tapGo.AddComponent<CueTapTargetHandler>().Owner = this;
+
             var promptGo = new GameObject("ContinuePrompt");
             promptGo.transform.SetParent(_promptCanvas.transform, false);
             var rt = promptGo.AddComponent<RectTransform>();
@@ -311,17 +333,56 @@ namespace NeonRecall.Shell.Framework
             _promptGroup.alpha = pulse;
         }
 
+        private void SetTapTarget(bool active)
+        {
+            if (_tapTargetImage != null) _tapTargetImage.raycastTarget = active;
+        }
+
+        /// <summary>A press on the full-screen tap target (touch, mouse or a UI pointer event).</summary>
+        internal void QueueTap()
+        {
+            if (IsCueActive) _tapQueued = true;
+        }
+
+        private bool ContinuePressed()
+        {
+            if (_tapQueued)
+            {
+                _tapQueued = false;
+                return true;
+            }
+
+            return ReadContinuePressed();
+        }
+
+        /// <summary>
+        /// Touch and mouse arrive through the tap target (an EventSystem press), so a press is never counted twice.
+        /// The raw mouse/touch poll stays only as a fallback when a scene has no EventSystem; Space/Return are
+        /// editor and development-build shortcuts.
+        /// </summary>
         private static bool ReadContinuePressed()
         {
 #if ENABLE_INPUT_SYSTEM && !ENABLE_LEGACY_INPUT_MANAGER
             return false;
 #else
-            if (Input.GetMouseButtonDown(0)) return true;
-            if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began) return true;
+            if (EventSystem.current == null)
+            {
+                if (Input.GetMouseButtonDown(0)) return true;
+                if (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began) return true;
+            }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
                 return true;
+#endif
             return false;
 #endif
+        }
+
+        private sealed class CueTapTargetHandler : MonoBehaviour, IPointerDownHandler
+        {
+            public CuePlayer Owner;
+
+            public void OnPointerDown(PointerEventData eventData) => Owner?.QueueTap();
         }
 
         private void OnDestroy()

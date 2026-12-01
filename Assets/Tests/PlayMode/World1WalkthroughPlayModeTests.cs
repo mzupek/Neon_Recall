@@ -3,20 +3,31 @@ using System.Collections.Generic;
 using NeonRecall.Game.Modes;
 using NeonRecall.Shell;
 using NeonRecall.Shell.Framework;
+using NeonRecall.UI;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace NeonRecall.Tests.PlayMode
 {
     /// <summary>
-    /// The full MVP path from Title.unity: Start → Intro cutscene → 4 hover runs, each with its comm lock-in
-    /// (pads 5-8 unlock one per lock-in) → mentor placeholder → two-phase Gate (locks, then the hack) → Results.
-    /// The loss branch: Gate loss → continue prompt → World 1 start again, cleared hover chain skipped.
+    /// The full MVP path played the way a phone player plays it: only by tapping the REAL on-screen controls.
+    /// Every tap is a UI pointer event (down, up, click) sent through the EventSystem to whatever the
+    /// GraphicRaycaster finds at the control's screen position. So a control that is hidden, disabled, off screen,
+    /// zero size or covered by another UI element cannot be tapped, and the test fails.
+    /// No Debug* hooks, no keys.
+    ///
+    /// Win:  Title Start button > intro > 4 hover runs, each followed by its comm lock-in (pads 5-8 unlock one per
+    ///       lock-in) > mentor > two-phase Gate (locks, then the hack) > finisher > Results.
+    /// Loss: Gate loss > Continue button > World 1 start, cleared hover chain skipped > win > Results.
     /// </summary>
     public class World1WalkthroughPlayModeTests
     {
+        private const float TapSettleSec = 0.3f; // longer than the 0.25s tap debounce of cards and cues
+
         [UnitySetUp]
         public IEnumerator SetUp()
         {
@@ -39,16 +50,15 @@ namespace NeonRecall.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Title_Start_Plays_Hover_Runs_LockIns_Mentor_TwoPhase_Gate_To_Results()
+        public IEnumerator Tap_Title_Start_Through_Hover_Runs_LockIns_Mentor_TwoPhase_Gate_To_Results()
         {
             yield return StartFromTitle();
             var db = AdventureSessionService.Current.Content;
             var hover = db.FindEncounter("enc-hover-test");
             var gate = db.FindEncounter("enc-gate-drone");
 
-            var log = new List<string>();
-            var pads = new List<int>();
-            yield return DriveWorld1ToBattle(log, pads);
+            var stats = new WalkStats();
+            yield return DriveWorld1ToBattle(stats);
 
             var world = db.FindWorld(db.header.startWorldId);
             var expected = new List<string> { "Cutscene:" + world.entrySceneId };
@@ -61,32 +71,44 @@ namespace NeonRecall.Tests.PlayMode
             expected.Add("Cleared:" + hover.id);
             expected.Add("Cutscene:" + db.FindStage("meet_your_mentor").entrySceneId);
             expected.Add("Battle:" + gate.id);
-            CollectionAssert.AreEqual(expected, log, string.Join(" > ", log));
-            CollectionAssert.AreEqual(new[] { 4, 5, 6, 7, 8 }, pads, "one new pad after each lock-in");
+            CollectionAssert.AreEqual(expected, stats.Log, string.Join(" > ", stats.Log));
+            CollectionAssert.AreEqual(new[] { 4, 5, 6, 7 }, stats.PadsAtLockInStart, "pad count at the start of each lock-in: one new pad per lock-in");
+            Assert.AreEqual(8, stats.PadsAfter, "pads 5-8 all unlocked after the 4th lock-in");
+            Assert.AreEqual(4, stats.HoverRunsPlayed, "4 hover runs");
+            Assert.Greater(stats.LaneTaps, 0);
+            Assert.Greater(stats.PadTaps, 0);
+            Assert.AreEqual(4, stats.UnlockBanners.Count, "a PAD N UNLOCKED banner after each lock-in");
+            for (int i = 0; i < 4; i++) Assert.AreEqual($"PAD {5 + i} UNLOCKED", stats.UnlockBanners[i]);
             Assert.IsTrue(AdventureSessionService.Current.Flags.GetBool("hoverboard_test_passed"));
 
             yield return WaitForScene(ShellScenes.Battle, 15f);
             Assert.AreEqual(ShellScenes.Battle, SceneManager.GetActiveScene().name, "the Gate loads after the mentor scene");
-            var sawHack = false;
-            yield return DriveGate(win: true, onHack: () => sawHack = true);
-            Assert.IsTrue(sawHack, "phase 2 (the wrist-comm hack) played");
+            var gateStats = new GateStats();
+            yield return DriveGate(win: true, gateStats);
+            Assert.IsTrue(gateStats.SawHack, "phase 2 (the wrist-comm hack) played");
+            Assert.Greater(gateStats.PadTaps, 12, "locks (3+4+5 presses) and the hack were tapped on the keypad");
+            Assert.Greater(gateStats.CueTaps, 0, "cues (establish, VS, finisher) were tapped through");
 
             yield return WaitForScene(ShellScenes.Results, 15f);
             Assert.AreEqual(ShellScenes.Results, SceneManager.GetActiveScene().name, "a Gate win loads Results");
             Assert.AreEqual(true, GameFlowManager.Instance.LastBattleWon);
+            yield return null;
+            var results = Object.FindFirstObjectByType<ResultsController>();
+            Assert.IsNotNull(results, "Results screen");
+            AssertTappable(results.TitleButton.gameObject, "Results TITLE button");
         }
 
         [UnityTest]
-        public IEnumerator Gate_Loss_Continue_Returns_To_World1_Start_Skipping_Cleared_Hover_Then_Wins()
+        public IEnumerator Tap_Gate_Loss_Continue_Button_Returns_To_World1_Start_Skipping_Cleared_Hover_Then_Wins()
         {
             yield return StartFromTitle();
             var db = AdventureSessionService.Current.Content;
             var hover = db.FindEncounter("enc-hover-test");
             var gate = db.FindEncounter("enc-gate-drone");
 
-            yield return DriveWorld1ToBattle(new List<string>(), new List<int>());
+            yield return DriveWorld1ToBattle(new WalkStats());
             yield return WaitForScene(ShellScenes.Battle, 15f);
-            yield return DriveGate(win: false, onHack: null);
+            yield return DriveGate(win: false, new GateStats());
 
             var host = Object.FindFirstObjectByType<ShellBattleHost>();
             Assert.IsNotNull(host);
@@ -95,15 +117,21 @@ namespace NeonRecall.Tests.PlayMode
             Assert.IsTrue(host.ContinueScreen.IsShowing, "a Gate loss shows the continue prompt");
             Assert.AreEqual(ShellScenes.Battle, SceneManager.GetActiveScene().name);
 
-            host.ContinueScreen.Continue();
+            // Tap the real Continue button: big, on screen, not covered.
+            var cont = host.ContinueScreen.ContinueButton;
+            var rect = (RectTransform)cont.transform;
+            Assert.GreaterOrEqual(rect.rect.height, 120f, "Continue is phone-sized (was 56 high)");
+            Assert.GreaterOrEqual(rect.rect.width, 400f, "Continue is phone-sized (was 300 wide)");
+            yield return Tap(cont.gameObject, "Continue button");
+
             yield return WaitForScene(ShellScenes.World1, 15f);
-            Assert.AreEqual(ShellScenes.World1, SceneManager.GetActiveScene().name, "continue goes back to the World 1 start");
+            Assert.AreEqual(ShellScenes.World1, SceneManager.GetActiveScene().name, "Continue goes back to the World 1 start");
             Assert.AreEqual(1, AdventureSessionService.Current.Continues);
             yield return WaitForDirector();
             Assert.IsTrue(World1Director.Active.Flow.IsReplay);
 
-            var log = new List<string>();
-            yield return DriveWorld1ToBattle(log, new List<int>());
+            var stats = new WalkStats();
+            yield return DriveWorld1ToBattle(stats);
             var world = db.FindWorld(db.header.startWorldId);
             CollectionAssert.AreEqual(new[]
             {
@@ -111,16 +139,155 @@ namespace NeonRecall.Tests.PlayMode
                 "Skipped:" + hover.id,
                 "Cutscene:" + db.FindStage("meet_your_mentor").entrySceneId,
                 "Battle:" + gate.id
-            }, log, string.Join(" > ", log));
+            }, stats.Log, string.Join(" > ", stats.Log));
+            Assert.AreEqual(0, stats.HoverRunsPlayed, "the cleared hover chain is not replayed");
             Assert.AreEqual(8, AdventureSessionService.Current.Comm.PadCount, "pads kept across the continue");
 
             yield return WaitForScene(ShellScenes.Battle, 15f);
-            yield return DriveGate(win: true, onHack: null);
+            yield return DriveGate(win: true, new GateStats());
             yield return WaitForScene(ShellScenes.Results, 15f);
             Assert.AreEqual(ShellScenes.Results, SceneManager.GetActiveScene().name);
         }
 
+        // ---------- real taps ----------
+
+        /// <summary>
+        /// Taps a control the way a finger does. Asserts it is active, interactable (when it is a Button), has a
+        /// real size, lies on screen, and is the topmost raycast hit at its centre. Then sends pointer down, up and
+        /// click through the EventSystem to that hit.
+        /// </summary>
+        private static IEnumerator Tap(GameObject target, string what)
+        {
+            var hit = AssertTappable(target, what);
+            var es = EventSystem.current;
+            var rt = (RectTransform)target.transform;
+            var ped = new PointerEventData(es)
+            {
+                button = PointerEventData.InputButton.Left,
+                pointerId = -1,
+                position = ScreenCenter(rt),
+                pressPosition = ScreenCenter(rt),
+                pointerCurrentRaycast = hit,
+                pointerPressRaycast = hit
+            };
+            var go = hit.gameObject;
+            ExecuteEvents.ExecuteHierarchy(go, ped, ExecuteEvents.pointerEnterHandler);
+            var pressed = ExecuteEvents.ExecuteHierarchy(go, ped, ExecuteEvents.pointerDownHandler);
+            ped.pointerPress = pressed != null ? pressed : go;
+            ped.rawPointerPress = go;
+            ped.eligibleForClick = true;
+            yield return null;
+            ExecuteEvents.ExecuteHierarchy(go, ped, ExecuteEvents.pointerUpHandler);
+            ExecuteEvents.ExecuteHierarchy(go, ped, ExecuteEvents.pointerClickHandler);
+            ExecuteEvents.ExecuteHierarchy(go, ped, ExecuteEvents.pointerExitHandler);
+            yield return null;
+        }
+
+        private static RaycastResult AssertTappable(GameObject target, string what)
+        {
+            Assert.IsNotNull(target, what + ": exists");
+            Assert.IsTrue(target.activeInHierarchy, what + ": active");
+            var button = target.GetComponent<Button>();
+            if (button != null) Assert.IsTrue(button.IsInteractable(), what + ": interactable");
+            var graphic = target.GetComponent<Graphic>();
+            Assert.IsNotNull(graphic, what + ": has a graphic to hit");
+            Assert.IsTrue(graphic.raycastTarget, what + ": raycast target");
+            var rt = (RectTransform)target.transform;
+            Assert.Greater(rt.rect.width, 1f, what + ": width");
+            Assert.Greater(rt.rect.height, 1f, what + ": height");
+
+            var canvas = rt.GetComponentInParent<Canvas>().rootCanvas;
+            var cam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var corners = new Vector3[4];
+            rt.GetWorldCorners(corners);
+            foreach (var c in corners)
+            {
+                var sp = RectTransformUtility.WorldToScreenPoint(cam, c);
+                Assert.That(sp.x, Is.InRange(-1f, Screen.width + 1f), $"{what}: corner x {sp.x} on a {Screen.width}x{Screen.height} screen");
+                Assert.That(sp.y, Is.InRange(-1f, Screen.height + 1f), $"{what}: corner y {sp.y} on a {Screen.width}x{Screen.height} screen");
+            }
+
+            var es = EventSystem.current;
+            Assert.IsNotNull(es, what + ": EventSystem");
+            var ped = new PointerEventData(es) { position = ScreenCenter(rt), pointerId = -1 };
+            var hits = new List<RaycastResult>();
+            es.RaycastAll(ped, hits);
+            Assert.IsNotEmpty(hits, what + ": something is under the finger");
+            var top = hits[0].gameObject;
+            Assert.IsTrue(top == target || top.transform.IsChildOf(target.transform),
+                $"{what}: the topmost UI at its centre is '{top.name}' ({Path(top)}), not the control");
+            return hits[0];
+        }
+
+        private static Vector2 ScreenCenter(RectTransform rt)
+        {
+            var canvas = rt.GetComponentInParent<Canvas>().rootCanvas;
+            var cam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            return RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
+        }
+
+        private static Rect ScreenRect(RectTransform rt)
+        {
+            var canvas = rt.GetComponentInParent<Canvas>().rootCanvas;
+            var cam = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            var a = RectTransformUtility.WorldToScreenPoint(cam, c[0]);
+            var b = RectTransformUtility.WorldToScreenPoint(cam, c[2]);
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
+
+        private static string Path(GameObject go)
+        {
+            var s = go.name;
+            for (var t = go.transform.parent; t != null; t = t.parent) s = t.name + "/" + s;
+            return s;
+        }
+
+        /// <summary>Every given control is a live, on-screen, interactable button and none overlap another.</summary>
+        private static void AssertControlsOnScreen(IEnumerable<Button> buttons, string what)
+        {
+            var rects = new List<KeyValuePair<string, Rect>>();
+            var screen = new Rect(-1f, -1f, Screen.width + 2f, Screen.height + 2f);
+            foreach (var b in buttons)
+            {
+                Assert.IsTrue(b.gameObject.activeInHierarchy, $"{what}: {b.name} active");
+                Assert.IsTrue(b.IsInteractable(), $"{what}: {b.name} interactable");
+                var r = ScreenRect((RectTransform)b.transform);
+                Assert.Greater(r.width, 8f, $"{what}: {b.name} width");
+                Assert.Greater(r.height, 8f, $"{what}: {b.name} height");
+                Assert.IsTrue(screen.Contains(r.min) && screen.Contains(r.max), $"{what}: {b.name} on screen {r} of {Screen.width}x{Screen.height}");
+                rects.Add(new KeyValuePair<string, Rect>(b.name, r));
+            }
+
+            for (int i = 0; i < rects.Count; i++)
+            {
+                for (int j = i + 1; j < rects.Count; j++)
+                {
+                    Assert.IsFalse(rects[i].Value.Overlaps(rects[j].Value), $"{what}: {rects[i].Key} overlaps {rects[j].Key}");
+                }
+            }
+        }
+
         // ---------- drivers ----------
+
+        private sealed class WalkStats
+        {
+            public List<string> Log = new List<string>();
+            public List<int> PadsAtLockInStart = new List<int>();
+            public int PadsAfter;
+            public int HoverRunsPlayed;
+            public int LaneTaps;
+            public int PadTaps;
+            public List<string> UnlockBanners = new List<string>();
+        }
+
+        private sealed class GateStats
+        {
+            public bool SawHack;
+            public int PadTaps;
+            public int CueTaps;
+        }
 
         private static IEnumerator StartFromTitle()
         {
@@ -146,7 +313,7 @@ namespace NeonRecall.Tests.PlayMode
             }
 
             Assert.IsFalse(GameStateService.Instance.IsLoading, "scene router idle before Start");
-            title.StartButton.onClick.Invoke();
+            yield return Tap(title.StartButton.gameObject, "Title Start button");
             yield return WaitForScene(ShellScenes.World1, 15f);
             Assert.AreEqual(ShellScenes.World1, SceneManager.GetActiveScene().name, "Start opens World 1, not the Gate");
             yield return WaitForDirector();
@@ -165,56 +332,133 @@ namespace NeonRecall.Tests.PlayMode
             Assert.IsNotNull(World1Director.Active.Flow);
         }
 
-        /// <summary>Plays World 1 through its UI hooks until the Gate is requested. Records the flow log and the pad count before each lock-in.</summary>
-        private static IEnumerator DriveWorld1ToBattle(List<string> log, List<int> padsSeen)
+        /// <summary>Plays World 1 by tapping its on-screen controls until the Gate is requested.</summary>
+        private static IEnumerator DriveWorld1ToBattle(WalkStats stats)
         {
-            float guard = 240f;
+            float guard = 300f;
             World1Flow flow = null;
             object lastLockIn = null;
+            object lastHover = null;
+            bool padsChecked = false;
             while (guard > 0f)
             {
                 var d = World1Director.Active;
-                if (d != null && d.Flow != null)
+                if (d == null || d.Flow == null)
                 {
-                    flow = d.Flow;
-                    if (flow.State == World1FlowState.BattleRequested) break;
-                    switch (flow.State)
-                    {
-                        case World1FlowState.Cutscene:
-                        case World1FlowState.LockInOutro:
-                            d.DebugClearTapDebounce();
-                            d.Tap();
-                            break;
-                        case World1FlowState.HoverRun:
-                            d.DebugPressExpected();
-                            break;
-                        case World1FlowState.LockIn:
-                            if (!ReferenceEquals(lastLockIn, flow.LockIn))
+                    guard -= Time.unscaledDeltaTime;
+                    yield return null;
+                    continue;
+                }
+
+                flow = d.Flow;
+                if (flow.State == World1FlowState.BattleRequested) break;
+                switch (flow.State)
+                {
+                    case World1FlowState.Cutscene:
+                        yield return new WaitForSecondsRealtime(TapSettleSec);
+                        if (flow.State == World1FlowState.Cutscene) yield return Tap(d.ContinueTarget.gameObject, "full-screen continue target (cutscene)");
+                        break;
+
+                    case World1FlowState.LockInOutro:
+                        yield return new WaitForSecondsRealtime(TapSettleSec);
+                        if (flow.State == World1FlowState.LockInOutro)
+                        {
+                            Assert.AreEqual("LOCKED IN", d.StatusText, "the card says LOCKED IN");
+                            yield return Tap(d.ContinueTarget.gameObject, "full-screen continue target (LOCKED IN card)");
+                            Assert.IsTrue(d.IsBannerShowing, "PAD N UNLOCKED banner is showing");
+                            stats.UnlockBanners.Add(d.BannerText);
+                            stats.PadsAfter = flow.Session.Comm.PadCount;
+                        }
+
+                        break;
+
+                    case World1FlowState.HoverRun:
+                        if (!ReferenceEquals(lastHover, flow.HoverRun))
+                        {
+                            lastHover = flow.HoverRun;
+                            stats.HoverRunsPlayed++;
+                        }
+
+                        yield return TapHoverCheckpoint(d, stats);
+                        break;
+
+                    case World1FlowState.LockIn:
+                        if (!ReferenceEquals(lastLockIn, flow.LockIn))
+                        {
+                            lastLockIn = flow.LockIn;
+                            padsChecked = false;
+                            stats.PadsAtLockInStart.Add(flow.Session.Comm.PadCount);
+                        }
+
+                        if (d.IsLockInAwaitingPress)
+                        {
+                            if (!padsChecked)
                             {
-                                lastLockIn = flow.LockIn;
-                                padsSeen.Add(flow.Session.Comm.PadCount);
+                                padsChecked = true;
+                                var live = new List<Button>();
+                                foreach (var kv in d.PadButtons)
+                                {
+                                    if (kv.Value.gameObject.activeSelf) live.Add(kv.Value);
+                                }
+
+                                Assert.AreEqual(flow.Session.Comm.PadCount, live.Count, "exactly the unlocked pads are shown");
+                                AssertControlsOnScreen(live, "lock-in pads");
                             }
 
-                            if (d.IsWatching) d.DebugFinishWatchImmediate();
-                            else if (d.IsLockInAwaitingPress) d.DebugPressExpected();
-                            break;
-                        case World1FlowState.Lost:
-                            Assert.Fail("World 1 lost unexpectedly");
-                            break;
-                    }
+                            var pad = d.ExpectedPad;
+                            Assert.That(pad, Is.InRange(1, 8), "the expected pad is a real pad");
+                            Assert.IsTrue(d.PadButtons[pad].gameObject.activeSelf, $"expected pad {pad} is shown");
+                            yield return Tap(d.PadButtons[pad].gameObject, $"lock-in Pad{pad}");
+                            stats.PadTaps++;
+                        }
+                        else
+                        {
+                            yield return null; // watching the pattern
+                        }
+
+                        break;
+
+                    case World1FlowState.Lost:
+                        Assert.Fail("World 1 lost unexpectedly");
+                        break;
+
+                    default:
+                        yield return null;
+                        break;
                 }
 
                 guard -= Time.unscaledDeltaTime;
-                yield return null;
             }
 
             Assert.IsNotNull(flow);
             Assert.AreEqual(World1FlowState.BattleRequested, flow.State, "World 1 reached the Gate: " + string.Join(" > ", flow.Log));
-            if (lastLockIn != null) padsSeen.Add(flow.Session.Comm.PadCount);
-            log.AddRange(flow.Log);
+            stats.Log.AddRange(flow.Log);
         }
 
-        private static IEnumerator DriveGate(bool win, System.Action onHack)
+        private static IEnumerator TapHoverCheckpoint(World1Director d, WalkStats stats)
+        {
+            var lit = d.LitLane;
+            Assert.That(lit, Is.InRange(1, 3), "the lit lane is 1-3, never 0 (status: " + d.StatusText + ")");
+            StringAssert.DoesNotContain("Lane 0", d.StatusText);
+            StringAssert.DoesNotContain("lane 0", d.StatusText);
+            Assert.AreEqual(3, d.Flow.HoverRun.Lanes, "3 lanes");
+            AssertControlsOnScreen(d.LaneButtons, "hover lanes");
+            for (int i = 0; i < d.LaneButtons.Count; i++)
+            {
+                StringAssert.AreEqualIgnoringCase($"Lane {i + 1}", d.LaneButtons[i].GetComponentInChildren<Text>().text, "1-based lane labels");
+                Assert.AreEqual(i + 1 == lit, d.IsLaneLit(i + 1), "only the target lane is highlighted");
+            }
+
+            var before = d.Flow.HoverRun.Passed;
+            yield return Tap(d.LaneButtons[lit - 1].gameObject, $"Lane {lit}");
+            stats.LaneTaps++;
+            if (d.Flow.State == World1FlowState.HoverRun && d.Flow.HoverRun != null)
+            {
+                Assert.AreEqual(before + 1, d.Flow.HoverRun.Passed, "tapping the lit lane advanced the checkpoint");
+            }
+        }
+
+        private static IEnumerator DriveGate(bool win, GateStats stats)
         {
             float wait = 8f;
             while (GateDroneEncounter.Active == null && wait > 0f)
@@ -225,65 +469,53 @@ namespace NeonRecall.Tests.PlayMode
 
             var enc = GateDroneEncounter.Active;
             Assert.IsNotNull(enc, "Gate encounter in Adventure_Puzzle");
-            float guard = 180f;
+            float guard = 240f;
             while (enc != null && enc.Host != null && !enc.Host.IsFinished && guard > 0f)
             {
-                if (enc.Core == null)
-                {
-                    yield return DismissActiveCue();
-                    guard -= Time.unscaledDeltaTime;
-                    continue;
-                }
-
                 var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
                 if (presenter != null && presenter.IsCuePlaying)
                 {
-                    presenter.DebugTapContinue();
-                    yield return null;
-                    presenter.DebugTapContinue();
-                    guard -= Time.unscaledDeltaTime;
-                    yield return null;
+                    yield return new WaitForSecondsRealtime(TapSettleSec);
+                    GameObject target = null;
+                    foreach (var img in Object.FindObjectsByType<Image>(FindObjectsSortMode.None))
+                    {
+                        // Only a cue that is Playing or Holding makes its full-screen target raycastable.
+                        if (img.name == CuePlayer.TapTargetName && img.raycastTarget) target = img.gameObject;
+                    }
+
+                    if (target != null)
+                    {
+                        yield return Tap(target, "full-screen cue tap target");
+                        stats.CueTaps++;
+                    }
+
+                    guard -= TapSettleSec;
                     continue;
                 }
 
-                if (enc.IsHackWaitingForInput) onHack?.Invoke();
-                if (enc.Core.Phase == MemoryPhase.Watch)
+                if (enc.IsHackWaitingForInput) stats.SawHack = true;
+                if (enc.Core != null && enc.TryGetExpectedPad(out var tile) && enc.PadView != null)
                 {
-                    enc.DebugFinishWatchImmediate();
+                    var press = tile;
+                    if (!win) press = tile == 9 ? 1 : tile + 1;
+                    Assert.IsTrue(enc.PadView.Buttons.ContainsKey(press), "keypad button " + press);
+                    var btn = enc.PadView.Buttons[press];
+                    var size = ((RectTransform)btn.transform).rect;
+                    Assert.Greater(size.width, 110f, "Gate pad buttons are bigger than the old 110");
+                    yield return Tap(btn.gameObject, $"Gate pad button {press}");
+                    stats.PadTaps++;
                 }
-                else if (enc.IsWaitingForInput)
+                else
                 {
-                    if (win) enc.DebugPressExpected();
-                    else enc.DebugPressWrong();
+                    yield return null;
                 }
 
                 guard -= Time.unscaledDeltaTime;
-                yield return null;
             }
 
             Assert.IsNotNull(enc);
             Assert.IsTrue(enc.Host.IsFinished, "the Gate finished");
             yield return null;
-        }
-
-        private static IEnumerator DismissActiveCue()
-        {
-            var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
-            if (presenter == null || !presenter.IsCuePlaying)
-            {
-                yield return null;
-                yield break;
-            }
-
-            yield return new WaitForSecondsRealtime(CuePlayer.DefaultInputDebounceSec + 0.05f);
-            float guard = 8f;
-            while (presenter != null && presenter.IsCuePlaying && guard > 0f)
-            {
-                presenter.DebugTapContinue();
-                guard -= Time.unscaledDeltaTime;
-                yield return null;
-                presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
-            }
         }
 
         private static IEnumerator WaitForScene(string name, float timeout)
