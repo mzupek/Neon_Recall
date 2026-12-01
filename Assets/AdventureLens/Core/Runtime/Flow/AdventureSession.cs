@@ -34,6 +34,9 @@ namespace AdventureLens.Core.Flow
         public FlagStore Flags { get; }
         public GamePlayMode Mode { get; }
 
+        /// <summary>Wrist comm earned state: pads (SW6), powers (SW7), shards (SW8). Kept by a continue.</summary>
+        public AdventureLens.Core.Comm.CommState Comm { get; }
+
         /// <summary>Noise profile stages for this session (SW3); carried stages survive a continue.</summary>
         public AdventureLens.Core.Noise.NoiseTracker Noise { get; } = new AdventureLens.Core.Noise.NoiseTracker();
 
@@ -48,6 +51,7 @@ namespace AdventureLens.Core.Flow
             Content = content;
             Mode = mode;
             Flags = new FlagStore(content);
+            Comm = new AdventureLens.Core.Comm.CommState(content, Flags);
         }
 
         /// <summary>Built-in default when Forge omits continuePolicy: Adventure continues, Classic ends.</summary>

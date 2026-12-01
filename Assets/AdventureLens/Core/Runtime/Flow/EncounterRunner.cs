@@ -162,7 +162,7 @@ namespace AdventureLens.Core.Flow
             SetState(EncounterRunnerState.Effects);
 
             // The encounter's own list first, all through the same queue. Trigger kinds follow in Step 6.
-            var runner = new EffectRunner(_session.Flags);
+            var runner = new EffectRunner(_session.Flags, _session.Comm);
             Outcome.Effects = runner.Run(Outcome.Won ? Encounter?.onWin : Encounter?.onLose);
             if (Outcome.Won)
             {
