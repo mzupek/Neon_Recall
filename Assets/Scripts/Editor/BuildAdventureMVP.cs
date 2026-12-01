@@ -70,8 +70,6 @@ namespace NeonRecall.Editor
             var startBtn = CreateButton(canvas.transform, "StartButton", new Vector2(0, -50), new Vector2(300, 80), "ADVENTURE");
             // Wired at runtime by TitleController (editor lambdas are not saved)
             
-            // Classic button
-            var classicBtn = CreateButton(canvas.transform, "ClassicButton", new Vector2(0, -150), new Vector2(300, 80), "CLASSIC");
 
             
             new GameObject("TitleController").AddComponent<NeonRecall.UI.TitleController>();
@@ -432,6 +430,12 @@ namespace NeonRecall.Editor
             // Copy Gameplay.unity to Adventure_Puzzle.unity
             string gameplayPath = $"{SCENES_PATH}/Gameplay.unity";
             string puzzlePath = $"{SCENES_PATH}/Adventure_Puzzle.unity";
+            if (!File.Exists(gameplayPath))
+            {
+                // Classic Gameplay.unity was removed (ALSG-4); Adventure_Puzzle is now the source scene.
+                Debug.LogWarning("[BuildAdventureMVP] Gameplay.unity is gone; keeping the existing Adventure_Puzzle scene");
+                return;
+            }
             
             AssetDatabase.CopyAsset(gameplayPath, puzzlePath);
             AssetDatabase.SaveAssets();
@@ -523,8 +527,7 @@ namespace NeonRecall.Editor
                 $"{SCENES_PATH}/Adventure_Walk.unity",
                 $"{SCENES_PATH}/Transition.unity",
                 $"{SCENES_PATH}/Adventure_Puzzle.unity",
-                $"{SCENES_PATH}/Results.unity",
-                $"{SCENES_PATH}/Gameplay.unity" // Keep Classic at end
+                $"{SCENES_PATH}/Results.unity"
             };
             
             foreach (string scenePath in adventureScenes)

@@ -139,9 +139,9 @@ namespace NeonRecall.Editor
             
             // Check for buttons
             var buttons = Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None);
-            if (buttons.Length < 2)
+            if (buttons.Length < 1)
             {
-                warnings.Add($"Expected at least 2 buttons (Adventure, Classic), found {buttons.Length}");
+                warnings.Add($"Expected at least 1 button (Adventure start), found {buttons.Length}");
             }
         }
         

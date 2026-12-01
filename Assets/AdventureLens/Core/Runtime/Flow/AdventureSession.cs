@@ -5,19 +5,19 @@ using AdventureLens.Core.Effects;
 
 namespace AdventureLens.Core.Flow
 {
+    /// <summary>Neon Recall is Adventure-only; Classic was removed (ALSG-4).</summary>
     public enum GamePlayMode
     {
-        Adventure,
-        Classic
+        Adventure
     }
 
-    /// <summary>What happens at 0 life (Forge continuePolicy by play mode).</summary>
+    /// <summary>What happens at 0 life (Forge settings.playerLife.continuePolicy.adventure).</summary>
     public enum ContinuePolicy
     {
         /// <summary>Adventure: unlimited continues back to the world start (continueReset worldStart).</summary>
         ContinueToWorldStart,
 
-        /// <summary>Classic: game over.</summary>
+        /// <summary>Game over: no continue (only if Forge sets continuePolicy.adventure to gameOver).</summary>
         GameOver
     }
 
@@ -56,17 +56,16 @@ namespace AdventureLens.Core.Flow
             Comm.SetLocked += _ => Noise.Notify(AdventureLens.Core.Noise.NoiseEvent.Lock);
         }
 
-        /// <summary>Built-in default when Forge omits continuePolicy: Adventure continues, Classic ends.</summary>
-        public static ContinuePolicy PolicyFor(GamePlayMode mode) =>
-            mode == GamePlayMode.Classic ? ContinuePolicy.GameOver : ContinuePolicy.ContinueToWorldStart;
+        /// <summary>Built-in default when Forge omits continuePolicy: Adventure continues.</summary>
+        public static ContinuePolicy PolicyFor(GamePlayMode mode) => ContinuePolicy.ContinueToWorldStart;
 
         /// <summary>
-        /// SW5: settings.playerLife.continuePolicy by play mode ("unlimited" or "gameOver"), baked per mode.
-        /// An unknown or empty value falls back to the built-in default for that mode.
+        /// SW5: settings.playerLife.continuePolicy.adventure ("unlimited" or "gameOver"), baked by the importer.
+        /// An unknown or empty value falls back to the built-in default.
         /// </summary>
         public static ContinuePolicy PolicyFor(ContentDatabase db, GamePlayMode mode)
         {
-            var value = db == null ? null : (mode == GamePlayMode.Classic ? db.continuePolicyClassic : db.continuePolicyAdventure);
+            var value = db?.continuePolicyAdventure;
             switch (value)
             {
                 case "unlimited": return ContinuePolicy.ContinueToWorldStart;

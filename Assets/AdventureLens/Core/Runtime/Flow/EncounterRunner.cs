@@ -31,7 +31,7 @@ namespace AdventureLens.Core.Flow
         /// <summary>Lost in Adventure: continue screen (Continue to world start, or Quit to map).</summary>
         ContinueScreen,
 
-        /// <summary>Lost in Classic: game over.</summary>
+        /// <summary>Lost with continuePolicy gameOver: game over.</summary>
         GameOver,
 
         /// <summary>Paused and quit: back to where the encounter started; no effects fired.</summary>

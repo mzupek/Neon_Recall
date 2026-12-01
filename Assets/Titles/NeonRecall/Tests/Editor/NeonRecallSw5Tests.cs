@@ -35,7 +35,6 @@ namespace NeonRecall.Title.Tests
             var db = Copy();
             Assert.AreEqual(10, NeonRecallLife.MissDamage(db, NeonRecallContent.GateDroneEncounterKey, -1));
             Assert.AreEqual(ContinuePolicy.ContinueToWorldStart, AdventureSession.PolicyFor(db, GamePlayMode.Adventure));
-            Assert.AreEqual(ContinuePolicy.GameOver, AdventureSession.PolicyFor(db, GamePlayMode.Classic), "Classic keeps its game over");
         }
 
         [Test]

@@ -213,9 +213,10 @@ namespace AdventureLens.Core.Tests.EditMode
         }
 
         [Test]
-        public void Classic_Loss_Is_Game_Over()
+        public void GameOver_Policy_Loss_Is_Game_Over()
         {
-            var session = new AdventureSession(_db, GamePlayMode.Classic);
+            _db.continuePolicyAdventure = "gameOver";
+            var session = new AdventureSession(_db, GamePlayMode.Adventure);
             var r = NewRunner(session);
             r.Begin(GateId);
             r.IntroDone();

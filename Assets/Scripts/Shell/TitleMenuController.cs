@@ -13,7 +13,7 @@ namespace NeonRecall.Shell
 {
     /// <summary>
     /// Forge Main Menu Start Page on Title.unity: cover-crop BG, logo flourish,
-    /// live Start / disabled Continue / Quit + Settings. Help deferred. Classic under Settings.
+    /// live Start / disabled Continue / Quit + Settings. Help deferred. Adventure is the only mode.
     /// </summary>
     public class TitleMenuController : MonoBehaviour
     {

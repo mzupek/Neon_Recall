@@ -16,7 +16,7 @@ namespace NeonRecall.Shell
 
     /// <summary>
     /// Persistent scene router and Adventure game-state owner.
-    /// Exactly one instance (DontDestroyOnLoad while playing). Classic uses GoClassic only.
+    /// Exactly one instance (DontDestroyOnLoad while playing). Adventure is the only mode.
     /// </summary>
     public class GameStateService : MonoBehaviour
     {
@@ -105,13 +105,6 @@ namespace NeonRecall.Shell
 
         public void GoResults(bool fade = true) => LoadRouted(ShellScenes.Results, GameState.Results, fade);
 
-        /// <summary>Classic Endless Arcade — side door; does not enter Adventure pause graph.</summary>
-        public void GoClassic(bool fade = true)
-        {
-            if (State == GameState.Paused) Resume();
-            LoadSceneInternal(ShellScenes.ClassicGameplay, GameState.Boot, fade);
-        }
-
         public void Pause()
         {
             if (State == GameState.Paused) return;
@@ -134,7 +127,6 @@ namespace NeonRecall.Shell
             if (name == ShellScenes.Title) State = GameState.MainMenu;
             else if (name == ShellScenes.Battle) State = GameState.Battle;
             else if (name == ShellScenes.Results) State = GameState.Results;
-            else if (name == ShellScenes.ClassicGameplay) State = GameState.Boot;
             else State = GameState.Boot;
 
             if (immediate && Time.timeScale <= 0f && State != GameState.Paused)

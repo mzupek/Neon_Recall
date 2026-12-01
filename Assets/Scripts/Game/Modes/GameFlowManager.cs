@@ -166,12 +166,6 @@ namespace NeonRecall.Game.Modes
             Debug.Log($"[{System.DateTime.Now:HH:mm:ss.fff}] {message}");
         }
         
-        public void LoadClassicMode()
-        {
-            Debug.Log("[GameFlowManager] Loading Classic mode");
-            GameStateService.Instance.GoClassic(fade: true);
-        }
-        
         public void ResumeAdventure()
         {
             // Called from Backstory if that scene is used. Shell never routes to Walk.
@@ -421,9 +415,11 @@ namespace NeonRecall.Game.Modes
                 return;
             }
 
-            if (sceneName == "Gameplay" || sceneName == ShellScenes.ClassicGameplay)
+            // Classic ("Gameplay") was removed; Adventure is the only mode.
+            if (sceneName == "Gameplay")
             {
-                GameStateService.Instance.GoClassic(fade: true);
+                Debug.LogWarning("[GameFlowManager] Classic Gameplay was removed — redirecting to Title");
+                GameStateService.Instance.GoTitle(fade: true);
                 return;
             }
 

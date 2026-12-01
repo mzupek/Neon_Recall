@@ -129,7 +129,6 @@ public static class AuditAdventureScenes
         
         // TitleController
         report.AppendLine("TitleController | _adventureButton | Button | Runtime FindButtonByName (\"Adventure\", \"Start\")");
-        report.AppendLine("TitleController | _classicButton | Button | Runtime FindButtonByName (\"Classic\", \"Play\")");
         report.AppendLine();
         
         // BackstoryController

@@ -349,7 +349,7 @@ namespace AdventureLens.Core.Tests.Import
             var r = Run(root);
             Assert.IsTrue(r.Ok, string.Join("\n", r.Errors));
             Assert.AreEqual("unlimited", r.Database.continuePolicyAdventure);
-            Assert.AreEqual("gameOver", r.Database.continuePolicyClassic);
+            // Forge still emits a "classic" policy; it is validated but not baked (Adventure-only).
 
             var bad = LoadReal();
             bad.Get("settings").Get("playerLife").Set("continuePolicy", J("{\"adventure\":\"threeLives\"}"));

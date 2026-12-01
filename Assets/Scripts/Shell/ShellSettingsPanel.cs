@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.UI;
-using NeonRecall.Game.Modes;
 #if TMP_PRESENT || UNITY_TEXTMESHPRO
 using TMPro;
 #endif
@@ -8,20 +7,15 @@ using TMPro;
 namespace NeonRecall.Shell
 {
     /// <summary>
-    /// Settings overlay with music/SFX volume sliders and Classic Arcade entry.
-    /// Classic mode itself is untouched — this only routes to LoadClassicMode.
+    /// Settings overlay with music/SFX volume sliders.
     /// </summary>
     public class ShellSettingsPanel : MonoBehaviour
     {
-        public const string ClassicButtonName = "ClassicArcadeButton";
-
         private GameObject _root;
         private Slider _musicSlider;
         private Slider _sfxSlider;
-        private Button _classicButton;
 
         public bool IsOpen => _root != null && _root.activeSelf;
-        public Button ClassicButton => _classicButton;
 
         public void Build(Transform parent)
         {
@@ -58,17 +52,8 @@ namespace NeonRecall.Shell
                 AudioVolumeService.SetSfxVolume(v);
             });
 
-            _classicButton = CreateButton(card.transform, ClassicButtonName, "CLASSIC ARCADE", new Vector2(0, -80), OnClassic);
-            CreateButton(card.transform, "BackButton", "BACK", new Vector2(0, -150), Close);
+            CreateButton(card.transform, "BackButton", "BACK", new Vector2(0, -100), Close);
             _root.SetActive(false);
-        }
-
-        private void OnClassic()
-        {
-            Debug.Log("[ShellSettingsPanel] Classic Arcade → Gameplay");
-            Close();
-            GameStateService.Instance?.DisarmFadeRaycasts();
-            GameFlowManager.Instance.LoadClassicMode();
         }
 
         public void Open()

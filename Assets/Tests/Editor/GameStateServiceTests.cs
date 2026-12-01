@@ -54,9 +54,8 @@ namespace NeonRecall.Tests.EditMode
         }
 
         [Test]
-        public void ShellScenes_ClassicAndWalk_NotAdventureBattleRoute()
+        public void ShellScenes_Walk_NotAdventureBattleRoute()
         {
-            Assert.AreEqual("Gameplay", ShellScenes.ClassicGameplay);
             Assert.AreNotEqual(ShellScenes.Walk, ShellScenes.Battle);
             Assert.AreEqual("Adventure_Puzzle", ShellScenes.Battle);
         }

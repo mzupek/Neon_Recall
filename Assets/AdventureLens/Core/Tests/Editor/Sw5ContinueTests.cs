@@ -43,10 +43,9 @@ namespace AdventureLens.Core.Tests.EditMode
         }
 
         [Test]
-        public void Continue_Policy_Comes_From_Data_Per_Mode()
+        public void Continue_Policy_Comes_From_Data()
         {
             Assert.AreEqual(ContinuePolicy.ContinueToWorldStart, new AdventureSession(_db, GamePlayMode.Adventure).Policy);
-            Assert.AreEqual(ContinuePolicy.GameOver, new AdventureSession(_db, GamePlayMode.Classic).Policy);
 
             _db.continuePolicyAdventure = "gameOver";
             var adv = new AdventureSession(_db, GamePlayMode.Adventure);

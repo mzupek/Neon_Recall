@@ -86,7 +86,7 @@ namespace NeonRecall.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Title_HelpHidden_ClassicUnderSettings()
+        public IEnumerator Title_HelpHidden_NoClassicUnderSettings()
         {
             yield return LoadTitle();
             yield return new WaitForSecondsRealtime(0.4f);
@@ -107,8 +107,8 @@ namespace NeonRecall.Tests.PlayMode
             var ui = Object.FindFirstObjectByType<TitleMenuController>();
             Assert.IsTrue(ClickViaEventSystem(ui.SettingsButton.gameObject));
             yield return null;
-            Assert.IsNotNull(ui.SettingsPanel.ClassicButton);
-            Assert.IsTrue(ui.SettingsPanel.ClassicButton.gameObject.activeInHierarchy);
+            Assert.IsTrue(ui.SettingsPanel.IsOpen);
+            Assert.IsNull(GameObject.Find("ClassicArcadeButton"), "Classic was removed; Adventure is the only mode");
         }
 
         private static IEnumerator LoadTitle()

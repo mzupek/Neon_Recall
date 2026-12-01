@@ -133,8 +133,8 @@ namespace NeonRecall.Editor
                     if (!Click(ui.SettingsButton.gameObject)) Log("WARN settings click failed");
                     if (ui.SettingsPanel == null || !ui.SettingsPanel.IsOpen) Log("FAIL settings not open");
                     else Log("settings=open");
-                    if (ui.SettingsPanel?.ClassicButton == null) Log("FAIL classic missing under Settings");
-                    else Log("classic=under-settings");
+                    if (GameObject.Find("ClassicArcadeButton") != null) Log("FAIL classic still under Settings");
+                    else Log("classic=removed");
                     ui.SettingsPanel?.Close();
                     Advance(2);
                     return;

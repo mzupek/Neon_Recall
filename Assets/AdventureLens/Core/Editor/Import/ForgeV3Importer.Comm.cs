@@ -137,8 +137,8 @@ namespace AdventureLens.Core.Editor.Import
                                     continue;
                                 }
 
+                                // Neon Recall is Adventure-only: other play modes (e.g. Forge's "classic") are validated, not baked.
                                 if (mode == "adventure") Db.continuePolicyAdventure = value;
-                                else if (mode == "classic") Db.continuePolicyClassic = value;
                             }
                         }
                     }

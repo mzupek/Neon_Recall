@@ -44,9 +44,8 @@ namespace AdventureLens.Core.Content
         public List<ThemeSlotRecord> themeSlots = new List<ThemeSlotRecord>();
         /// <summary>settings.modules[] with their attack registries (attackKinds).</summary>
         public List<ModuleRegistryRecord> modules = new List<ModuleRegistryRecord>();
-        /// <summary>settings.playerLife.continuePolicy: "unlimited" or "gameOver" per play mode.</summary>
+        /// <summary>settings.playerLife.continuePolicy.adventure: "unlimited" or "gameOver". Other play modes are not baked.</summary>
         public string continuePolicyAdventure = "unlimited";
-        public string continuePolicyClassic = "gameOver";
 
         public bool HasContent => header != null && !string.IsNullOrEmpty(header.contentHash);
 

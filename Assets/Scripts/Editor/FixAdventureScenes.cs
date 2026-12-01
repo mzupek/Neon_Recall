@@ -99,11 +99,6 @@ public static class FixAdventureScenes
                 controller._adventureButton = btn;
                 Debug.Log($"[FixScenes] Assigned Adventure button: {btn.gameObject.name}");
             }
-            else if (btnName.Contains("classic") || btnName.Contains("play"))
-            {
-                controller._classicButton = btn;
-                Debug.Log($"[FixScenes] Assigned Classic button: {btn.gameObject.name}");
-            }
         }
         
         // Fix background image raycast targets

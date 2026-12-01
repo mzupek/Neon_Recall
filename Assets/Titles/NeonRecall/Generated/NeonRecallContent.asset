@@ -1377,4 +1377,3 @@ MonoBehaviour:
     hasAttackKinds: 0
     attackKinds: []
   continuePolicyAdventure: unlimited
-  continuePolicyClassic: gameOver

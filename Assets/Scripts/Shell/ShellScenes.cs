@@ -2,7 +2,7 @@ namespace NeonRecall.Shell
 {
     /// <summary>
     /// Scene name constants for the reusable Adventure Lens game shell.
-    /// Classic Gameplay is intentionally excluded.
+    /// Adventure is the only mode (Classic was removed).
     /// </summary>
     public static class ShellScenes
     {
@@ -12,6 +12,5 @@ namespace NeonRecall.Shell
         public const string Results = "Results";
         public const string Walk = "Adventure_Walk"; // kept for reference; shell never routes here
         public const string Transition = "Transition";
-        public const string ClassicGameplay = "Gameplay";
     }
 }
