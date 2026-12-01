@@ -36,6 +36,8 @@ namespace AdventureLens.Core.Comm
 
         public CommBoardRecord Board => _db != null ? _db.commBoard : null;
 
+        public ContentDatabase Database => _db;
+
         public bool HasBoardData => Board != null && Board.present;
 
         public int MaxPadCount => HasBoardData ? Math.Max(Board.maxPadCount, Board.startingPadCount) : DefaultBoardPads;

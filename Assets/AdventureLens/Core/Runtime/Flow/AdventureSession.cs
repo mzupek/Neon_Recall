@@ -52,6 +52,8 @@ namespace AdventureLens.Core.Flow
             Mode = mode;
             Flags = new FlagStore(content);
             Comm = new AdventureLens.Core.Comm.CommState(content, Flags);
+            // A successful set lock-in steps "lock" noise profiles (SW3/SW8).
+            Comm.SetLocked += _ => Noise.Notify(AdventureLens.Core.Noise.NoiseEvent.Lock);
         }
 
         /// <summary>Built-in default when Forge omits continuePolicy: Adventure continues, Classic ends.</summary>
