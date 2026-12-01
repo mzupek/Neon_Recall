@@ -97,6 +97,8 @@ namespace AdventureLens.Core.Puzzles.CommBoard
         public event Action<int, int, int> Missed;
         public event Action<int, int> RoundCompleted; // completed, total
         public event Action Won;
+        /// <summary>Pattern Echo replayed this round (0-based index).</summary>
+        public event Action<int> EchoUsed;
         public event Action Lost;
 
         public CommBoardModule()
@@ -195,6 +197,19 @@ namespace AdventureLens.Core.Puzzles.CommBoard
             }
 
             return CommPressResult.Correct;
+        }
+
+        /// <summary>
+        /// Pattern Echo (SW7): during YOUR TURN, play the current round again from its first step.
+        /// Partial input is discarded; no miss, no damage, the attempt count is untouched.
+        /// The caller spends the charge (CommState.TryEcho).
+        /// </summary>
+        public bool ReplayWatch()
+        {
+            if (_aborted || Phase != CommBoardPhase.YourTurn) return false;
+            EchoUsed?.Invoke(RoundIndex);
+            StartWatch();
+            return true;
         }
 
         /// <summary>After the miss feedback: the same round plays again from its first step.</summary>

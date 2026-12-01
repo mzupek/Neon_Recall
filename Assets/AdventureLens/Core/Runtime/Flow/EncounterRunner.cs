@@ -116,7 +116,9 @@ namespace AdventureLens.Core.Flow
             }
 
             _session.EndReplayWindow();
+            // Hearts and every comm power refill at encounter start (so also after a continue), never per lock-in.
             Life = _createLife();
+            _session.Comm?.RefillPowers();
             Module = buildModule != null ? buildModule(Life) : PuzzleModuleRegistry.Create(Encounter?.moduleId);
             if (Module == null)
             {
