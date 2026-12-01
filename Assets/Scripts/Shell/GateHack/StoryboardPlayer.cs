@@ -853,10 +853,16 @@ namespace NeonRecall.Shell.GateHack
                     if (clip == null) continue;
                     if (IsWorldLoop(clip.name) || IsWorldLoop(catalogName)) continue;
 
-                    ShellMusicService.Ensure().PlaySfxDelayed(
+                    ShellMusicService.Ensure().PlaySfxCue(
                         clip,
                         block.t,
                         block.volume > 0f ? block.volume : 1f,
+                        block.sourceInSec,
+                        block.durationSec,
+                        block.sourceOutSec,
+                        block.fadeInSec,
+                        block.fadeOutSec,
+                        block.loop,
                         catalogName);
                 }
                 catch (System.Exception ex)

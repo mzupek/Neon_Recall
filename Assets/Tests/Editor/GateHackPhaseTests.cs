@@ -16,7 +16,7 @@ namespace NeonRecall.Tests.EditMode
             Assert.DoesNotThrow(() => loader.LoadCharacterSlotTexture(loader.DroneCharacterId, "ready"));
             Assert.DoesNotThrow(() => loader.LoadCharacterSlotTexture(loader.HeroCharacterId, "hurt"));
             Assert.DoesNotThrow(() => loader.LoadCharacterSlotTexture(loader.DroneCharacterId, "hurt"));
-            Assert.DoesNotThrow(() => loader.LoadRelativeTexture("backgrounds/1793895282754-02_vs_intro.png"));
+            Assert.DoesNotThrow(() => loader.LoadRelativeTexture("library/backgrounds/1793895282754-02_vs_intro.png"));
         }
 
         [Test]

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "exportedAt": "2026-12-01T18:19:08.803Z",
+  "exportedAt": "2026-12-01T18:36:19.551Z",
   "game": {
     "id": "game-neon-recall",
     "name": "Neon Recall",
@@ -620,6 +620,22 @@
               "presetId": "2346151f-0e74-4633-8d66-54d838988746"
             }
           ],
+          "audioTrack": [
+            {
+              "id": "bb8349e9-6e3a-47ee-a9e3-fc86fe7e8040",
+              "audioAssetId": "bb983f0c-8cda-4961-bc4a-e1a949383dfc",
+              "role": "music",
+              "startMs": 0,
+              "durationMs": 4824,
+              "volume": 1,
+              "loop": true,
+              "sourceInMs": 0,
+              "sourceOutMs": 4824,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/bb983f0c-8cda-4961-bc4a-e1a949383dfc.mp3"
+            }
+          ],
           "notes": "City gate checkpoint establishing shot; Hero and Gate Drone (MVC-style big fighters)."
         },
         {
@@ -678,6 +694,22 @@
             {
               "t": 1.7222305930568949,
               "presetId": "fa47e334-9eab-4209-864e-8c99e63dd16d"
+            }
+          ],
+          "audioTrack": [
+            {
+              "id": "d1fa1d26-fb4e-4119-b0d8-7353aa731ea8",
+              "audioAssetId": "9b8b6b5e-4f5d-4c0f-b03b-27cf35793cc7",
+              "role": "music",
+              "startMs": 0,
+              "durationMs": 5000,
+              "volume": 1,
+              "loop": true,
+              "sourceInMs": 0,
+              "sourceOutMs": 20904,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/9b8b6b5e-4f5d-4c0f-b03b-27cf35793cc7.mp3"
             }
           ],
           "notes": "Intro clip e98b0a86-1ff5-49d9-af0a-3e7fae8bce7f + versus preset da064e69-2763-494a-a29b-362551ddfac8."
@@ -833,6 +865,22 @@
           ],
           "cameraTrack": [],
           "effectsTrack": [],
+          "audioTrack": [
+            {
+              "id": "4ef54221-81c0-4797-ac42-e38ab905bcc8",
+              "audioAssetId": "bb983f0c-8cda-4961-bc4a-e1a949383dfc",
+              "role": "music",
+              "startMs": 0,
+              "durationMs": 3000,
+              "volume": 1,
+              "loop": true,
+              "sourceInMs": 0,
+              "sourceOutMs": 4824,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/bb983f0c-8cda-4961-bc4a-e1a949383dfc.mp3"
+            }
+          ],
           "notes": "Gate Drone shows access pattern. Pose needed: enemy success."
         },
         {
@@ -991,6 +1039,22 @@
               "presetId": "782c6dec-2d11-4ec3-8443-196b1e88d7a6"
             }
           ],
+          "audioTrack": [
+            {
+              "id": "4071465b-3940-4618-a02d-fd2d37e2ca4a",
+              "audioAssetId": "bb983f0c-8cda-4961-bc4a-e1a949383dfc",
+              "role": "music",
+              "startMs": 0,
+              "durationMs": 3000,
+              "volume": 1,
+              "loop": true,
+              "sourceInMs": 0,
+              "sourceOutMs": 4824,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/bb983f0c-8cda-4961-bc4a-e1a949383dfc.mp3"
+            }
+          ],
           "notes": "Player repeats the pattern (Simon Says input)."
         },
         {
@@ -1020,6 +1084,22 @@
           ],
           "cameraTrack": [],
           "effectsTrack": [],
+          "audioTrack": [
+            {
+              "id": "0dab63bc-30a1-4ce3-8fe3-1125a84f81c4",
+              "audioAssetId": "016ecc69-8339-4b8d-a7c6-a2e602b32166",
+              "role": "sfx",
+              "startMs": 740,
+              "durationMs": 698,
+              "volume": 1,
+              "loop": false,
+              "sourceInMs": 0,
+              "sourceOutMs": 698,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/016ecc69-8339-4b8d-a7c6-a2e602b32166.wav"
+            }
+          ],
           "notes": "Poses needed: hero success / enemy hurt. Hit clip ef59207f-d87d-463b-abcb-7276bb7f9599; zoom_punch 0e3a2ec1-285b-43c6-9ed3-2a5a51294ebe + flash 8fed5dbb-1bf2-47bf-97a5-2edad8ac7d05."
         },
         {
@@ -1037,6 +1117,22 @@
             {
               "t": 0.7425331858407079,
               "presetId": "93086927-27ad-48a9-912d-a312a1328a30"
+            }
+          ],
+          "audioTrack": [
+            {
+              "id": "5bd4c046-bf85-43a6-98c6-1995a384c72e",
+              "audioAssetId": "4bda72c3-ad4e-4cac-8898-d84ff1336533",
+              "role": "sfx",
+              "startMs": 495,
+              "durationMs": 1000,
+              "volume": 1,
+              "loop": false,
+              "sourceInMs": 0,
+              "sourceOutMs": 1000,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/4bda72c3-ad4e-4cac-8898-d84ff1336533.wav"
             }
           ],
           "notes": "Poses needed: hero hurt / enemy success. Miss shake 93086927-27ad-48a9-912d-a312a1328a30."
@@ -1093,6 +1189,36 @@
               "presetId": "dbe07609-5784-46ba-80d7-919cd8ee2e98"
             }
           ],
+          "audioTrack": [
+            {
+              "id": "244b696f-cb01-4311-854c-9ef1a9c52f73",
+              "audioAssetId": "cc081198-66c4-4ffe-81d4-5e17cf4a49d4",
+              "role": "sfx",
+              "startMs": 0,
+              "durationMs": 2000,
+              "volume": 1,
+              "loop": false,
+              "sourceInMs": 0,
+              "sourceOutMs": 2000,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/cc081198-66c4-4ffe-81d4-5e17cf4a49d4.wav"
+            },
+            {
+              "id": "8e168235-fe90-4da7-9164-a7692816479b",
+              "audioAssetId": "bf213806-7588-48e3-aebe-109609f56239",
+              "role": "music",
+              "startMs": 0,
+              "durationMs": 2000,
+              "volume": 1,
+              "loop": true,
+              "sourceInMs": 0,
+              "sourceOutMs": 17904,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/bf213806-7588-48e3-aebe-109609f56239.mp3"
+            }
+          ],
           "notes": "Poses needed: enemy defeat / hero win. Freeze 09e2ee63-392f-4c34-93f9-5c3e14126f6a + KO shake dbe07609-5784-46ba-80d7-919cd8ee2e98. TODO: finisher clip still needed."
         },
         {
@@ -1139,6 +1265,36 @@
             {
               "t": 0.18183075221238937,
               "presetId": "93086927-27ad-48a9-912d-a312a1328a30"
+            }
+          ],
+          "audioTrack": [
+            {
+              "id": "175bcef4-6d91-4f8c-9002-d5fde57d3e5b",
+              "audioAssetId": "3df08b8d-6815-4c0b-a827-1d379d712034",
+              "role": "sfx",
+              "startMs": 0,
+              "durationMs": 2500,
+              "volume": 1,
+              "loop": false,
+              "sourceInMs": 0,
+              "sourceOutMs": 2500,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/3df08b8d-6815-4c0b-a827-1d379d712034.wav"
+            },
+            {
+              "id": "5cc925ce-f238-4b91-aa52-dfd55706c257",
+              "audioAssetId": "0dc189f1-ac81-4f8e-9800-aab47f90ab33",
+              "role": "music",
+              "startMs": 0,
+              "durationMs": 2000,
+              "volume": 1,
+              "loop": true,
+              "sourceInMs": 0,
+              "sourceOutMs": 32208,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/0dc189f1-ac81-4f8e-9800-aab47f90ab33.mp3"
             }
           ],
           "notes": "Poses needed: enemy win / hero defeat."
@@ -1376,6 +1532,22 @@
               "t": 1.6881337573746311,
               "presetId": "5a490e73-50b7-4f63-a168-7783952dcb0d"
             }
+          ],
+          "audioTrack": [
+            {
+              "id": "19fb5230-2304-463d-8497-c82779c85fae",
+              "audioAssetId": "fe3cafb6-1784-4252-92f4-5cae1002fad2",
+              "role": "sfx",
+              "startMs": 1000,
+              "durationMs": 2000,
+              "volume": 1,
+              "loop": false,
+              "sourceInMs": 0,
+              "sourceOutMs": 2000,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "audioFile": "library/audio/fe3cafb6-1784-4252-92f4-5cae1002fad2.wav"
+            }
           ]
         }
       ]
@@ -1597,11 +1769,11 @@
     }
   ],
   "schemaMinor": 1,
-  "forgeVersion": "59ec9f88ccde91f809127d16b046c0f807914321",
+  "forgeVersion": "251ed6a37d9be4d24fcf52b2330b6e5f4aef79c4",
   "contentHash": "sha256:ba482257b19520ecc18b48f17216ab4965814a3d3d52699fbcddd0abea106f23",
   "validation": {
     "ok": true,
-    "at": "2026-12-01T18:19:08.920Z",
+    "at": "2026-12-01T18:36:19.655Z",
     "errors": [],
     "warnings": [
       "Shard 'Hover A' appears in more than one set (set-hover-run-1, set-hover-run-2, set-hover-run-3, set-hover-run-4)",

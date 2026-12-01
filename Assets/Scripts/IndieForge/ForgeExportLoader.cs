@@ -199,6 +199,27 @@ namespace NeonRecall.IndieForge
             return data;
         }
 
+
+        public static StoryboardAudioBlock MapAudioTrack(ExportAudioTrack src)
+        {
+            if (src == null) return null;
+            string audioId = !string.IsNullOrEmpty(src.audioAssetId) ? src.audioAssetId : src.audioId;
+            return new StoryboardAudioBlock
+            {
+                id = src.id,
+                audioId = audioId,
+                role = src.role,
+                t = src.startMs / 1000f,
+                durationSec = src.durationMs / 1000f,
+                sourceInSec = src.sourceInMs / 1000f,
+                sourceOutSec = src.sourceOutMs / 1000f,
+                loop = src.loop,
+                volume = src.volume,
+                fadeInSec = src.fadeInMs / 1000f,
+                fadeOutSec = src.fadeOutMs / 1000f
+            };
+        }
+
         internal static StoryboardShot MapShot(ExportShot src)
         {
             var shot = new StoryboardShot
@@ -214,12 +235,19 @@ namespace NeonRecall.IndieForge
             };
 
             var blocks = new List<StoryboardAudioBlock>();
-            if (src.audioTrack != null) blocks.AddRange(src.audioTrack);
+            if (src.audioTrack != null)
+            {
+                foreach (var track in src.audioTrack)
+                {
+                    var mapped = MapAudioTrack(track);
+                    if (mapped != null) blocks.Add(mapped);
+                }
+            }
             if (src.audioBlocks != null)
             {
                 foreach (var b in src.audioBlocks)
                 {
-                    if (b != null && !blocks.Contains(b)) blocks.Add(b);
+                    if (b != null) blocks.Add(b);
                 }
             }
             shot.audioBlocks = blocks;

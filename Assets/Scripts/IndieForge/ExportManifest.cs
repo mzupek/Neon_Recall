@@ -91,11 +91,33 @@ namespace NeonRecall.IndieForge
         public string backgroundVisualAssetId;
         public string backgroundClipId;
         public List<ExportLayer> layers = new List<ExportLayer>();
-        public List<StoryboardAudioBlock> audioTrack = new List<StoryboardAudioBlock>();
+        public List<ExportAudioTrack> audioTrack = new List<ExportAudioTrack>();
         public List<StoryboardAudioBlock> audioBlocks = new List<StoryboardAudioBlock>();
         public List<StoryboardCameraKey> cameraTrack = new List<StoryboardCameraKey>();
         public List<StoryboardEffectKey> effectsTrack = new List<StoryboardEffectKey>();
         public List<StoryboardBackgroundKey> backgroundKeys = new List<StoryboardBackgroundKey>();
+    }
+
+    /// <summary>
+    /// Manifest audioTrack block. Times are milliseconds. audioAssetId always
+    /// resolves to an audioAssets id. Role is "music" or "sfx" (stings are sfx).
+    /// </summary>
+    [Serializable]
+    public class ExportAudioTrack
+    {
+        public string id;
+        public string audioAssetId;
+        public string audioId;
+        public string audioFile;
+        public string role;
+        public float startMs;
+        public float durationMs;
+        public float volume = 1f;
+        public bool loop;
+        public float sourceInMs;
+        public float sourceOutMs;
+        public float fadeInMs;
+        public float fadeOutMs;
     }
 
     [Serializable]

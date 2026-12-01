@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using NeonRecall.Game.Audio;
 
@@ -23,6 +24,7 @@ namespace NeonRecall.Shell
         private bool _silencedForeign;
         private int _crossfadeGen;
         private int _sfxScheduleGen;
+        private readonly List<AudioSource> _cueSources = new List<AudioSource>();
 
         public static ShellMusicService Ensure()
         {
@@ -359,39 +361,194 @@ namespace NeonRecall.Shell
             PlaySfx(clip, volumeScale, debugName);
         }
 
+        /// <summary>
+        /// Play a storyboard SFX cue, honoring delay, volume, source in/out, duration, and fades.
+        /// Cue sources are children of this service so dismiss can stop or fade them cleanly.
+        /// </summary>
+        public void PlaySfxCue(
+            AudioClip clip,
+            float delaySec,
+            float volumeScale,
+            float sourceInSec,
+            float durationSec,
+            float sourceOutSec,
+            float fadeInSec,
+            float fadeOutSec,
+            bool loop,
+            string debugName = null)
+        {
+            if (clip == null || _sfx == null) return;
+            bool needsWindow = sourceInSec > 0.001f
+                               || durationSec > 0.001f
+                               || sourceOutSec > 0.001f
+                               || fadeInSec > 0.001f
+                               || fadeOutSec > 0.001f
+                               || loop;
+            if (!needsWindow)
+            {
+                PlaySfxDelayed(clip, delaySec, volumeScale, debugName);
+                return;
+            }
+            StartCoroutine(CoPlaySfxCue(
+                clip, delaySec, volumeScale, sourceInSec, durationSec, sourceOutSec,
+                fadeInSec, fadeOutSec, loop, debugName, _sfxScheduleGen));
+        }
+
+        private IEnumerator CoPlaySfxCue(
+            AudioClip clip,
+            float delaySec,
+            float volumeScale,
+            float sourceInSec,
+            float durationSec,
+            float sourceOutSec,
+            float fadeInSec,
+            float fadeOutSec,
+            bool loop,
+            string debugName,
+            int gen)
+        {
+            float until = Time.realtimeSinceStartup + Mathf.Max(0f, delaySec);
+            while (Time.realtimeSinceStartup < until)
+            {
+                if (gen != _sfxScheduleGen) yield break;
+                yield return null;
+            }
+            if (gen != _sfxScheduleGen) yield break;
+
+            float start = Mathf.Clamp(sourceInSec, 0f, Mathf.Max(0f, clip.length - 0.001f));
+            float end = clip.length;
+            if (sourceOutSec > start + 0.001f) end = Mathf.Min(sourceOutSec, clip.length);
+            if (durationSec > 0.001f) end = Mathf.Min(start + durationSec, end);
+
+            var src = CreateSource("SfxCue", loop);
+            _cueSources.Add(src);
+            float targetVol = Mathf.Clamp01(volumeScale) * AudioVolumeService.SfxVolume;
+            src.clip = clip;
+            src.time = start;
+            src.volume = fadeInSec > 0.001f ? 0f : targetVol;
+            src.Play();
+            LastSfxClipName = !string.IsNullOrEmpty(debugName) ? debugName : clip.name;
+
+            if (fadeInSec > 0.001f)
+            {
+                float t = 0f;
+                while (t < fadeInSec && src != null && src.isPlaying)
+                {
+                    if (gen != _sfxScheduleGen) { StopCueSource(src); yield break; }
+                    t += Time.unscaledDeltaTime;
+                    src.volume = Mathf.Lerp(0f, targetVol, t / fadeInSec);
+                    yield return null;
+                }
+                if (src != null) src.volume = targetVol;
+            }
+
+            float playEnd = Time.realtimeSinceStartup + Mathf.Max(0.001f, end - start);
+            float fadeAt = fadeOutSec > 0.001f ? playEnd - fadeOutSec : playEnd;
+            while (Time.realtimeSinceStartup < fadeAt)
+            {
+                if (gen != _sfxScheduleGen) { StopCueSource(src); yield break; }
+                if (src == null || !src.isPlaying) break;
+                yield return null;
+            }
+
+            if (fadeOutSec > 0.001f && src != null && src.isPlaying && gen == _sfxScheduleGen)
+            {
+                float from = src.volume;
+                float t = 0f;
+                while (t < fadeOutSec && src != null && src.isPlaying)
+                {
+                    if (gen != _sfxScheduleGen) { StopCueSource(src); yield break; }
+                    t += Time.unscaledDeltaTime;
+                    src.volume = Mathf.Lerp(from, 0f, t / fadeOutSec);
+                    yield return null;
+                }
+            }
+
+            StopCueSource(src);
+        }
+
+        private void StopCueSource(AudioSource src)
+        {
+            if (src == null) return;
+            src.Stop();
+            src.clip = null;
+            _cueSources.Remove(src);
+            if (src.gameObject != null) Destroy(src.gameObject);
+        }
+
+        private void StopAllCueSources(bool immediate, float fadeDuration)
+        {
+            for (int i = _cueSources.Count - 1; i >= 0; i--)
+            {
+                var src = _cueSources[i];
+                if (src == null)
+                {
+                    _cueSources.RemoveAt(i);
+                    continue;
+                }
+                if (immediate || fadeDuration <= 0.01f)
+                {
+                    StopCueSource(src);
+                }
+            }
+        }
+
         public void ClearLastSfxClipName() => LastSfxClipName = null;
 
         /// <summary>Stop cue/stinger SFX immediately (or with a short volume fade).</summary>
         public IEnumerator StopSfxFade(float duration = 0.12f)
         {
             _sfxScheduleGen++;
-            if (_sfx == null || !_sfx.isPlaying)
+            duration = Mathf.Max(0.01f, duration);
+            var fading = new List<AudioSource>(_cueSources);
+            _cueSources.Clear();
+            if ((_sfx == null || !_sfx.isPlaying) && fading.Count == 0)
             {
                 if (_sfx != null) { _sfx.Stop(); _sfx.clip = null; }
                 yield break;
             }
 
-            float start = _sfx.volume;
+            float start = _sfx != null ? _sfx.volume : 0f;
+            var cueStarts = new float[fading.Count];
+            for (int i = 0; i < fading.Count; i++) cueStarts[i] = fading[i] != null ? fading[i].volume : 0f;
             float t = 0f;
-            duration = Mathf.Max(0.01f, duration);
             while (t < duration)
             {
                 t += Time.unscaledDeltaTime;
-                _sfx.volume = Mathf.Lerp(start, 0f, t / duration);
+                float k = t / duration;
+                if (_sfx != null) _sfx.volume = Mathf.Lerp(start, 0f, k);
+                for (int i = 0; i < fading.Count; i++)
+                {
+                    if (fading[i] != null) fading[i].volume = Mathf.Lerp(cueStarts[i], 0f, k);
+                }
                 yield return null;
             }
-            _sfx.Stop();
-            _sfx.clip = null;
-            _sfx.volume = AudioVolumeService.SfxVolume;
+            if (_sfx != null)
+            {
+                _sfx.Stop();
+                _sfx.clip = null;
+                _sfx.volume = AudioVolumeService.SfxVolume;
+            }
+            for (int i = 0; i < fading.Count; i++)
+            {
+                var src = fading[i];
+                if (src == null) continue;
+                src.Stop();
+                src.clip = null;
+                if (src.gameObject != null) Destroy(src.gameObject);
+            }
         }
 
         public void StopSfxImmediate()
         {
             _sfxScheduleGen++;
-            if (_sfx == null) return;
-            _sfx.Stop();
-            _sfx.clip = null;
-            _sfx.volume = AudioVolumeService.SfxVolume;
+            if (_sfx != null)
+            {
+                _sfx.Stop();
+                _sfx.clip = null;
+                _sfx.volume = AudioVolumeService.SfxVolume;
+            }
+            StopAllCueSources(true, 0f);
         }
 
         /// <summary>Non-music AudioSources still playing outside the shell music/SFX bus.</summary>

@@ -55,12 +55,12 @@ namespace NeonRecall.Tests.EditMode
             var miss = loader.GetShotByNameOrThrow(PresentationShotCues.Miss);
             Assert.IsTrue(miss.background == null || string.IsNullOrEmpty(miss.background.clipId),
                 "Miss has no clip and must skip cleanly");
-            Assert.AreEqual(0, miss.audioBlocks.Count, "do not invent Miss audio when the manifest has no audioTrack");
+            Assert.AreEqual(1, SfxBlocks(miss).Count);
 
             var establish = loader.GetShotByNameOrThrow(PresentationShotCues.Establish);
             Assert.AreEqual("1fc48973-4ea6-5e13-8f38-2ad0668d2db2", establish.background.visualAssetId);
             Assert.AreEqual("library/backgrounds/1793895282747-01_establish.png", establish.background.image);
-            Assert.AreEqual(0, establish.audioBlocks.Count);
+            Assert.AreEqual(0, SfxBlocks(establish).Count, "Establish audioTrack is music-only and is not an SFX cue");
 
             // Old test clips stay in the catalog but no shot references them.
             Assert.IsTrue(loader.Clips.ContainsKey("ef59207f-d87d-463b-abcb-7276bb7f9599"));
@@ -132,6 +132,86 @@ namespace NeonRecall.Tests.EditMode
             Assert.AreEqual("v2-hit", hit.background.clipId, "Gate storyboard wins name collisions");
             Assert.IsNull(miss.background, "a shot with no clip has no background and is skipped cleanly");
             Assert.AreEqual(0, miss.audioBlocks.Count);
+        }
+
+        [Test]
+        public void MapAudioTrack_Converts_Ms_Fields_And_Prefers_AudioAssetId()
+        {
+            var mapped = ForgeExportLoader.MapAudioTrack(new ExportAudioTrack
+            {
+                id = "block",
+                audioAssetId = "asset-1",
+                audioId = "legacy",
+                role = "sfx",
+                startMs = 740,
+                durationMs = 698,
+                volume = 0.8f,
+                loop = false,
+                sourceInMs = 10,
+                sourceOutMs = 708,
+                fadeInMs = 20,
+                fadeOutMs = 30
+            });
+            Assert.AreEqual("asset-1", mapped.audioId);
+            Assert.AreEqual("sfx", mapped.role);
+            Assert.AreEqual(0.74f, mapped.t, 0.0001f);
+            Assert.AreEqual(0.698f, mapped.durationSec, 0.0001f);
+            Assert.AreEqual(0.01f, mapped.sourceInSec, 0.0001f);
+            Assert.AreEqual(0.708f, mapped.sourceOutSec, 0.0001f);
+            Assert.AreEqual(0.8f, mapped.volume, 0.0001f);
+            Assert.AreEqual(0.02f, mapped.fadeInSec, 0.0001f);
+            Assert.AreEqual(0.03f, mapped.fadeOutSec, 0.0001f);
+            Assert.IsFalse(mapped.loop);
+        }
+
+        [Test]
+        public void Gate_Hit_And_Miss_Cues_Map_Sfx_Stings()
+        {
+            var loader = ForgeExportLoader.LoadOrThrow();
+
+            var hit = SfxBlocks(loader.GetShotByNameOrThrow(PresentationShotCues.Hit));
+            Assert.AreEqual(1, hit.Count, "Hit has one sfx sting");
+            Assert.AreEqual("016ecc69-8339-4b8d-a7c6-a2e602b32166", hit[0].audioId);
+            Assert.AreEqual(0.74f, hit[0].t, 0.0001f);
+            Assert.AreEqual(0.698f, hit[0].durationSec, 0.0001f);
+            Assert.AreEqual(1f, hit[0].volume, 0.0001f);
+            Assert.AreEqual(0f, hit[0].sourceInSec, 0.0001f);
+            Assert.AreEqual(0.698f, hit[0].sourceOutSec, 0.0001f);
+            Assert.IsTrue(loader.Audio.ContainsKey(hit[0].audioId), "Hit sting resolves against baked audioAssets");
+
+            var miss = SfxBlocks(loader.GetShotByNameOrThrow(PresentationShotCues.Miss));
+            Assert.AreEqual(1, miss.Count, "Miss has one sfx sting");
+            Assert.AreEqual("4bda72c3-ad4e-4cac-8898-d84ff1336533", miss[0].audioId);
+            Assert.AreEqual(0.495f, miss[0].t, 0.0001f);
+            Assert.AreEqual(1f, miss[0].durationSec, 0.0001f);
+            Assert.IsTrue(loader.Audio.ContainsKey(miss[0].audioId), "Miss sting resolves against baked audioAssets");
+
+            var finisher = SfxBlocks(loader.GetShotByNameOrThrow(PresentationShotCues.FinisherKo));
+            Assert.GreaterOrEqual(finisher.Count, 1);
+            Assert.AreEqual("cc081198-66c4-4ffe-81d4-5e17cf4a49d4", finisher[0].audioId);
+            Assert.AreEqual(0f, finisher[0].t, 0.0001f);
+            Assert.AreEqual(2f, finisher[0].durationSec, 0.0001f);
+
+            var defeat = SfxBlocks(loader.GetShotByNameOrThrow(PresentationShotCues.Defeat));
+            Assert.GreaterOrEqual(defeat.Count, 1);
+            Assert.AreEqual("3df08b8d-6815-4c0b-a827-1d379d712034", defeat[0].audioId);
+            Assert.AreEqual(0f, defeat[0].t, 0.0001f);
+            Assert.AreEqual(2.5f, defeat[0].durationSec, 0.0001f);
+        }
+
+        private static List<StoryboardAudioBlock> SfxBlocks(StoryboardShot shot)
+        {
+            var list = new List<StoryboardAudioBlock>();
+            if (shot == null || shot.audioBlocks == null) return list;
+            foreach (var b in shot.audioBlocks)
+            {
+                if (b == null || string.IsNullOrEmpty(b.audioId)) continue;
+                if (string.Equals(b.role, "music", System.StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.Equals(b.role, "bgm", System.StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.Equals(b.role, "bed", System.StringComparison.OrdinalIgnoreCase)) continue;
+                list.Add(b);
+            }
+            return list;
         }
     }
 }
