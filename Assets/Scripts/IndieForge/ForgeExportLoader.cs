@@ -116,6 +116,8 @@ namespace NeonRecall.IndieForge
                 _assets[asset.id] = asset;
             }
 
+            MergeManifestArt();
+
             foreach (var audio in Storyboard.audio ?? new List<StoryboardAudio>())
             {
                 _audio[audio.id] = audio;
@@ -144,6 +146,56 @@ namespace NeonRecall.IndieForge
                     _shotsByName[shot.name] = shot;
                 }
             }
+        }
+
+        /// <summary>
+        /// Step 4: the manifest's own art list (visualAssets) fills in what storyboard.json lacks, such as the
+        /// Lock Strip Housing and Power Fault Warning. Storyboard entries win when both list an id.
+        /// Entries whose files are missing are skipped with a warning instead of failing the whole export.
+        /// </summary>
+        private void MergeManifestArt()
+        {
+            int added = 0;
+            foreach (var asset in Manifest.visualAssets ?? new List<StoryboardAsset>())
+            {
+                if (asset == null || string.IsNullOrEmpty(asset.id) || _assets.ContainsKey(asset.id)) continue;
+                if (asset.states == null) asset.states = new List<StoryboardAssetState>();
+                if (!ManifestArtFilesExist(asset, out var missing))
+                {
+                    Debug.LogWarning($"[ForgeExportLoader] Manifest art \"{asset.name}\" skipped; file missing: {missing}");
+                    continue;
+                }
+
+                _assets[asset.id] = asset;
+                added++;
+            }
+
+            if (added > 0)
+            {
+                Debug.Log($"[ForgeExportLoader] Added {added} art entries from manifest visualAssets");
+            }
+        }
+
+        private bool ManifestArtFilesExist(StoryboardAsset asset, out string missing)
+        {
+            missing = null;
+            if (!string.IsNullOrEmpty(asset.image) && !File.Exists(Path.Combine(Root, asset.image.Replace('/', Path.DirectorySeparatorChar))))
+            {
+                missing = asset.image;
+                return false;
+            }
+
+            foreach (var state in asset.states)
+            {
+                if (state == null || string.IsNullOrEmpty(state.file) ||
+                    !File.Exists(Path.Combine(Root, state.file.Replace('/', Path.DirectorySeparatorChar))))
+                {
+                    missing = state?.file ?? "(state with no file)";
+                    return false;
+                }
+            }
+
+            return !string.IsNullOrEmpty(asset.image) || asset.states.Count > 0;
         }
 
         private string ResolvePoseFile(StoryboardPoseRef pose)

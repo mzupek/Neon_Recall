@@ -70,8 +70,8 @@ namespace NeonRecall.Shell
         {
             try
             {
-                // Framework path: MemoryGameCore + IEncounter. StoryboardPlayer stays sidelined.
-                GameDefinitionLoader.LoadOrThrow();
+                // Framework path: Core EncounterRunner + memory_pad. StoryboardPlayer stays sidelined.
+                // Step 4: rules come from the baked ContentDatabase, so definition.json is no longer required here.
                 ForgeExportLoader.LoadOrThrow();
                 return Framework.GateDroneEncounter.Create(host);
             }

@@ -91,6 +91,12 @@ namespace AdventureLens.Core.Content
         public string key;
         public string name;
         public int order;
+
+        /// <summary>
+        /// Forge worlds[].entrySceneId (export 3.1). The world start until the world map exists.
+        /// Empty in a v3.0 export; SW1's importer fills it.
+        /// </summary>
+        public string entrySceneId;
     }
 
     [Serializable]
@@ -143,6 +149,16 @@ namespace AdventureLens.Core.Content
         public string moduleId;
         public string sceneId;
         public string tuningProfileId;
+
+        /// <summary>
+        /// Module params baked from the encounter's tuning profile and checked by the module at import
+        /// (Step 4 definition bake). Player builds read these instead of definition.json.
+        /// </summary>
+        public List<TuningParam> moduleParams = new List<TuningParam>();
+
+        /// <summary>True when the importer baked and validated <see cref="moduleParams"/>.</summary>
+        public bool moduleParamsBaked;
+
         public List<string> enemyIds = new List<string>();
         public List<EffectRecord> onWin = new List<EffectRecord>();
         public List<EffectRecord> onLose = new List<EffectRecord>();

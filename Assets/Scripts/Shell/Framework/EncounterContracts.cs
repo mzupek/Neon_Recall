@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
+using AdventureLens.Core.Content;
+using AdventureLens.Core.Puzzles;
+using AdventureLens.Core.Puzzles.MemoryPad;
 using NeonRecall.IndieForge;
+using NeonRecall.Title;
 
 namespace NeonRecall.Shell.Framework
 {
@@ -14,6 +18,79 @@ namespace NeonRecall.Shell.Framework
         public string PresentationRef;
         public MemoryGameConfig Memory;
         public GameDefinitionEncounter Source;
+
+        /// <summary>The baked Forge encounter, when the config came from the ContentDatabase.</summary>
+        public EncounterRecord Record;
+
+        /// <summary>
+        /// Step 4: the Gate Drone's rules from the baked Forge content (encounter moduleParams, checked by
+        /// memory_pad at import). Player builds use only this. In the editor, if the bake is missing, the old
+        /// definition.json reader is the fallback; otherwise the safe 3-lock defaults are used, loudly.
+        /// </summary>
+        public static EncounterConfig Load(string encounterKey = NeonRecallContent.GateDroneEncounterKey)
+        {
+            var db = NeonRecallContent.Database;
+            var baked = FromContent(db, encounterKey, out var problem);
+            if (baked != null)
+            {
+                return baked;
+            }
+
+#if UNITY_EDITOR
+            try
+            {
+                UnityEngine.Debug.LogWarning($"[EncounterConfig] {problem}. Editor fallback: reading definition.json. Re-run Adventure Lens > Import Forge Export.");
+                return FromDefinition(GameDefinitionLoader.LoadOrThrow());
+            }
+            catch (Exception ex)
+            {
+                UnityEngine.Debug.LogWarning($"[EncounterConfig] definition.json fallback failed ({ex.Message})");
+            }
+#endif
+            UnityEngine.Debug.LogError($"[EncounterConfig] {problem}. Using safe 3-lock defaults.");
+            return new EncounterConfig { EncounterId = encounterKey, Memory = MemoryGameConfig.CreateMattDefaults() };
+        }
+
+        /// <summary>Builds the config from a baked encounter, or returns null with the reason.</summary>
+        public static EncounterConfig FromContent(ContentDatabase db, string encounterKey, out string problem)
+        {
+            problem = null;
+            if (db == null)
+            {
+                problem = "baked Forge content is missing";
+                return null;
+            }
+
+            var rec = db.FindEncounter(encounterKey);
+            if (rec == null)
+            {
+                problem = $"encounter \"{encounterKey}\" is not in the baked content";
+                return null;
+            }
+
+            if (!rec.moduleParamsBaked)
+            {
+                problem = $"encounter \"{encounterKey}\" has no baked module params (content baked before Step 4)";
+                return null;
+            }
+
+            var check = new ValidationList();
+            var settings = MemoryPadSettings.FromParams(new ModuleParams(rec.moduleParams), check);
+            if (!check.Ok)
+            {
+                problem = $"encounter \"{encounterKey}\" params are invalid: {string.Join("; ", check.Errors)}";
+                return null;
+            }
+
+            return new EncounterConfig
+            {
+                EncounterId = string.IsNullOrEmpty(rec.key) ? rec.id : rec.key,
+                TypeId = string.IsNullOrEmpty(rec.typeId) ? "battle" : rec.typeId,
+                ModuleId = string.IsNullOrEmpty(rec.moduleId) ? MemoryPadModule.TypeId : rec.moduleId,
+                Memory = MemoryGameCore.FromSettings(settings, "baked Forge content " + db.header?.contentHash, false),
+                Record = rec
+            };
+        }
 
         public static EncounterConfig FromDefinition(GameDefinitionLoader loader)
         {

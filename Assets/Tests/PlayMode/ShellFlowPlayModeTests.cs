@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using NeonRecall.Game.Modes;
 using NeonRecall.Shell;
+using NeonRecall.Shell.Framework;
 
 namespace NeonRecall.Tests.PlayMode
 {
@@ -18,6 +19,7 @@ namespace NeonRecall.Tests.PlayMode
             PlayerPrefs.DeleteKey(AudioVolumeService.SfxPrefsKey);
             PlayerPrefs.Save();
             AudioVolumeService.ResetForTests();
+            AdventureSessionService.ResetForTests();
             yield return null;
         }
 
@@ -43,17 +45,47 @@ namespace NeonRecall.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Loss_GoesToResults()
+        public IEnumerator Loss_ShowsContinueScreen_NotResults()
         {
             yield return LoadBattle();
             var host = Object.FindFirstObjectByType<ShellBattleHost>();
             Assert.IsNotNull(host);
 
             host.ReportLoss();
-            yield return WaitForScene(ShellScenes.Results);
+            yield return null;
+            yield return null;
 
-            Assert.AreEqual(ShellScenes.Results, SceneManager.GetActiveScene().name);
+            Assert.AreEqual(ShellScenes.Battle, SceneManager.GetActiveScene().name, "Adventure loss stays on the continue screen");
+            Assert.IsNotNull(host.ContinueScreen);
+            Assert.IsTrue(host.ContinueScreen.IsShowing);
             Assert.AreEqual(false, GameFlowManager.Instance.LastBattleWon);
+        }
+
+        [UnityTest]
+        public IEnumerator Continue_ReturnsToWorldStart_WithAFreshBattle()
+        {
+            yield return LoadBattle();
+            var host = Object.FindFirstObjectByType<ShellBattleHost>();
+            host.ReportLoss();
+            yield return null;
+
+            host.ContinueScreen.Continue();
+            float guard = 8f;
+            ShellBattleHost fresh = null;
+            while (guard > 0f)
+            {
+                fresh = Object.FindFirstObjectByType<ShellBattleHost>();
+                if (fresh != null && fresh != host && !fresh.IsFinished) break;
+                guard -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            Assert.AreEqual(ShellScenes.Battle, SceneManager.GetActiveScene().name);
+            Assert.IsNotNull(fresh);
+            Assert.AreNotSame(host, fresh, "World 1 starts again (the Gate replays from its first lock)");
+            Assert.IsFalse(fresh.IsFinished);
+            Assert.IsNull(GameFlowManager.Instance.LastBattleWon);
+            Assert.AreEqual(1, AdventureSessionService.Current.Continues);
         }
 
         [UnityTest]
@@ -75,10 +107,12 @@ namespace NeonRecall.Tests.PlayMode
         public IEnumerator Quit_GoesToTitle()
         {
             yield return LoadBattle();
-            Object.FindFirstObjectByType<ShellBattleHost>().ReportLoss();
-            yield return WaitForScene(ShellScenes.Results);
+            var host = Object.FindFirstObjectByType<ShellBattleHost>();
+            host.ReportLoss();
+            yield return null;
 
-            GameFlowManager.Instance.ReturnToTitle();
+            // No world map yet, so Quit to map goes to Title.
+            host.ContinueScreen.QuitToMap();
             yield return WaitForScene(ShellScenes.Title);
 
             Assert.AreEqual(ShellScenes.Title, SceneManager.GetActiveScene().name);

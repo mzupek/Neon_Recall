@@ -2,7 +2,8 @@
     "name": "NeonRecall.EditModeTests",
     "rootNamespace": "NeonRecall.Tests.EditMode",
     "references": [
-        "NeonRecall"
+        "NeonRecall",
+        "AdventureLens.Core"
     ],
     "includePlatforms": [
         "Editor"

@@ -72,6 +72,7 @@ MonoBehaviour:
     key: world-1
     name: World 1
     order: 1
+    entrySceneId: 
   stages:
   - id: 41f22efa-b53c-428a-84af-33f3d874561f
     key: the_gate
@@ -154,6 +155,68 @@ MonoBehaviour:
     moduleId: memory_pad
     sceneId: 9272113e-6dd2-48cd-a437-35c5a2659720
     tuningProfileId: 80b4ff4b-3975-4e2a-986e-757936036f82
+    moduleParams:
+    - key: rounds
+      kind: 0
+      numberValue: 3
+      boolValue: 0
+      stringValue: 
+    - key: locks
+      kind: 0
+      numberValue: 3
+      boolValue: 0
+      stringValue: 
+    - key: patternLengthLock1
+      kind: 0
+      numberValue: 3
+      boolValue: 0
+      stringValue: 
+    - key: patternLengthLock2
+      kind: 0
+      numberValue: 4
+      boolValue: 0
+      stringValue: 
+    - key: patternLengthLock3
+      kind: 0
+      numberValue: 5
+      boolValue: 0
+      stringValue: 
+    - key: startPattern
+      kind: 2
+      numberValue: 0
+      boolValue: 0
+      stringValue: 1-5-7
+    - key: missDamage
+      kind: 0
+      numberValue: 10
+      boolValue: 0
+      stringValue: 
+    - key: missResetsCurrentLock
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+    - key: openedLocksPersist
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+    - key: watchReplaysAfterLock
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+    - key: showHeroHpNextToLockStrip
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+    - key: winGoesToResults
+      kind: 1
+      numberValue: 0
+      boolValue: 1
+      stringValue: 
+    moduleParamsBaked: 1
     enemyIds:
     - 8de82c52-bb8b-4af0-b2a0-e81271131b57
     onWin: []
@@ -166,6 +229,8 @@ MonoBehaviour:
     moduleId: hover_test
     sceneId: 
     tuningProfileId: 
+    moduleParams: []
+    moduleParamsBaked: 0
     enemyIds: []
     onWin:
     - kind: 0

@@ -18,6 +18,7 @@ namespace NeonRecall.Tests.PlayMode
             Time.timeScale = 1f;
             InputContextService.ResetForTests();
             ProgressionService.ResetForTests();
+            AdventureSessionService.ResetForTests();
 #if UNITY_EDITOR
             UnityEditor.SessionState.SetBool("NeonRecall.PresentationPass.Armed", false);
             UnityEditor.SessionState.SetBool("ShellFlowSmoke.Armed", false);
@@ -499,7 +500,7 @@ namespace NeonRecall.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator LossPath_ReachesResults()
+        public IEnumerator LossPath_ShowsContinueScreen_NotResults()
         {
             yield return LoadBattle();
             var enc = GateDroneEncounter.Active;
@@ -540,9 +541,17 @@ namespace NeonRecall.Tests.PlayMode
                 yield return null;
             }
 
-            yield return WaitForScene(ShellScenes.Results);
-            Assert.AreEqual(ShellScenes.Results, SceneManager.GetActiveScene().name);
+            // Adventure: 0 life shows the continue screen (Continue to world start, or Quit to map).
+            yield return null;
+            var host = Object.FindFirstObjectByType<ShellBattleHost>();
+            Assert.IsNotNull(host);
+            Assert.IsTrue(host.IsFinished, "the loss should have finished the battle");
+            Assert.AreEqual(ShellScenes.Battle, SceneManager.GetActiveScene().name);
+            Assert.IsNotNull(host.ContinueScreen);
+            Assert.IsTrue(host.ContinueScreen.IsShowing);
             Assert.AreEqual(false, GameFlowManager.Instance.LastBattleWon);
+            Assert.IsNotNull(enc.Runner);
+            Assert.AreEqual(AdventureLens.Core.Flow.EncounterExit.ContinueScreen, enc.Runner.Outcome.Exit);
         }
 
         private static IEnumerator TapThroughCue(string cueId, List<string> sequence, bool alreadyOnCue = false)

@@ -144,6 +144,7 @@ namespace NeonRecall.Game.Modes
         {
             LogTimestamp("[GameFlowManager] StartNewGame called");
             ResetRunState();
+            NeonRecall.Shell.Framework.AdventureSessionService.StartNew();
             NeonRecall.Shell.Framework.GateDroneBootFlags.MarkFreshStart();
             // Shell flow: Title → Battle. Backstory/Walk are skipped (Walk stays in project).
             LogTimestamp($"[GameFlowManager] Shell route → {SCENE_PUZZLE}");
@@ -335,6 +336,50 @@ namespace NeonRecall.Game.Modes
             LoadScene(SCENE_RESULTS);
         }
         
+        /// <summary>Adventure loss: remember it without leaving the battle (the continue screen is showing).</summary>
+        public void RecordEncounterLoss()
+        {
+            LastBattleWon = false;
+            Debug.Log("[GameFlowManager] Encounter failed → continue screen");
+        }
+
+        /// <summary>
+        /// Continue (Adventure, unlimited): back to the world start. Flags and cleared encounters are kept,
+        /// hearts and Echo refill at the next encounter start, and in-world encounter progress resets.
+        /// Until the world map (Step 8) and worlds[].entrySceneId (export 3.1) exist, World 1 starts on the
+        /// Adventure entry route (Title → Battle), so the Gate Drone is replayed from its first lock.
+        /// </summary>
+        public void ContinueFromWorldStart()
+        {
+            var target = NeonRecall.Shell.Framework.AdventureSessionService.ContinueToWorldStart(NeonRecall.Title.NeonRecallContent.GateDroneEncounterKey);
+            LastBattleWon = null;
+            PlayerHP = PlayerMaxHP;
+            if (Time.timeScale <= 0f) Time.timeScale = 1f;
+            GameStateService.Instance.Resume();
+            // The intro comic shows once per save: the replay goes straight to the encounter.
+            NeonRecall.Shell.Framework.GateDroneBootFlags.MarkRetry();
+            if (target.HasScene)
+            {
+                Debug.Log($"[GameFlowManager] World start scene {target.SceneId} has no Unity route yet (Step 7/8); using the Adventure entry route");
+            }
+
+            LogTimestamp("[GameFlowManager] Continue → world start (Battle)");
+            GameStateService.Instance.GoBattle(fade: true);
+        }
+
+        /// <summary>Quit from the continue screen: to the world map, or Title until the map exists. Same save either way.</summary>
+        public void QuitToMap()
+        {
+            if (NeonRecall.Shell.Framework.StageMapService.IsAvailable)
+            {
+                NeonRecall.Shell.Framework.StageMapService.OpenStage(null);
+                return;
+            }
+
+            Debug.Log("[GameFlowManager] Quit to map → Title (no world map yet)");
+            ReturnToTitle();
+        }
+
         public void RetryAdventure()
         {
             Debug.Log("[GameFlowManager] Retry → Battle (same Gate Drone encounter)");

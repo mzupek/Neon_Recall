@@ -3,6 +3,7 @@
     "rootNamespace": "NeonRecall.Tests.PlayMode",
     "references": [
         "NeonRecall",
+        "AdventureLens.Core",
         "Unity.TextMeshPro",
         "UnityEngine.UI"
     ],

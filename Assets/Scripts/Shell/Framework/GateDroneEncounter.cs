@@ -3,7 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using AdventureLens.Core.Content;
+using AdventureLens.Core.Flow;
 using AdventureLens.Core.Life;
+using AdventureLens.Core.Puzzles.MemoryPad;
 using NeonRecall.IndieForge;
 using NeonRecall.Title;
 using NeonRecall.Shell.GateHack;
@@ -11,8 +14,9 @@ using NeonRecall.Shell.GateHack;
 namespace NeonRecall.Shell.Framework
 {
     /// <summary>
-    /// Gate Drone battle: MemoryGameCore + pad/HUD + presentation seam.
-    /// Rules and routing stay in the core/host; StoryboardBattlePresenter is cues only.
+    /// Gate Drone battle, run by the Core EncounterRunner (Brief, Intro, Ready, Play, Resolve, Outro,
+    /// Effects, Return) with the Core memory_pad module, its rules baked from Forge. This class is the
+    /// Neon Recall presentation: pad, lock strip, HUD and storyboard cues. StoryboardBattlePresenter is cues only.
     /// </summary>
     public sealed class GateDroneEncounter : MonoBehaviour, IEncounter, IBattleSession, IEncounterContext
     {
@@ -33,6 +37,7 @@ namespace NeonRecall.Shell.Framework
         private Combatant _hero;
         private Combatant _enemy;
         private PlayerLife _life;
+        private EncounterRunner _runner;
         private RectTransform _uiRoot;
         private Coroutine _flow;
         private bool _running;
@@ -49,6 +54,9 @@ namespace NeonRecall.Shell.Framework
 
         /// <summary>The hero's one life (baked Forge settings.playerLife), shared by core, hero and HUD.</summary>
         public IPlayerLife Life => _life;
+
+        /// <summary>The Core runner driving this encounter (Step 4).</summary>
+        public EncounterRunner Runner => _runner;
 
         public ShellBattleHost Host => _host;
         public ShellHud Hud => _hud;
@@ -68,9 +76,8 @@ namespace NeonRecall.Shell.Framework
 
         public void Begin()
         {
-            var loader = GameDefinitionLoader.LoadOrThrow();
-            var config = EncounterConfig.FromDefinition(loader);
-            Begin(config, this);
+            // Step 4: rules come from the baked ContentDatabase; definition.json is an editor-only fallback.
+            Begin(EncounterConfig.Load(NeonRecallContent.GateDroneEncounterKey), this);
         }
 
         public void Begin(EncounterConfig config, IEncounterContext ctx)
@@ -90,9 +97,22 @@ namespace NeonRecall.Shell.Framework
             // Step 3: one PlayerLife from the baked Forge content (NeonRecallContent.asset), shared by the
             // core, the hero Combatant and the hearts HUD. Miss damage comes from the encounter's tuning.
             var content = NeonRecallContent.Database;
-            _life = NeonRecallLife.CreateForEncounter(content, NeonRecallContent.DifficultyKey);
             var memory = WithMissDamage(_config.Memory, NeonRecallLife.MissDamage(content, NeonRecallContent.GateDroneEncounterKey, _config.Memory.missDamage));
-            _core = new MemoryGameCore(memory, _life);
+
+            // Step 4: the Core runner briefs the encounter: a fresh life (refilled at encounter start) and
+            // the memory_pad module built for it. A world-start replay skips a Gate already won.
+            _runner = new EncounterRunner(AdventureSessionService.Current,
+                () => _life = NeonRecallLife.CreateForEncounter(content, NeonRecallContent.DifficultyKey));
+            if (!_runner.Begin(NeonRecallContent.GateDroneEncounterKey, life => new MemoryPadModule(MemoryGameCore.ToSettings(memory), life)))
+            {
+                Debug.Log("[GateDroneEncounter] Gate already won this session; world-start replay does not refight it.");
+                _running = false;
+                _completed = true;
+                if (_host != null) _host.ReportAlreadyCleared();
+                return;
+            }
+
+            _core = new MemoryGameCore(memory, (MemoryPadModule)_runner.Module);
             _hero = new Combatant(_config.HeroId ?? "char-hero", _life);
             // Enemy HP may be authored for future fights; ignored for Gate Drone win.
             _enemy = new Combatant(_config.EnemyId ?? "char-gate-drone", 20);
@@ -161,7 +181,10 @@ namespace NeonRecall.Shell.Framework
             if (_locks != null) _locks.SetVisible(visible);
         }
 
-        public void Tick() { }
+        public void Tick()
+        {
+            _runner?.Tick(Time.deltaTime);
+        }
 
         public void OnPadPressed(int buttonNumber)
         {
@@ -172,6 +195,8 @@ namespace NeonRecall.Shell.Framework
 
         public void End()
         {
+            // Pause and quit mid-fight: Abort fires no win or lose effects. After Return this is a no-op.
+            if (!_completed) _runner?.Abort();
             _running = false;
             _acceptingInput = false;
             if (_flow != null)
@@ -277,8 +302,10 @@ namespace NeonRecall.Shell.Framework
             yield return _presenter.CoPlayBootIntro();
             if (!_running) yield break;
 
+            _runner.IntroDone();
             SetBattleChromeVisible(true);
-            _core.StartEncounter();
+            // READY, SET, HACK is part of the boot intro; the module starts here (Play).
+            _runner.ReadyDone();
             while (_running && _core.Phase != MemoryPhase.Won && _core.Phase != MemoryPhase.Lost)
             {
                 if (_core.Phase == MemoryPhase.Watch)
@@ -418,10 +445,28 @@ namespace NeonRecall.Shell.Framework
             _running = false;
             _acceptingInput = false;
 
+            // Outro done (the win or lose cue was tapped through): the runner runs the encounter's own
+            // onWin or onLose list through the effect engine and picks the exit.
+            var exit = won ? EncounterExit.Results : EncounterExit.ContinueScreen;
+            if (_runner != null && _runner.State == EncounterRunnerState.Outro)
+            {
+                _runner.OutroDone();
+                var outcome = _runner.Outcome;
+                won = outcome.Won;
+                exit = outcome.Exit;
+                foreach (var deferred in outcome.Effects.Deferred)
+                {
+                    Debug.LogWarning($"[GateDroneEncounter] Effect {deferred.kind} ({deferred.targetId}) has no handler until Step 6; not applied.");
+                }
+
+                Debug.Log($"[GateDroneEncounter] Runner done won={won} exit={exit} misses={outcome.Misses} damage={outcome.DamageTaken} " +
+                          $"effectsApplied={outcome.Effects.Applied.Count} deferred={outcome.Effects.Deferred.Count}");
+            }
+
             var result = new EncounterResult
             {
                 Won = won,
-                NextRouteHint = "Results"
+                NextRouteHint = exit == EncounterExit.Results ? "Results" : exit.ToString()
             };
             if (won) result.Rewards.Flags.Add("gate_drone_cleared");
             NeonRecallLifeReport.Record(_life);
@@ -432,7 +477,8 @@ namespace NeonRecall.Shell.Framework
 
             if (_host != null)
             {
-                if (won) _host.ReportWin();
+                if (exit == EncounterExit.Results) _host.ReportWin();
+                else if (exit == EncounterExit.GameOver) _host.ReportGameOver();
                 else _host.ReportLoss();
             }
         }

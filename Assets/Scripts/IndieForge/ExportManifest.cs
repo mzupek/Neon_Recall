@@ -13,6 +13,9 @@ namespace NeonRecall.IndieForge
         public List<ExportClip> clips = new List<ExportClip>();
         public List<ExportPreset> presets = new List<ExportPreset>();
         public List<ExportStoryboardRef> storyboards = new List<ExportStoryboardRef>();
+
+        /// <summary>Manifest v3 art list (Forge visualAssets). Fills in art the storyboard sidecar does not list.</summary>
+        public List<StoryboardAsset> visualAssets = new List<StoryboardAsset>();
     }
 
     [Serializable]

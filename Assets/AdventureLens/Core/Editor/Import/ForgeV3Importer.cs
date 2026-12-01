@@ -158,6 +158,7 @@ namespace AdventureLens.Core.Editor.Import
                 ReadEnemies();
                 ReadAttackTables();
                 ReadTuningProfiles();
+                BakeModuleParams();
                 ReadTriggers();
                 ReadNpcs();
                 ReadDialogues();
