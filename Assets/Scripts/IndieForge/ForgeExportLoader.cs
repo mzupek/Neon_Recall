@@ -1,3 +1,4 @@
+using NeonRecall.Shell;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -220,7 +221,7 @@ namespace NeonRecall.IndieForge
             };
         }
 
-        internal static StoryboardShot MapShot(ExportShot src)
+        public static StoryboardShot MapShot(ExportShot src)
         {
             var shot = new StoryboardShot
             {
@@ -292,7 +293,87 @@ namespace NeonRecall.IndieForge
                 });
             }
 
+            shot.callouts = MapCallouts(src.callouts);
             return shot;
+        }
+
+        /// <summary>
+        /// Map exported shot callouts: sort by 0-based order (array index when order is missing),
+        /// skip empty text, apply safe defaults. startMs/durationMs are ignored.
+        /// </summary>
+        public static List<StoryboardCallout> MapCallouts(IList<ExportCallout> src)
+        {
+            var mapped = new List<(StoryboardCallout callout, int index, int order)>();
+            if (src != null)
+            {
+                for (int i = 0; i < src.Count; i++)
+                {
+                    var item = MapCallout(src[i], i);
+                    if (item != null) mapped.Add((item, i, item.order));
+                }
+            }
+
+            mapped.Sort((a, b) =>
+            {
+                int cmp = a.order.CompareTo(b.order);
+                return cmp != 0 ? cmp : a.index.CompareTo(b.index);
+            });
+
+            var list = new List<StoryboardCallout>(mapped.Count);
+            for (int i = 0; i < mapped.Count; i++) list.Add(mapped[i].callout);
+            return list;
+        }
+
+        public static StoryboardCallout MapCallout(ExportCallout src, int arrayIndex = 0)
+        {
+            if (src == null) return null;
+            var text = src.text != null ? src.text.Trim() : "";
+            if (string.IsNullOrEmpty(text))
+            {
+                Debug.LogWarning($"[ForgeExportLoader] Skipping callout '{src.id}' with empty text.");
+                return null;
+            }
+
+            var anchor = SanitizeAnchor(src.anchor);
+            var kind = ParseKind(src.kind);
+            var callout = new StoryboardCallout
+            {
+                id = src.id,
+                kind = kind,
+                text = text,
+                anchorX = anchor.x,
+                anchorY = anchor.y,
+                order = src.order ?? arrayIndex,
+                speakerCharacterId = src.speakerCharacterId,
+                fontRef = src.fontRef,
+                paletteRef = src.paletteRef,
+                styleKey = src.styleKey,
+                dialogueId = src.dialogueId,
+                lineId = src.lineId,
+                tailTargetKind = kind == StoryboardCalloutKind.Caption ? null : src.tailTargetKind,
+                tailTargetId = kind == StoryboardCalloutKind.Caption ? null : src.tailTargetId,
+                tailLayerId = kind == StoryboardCalloutKind.Caption ? null : src.tailLayerId
+            };
+            return callout;
+        }
+
+        public static StoryboardCalloutKind ParseKind(string kind)
+        {
+            if (string.IsNullOrEmpty(kind)) return StoryboardCalloutKind.Bubble;
+            switch (kind.Trim().ToLowerInvariant())
+            {
+                case "caption": return StoryboardCalloutKind.Caption;
+                case "thought": return StoryboardCalloutKind.Thought;
+                case "bubble": return StoryboardCalloutKind.Bubble;
+                default:
+                    return StoryboardCalloutKind.Bubble;
+            }
+        }
+
+        public static Vector2 SanitizeAnchor(ExportCalloutAnchor anchor)
+        {
+            if (anchor == null) return new Vector2(0.5f, 0.2f);
+            return PhoneLayout.Callout.SanitizeAnchor(new Vector2(anchor.x, anchor.y));
         }
 
         private void IndexStoryboard()

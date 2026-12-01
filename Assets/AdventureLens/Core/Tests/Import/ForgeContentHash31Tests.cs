@@ -185,6 +185,47 @@ namespace AdventureLens.Core.Tests.Import
         }
 
         [Test]
+        public void Adding_Storyboard_Callouts_Does_Not_Change_Content_Hash()
+        {
+            var root = LoadFixture();
+            var beforeLines = FileLines(root);
+            beforeLines.AddRange(ForgeContentHash.CollectBlocks(root));
+            Assert.AreEqual(ForgeHash, ForgeContentHash.Compute(beforeLines));
+            var blockNames = BlockNames(root.ToJson());
+            CollectionAssert.DoesNotContain(blockNames, "block:storyboards");
+            CollectionAssert.DoesNotContain(blockNames, "block:callouts");
+
+            var anchor = JsonNode.NewObject();
+            anchor.Set("x", JsonNode.NewNumber(0.5));
+            anchor.Set("y", JsonNode.NewNumber(0.2));
+            var callout = JsonNode.NewObject();
+            callout.Set("id", JsonNode.NewString("c1"));
+            callout.Set("kind", JsonNode.NewString("bubble"));
+            callout.Set("text", JsonNode.NewString("Callout one"));
+            callout.Set("order", JsonNode.NewNumber(0));
+            callout.Set("anchor", anchor);
+            var callouts = JsonNode.NewArray();
+            callouts.Add(callout);
+            var shot = JsonNode.NewObject();
+            shot.Set("id", JsonNode.NewString("shot-fixture"));
+            shot.Set("name", JsonNode.NewString("Screen 1"));
+            shot.Set("callouts", callouts);
+            var shots = JsonNode.NewArray();
+            shots.Add(shot);
+            var board = JsonNode.NewObject();
+            board.Set("id", JsonNode.NewString("sb-fixture"));
+            board.Set("shots", shots);
+            var storyboards = JsonNode.NewArray();
+            storyboards.Add(board);
+            root.Set("storyboards", storyboards);
+
+            var afterLines = FileLines(root);
+            afterLines.AddRange(ForgeContentHash.CollectBlocks(root));
+            Assert.AreEqual(ForgeHash, ForgeContentHash.Compute(afterLines), "callouts are not a contentHash block");
+            CollectionAssert.AreEquivalent(blockNames, BlockNames(root.ToJson()));
+        }
+
+        [Test]
         public void Map_Blocks_Take_Only_Items_With_The_Field()
         {
             var phases = ForgeContentHash.CollectBlocks(JsonParser.Parse(

@@ -45,6 +45,35 @@ namespace NeonRecall.IndieForge
         public List<StoryboardCameraKey> camera = new List<StoryboardCameraKey>();
         public List<StoryboardEffectKey> effects = new List<StoryboardEffectKey>();
         public List<StoryboardBackgroundKey> backgroundKeys = new List<StoryboardBackgroundKey>();
+        public List<StoryboardCallout> callouts = new List<StoryboardCallout>();
+    }
+
+    public enum StoryboardCalloutKind
+    {
+        Bubble,
+        Caption,
+        Thought
+    }
+
+    /// <summary>Runtime callout after import. Timed export fields are not carried over.</summary>
+    [Serializable]
+    public class StoryboardCallout
+    {
+        public string id;
+        public StoryboardCalloutKind kind = StoryboardCalloutKind.Bubble;
+        public string text;
+        public float anchorX = 0.5f;
+        public float anchorY = 0.2f;
+        public int order;
+        public string speakerCharacterId;
+        public string fontRef;
+        public string paletteRef;
+        public string styleKey;
+        public string dialogueId;
+        public string lineId;
+        public string tailTargetKind;
+        public string tailTargetId;
+        public string tailLayerId;
     }
 
     [Serializable]

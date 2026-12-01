@@ -182,5 +182,151 @@ namespace NeonRecall.Shell
                 return new NormRect(col * (w + PadColGap), 1f - (row + 1) * h - row * PadRowGap, w, h);
             }
         }
+
+        // ---------- Shot callouts (World 1 cutscenes) ----------
+
+        public const float CalloutFontSize = 36f;
+        public const float CalloutFontSizeMax = 40f;
+        public const float CalloutMinFontSize = 28f;
+        public const float CalloutMaxWidthFrac = 0.62f;
+        public const float CalloutSideMargin = 24f;
+        public const float CalloutPadX = 28f;
+        public const float CalloutPadY = 20f;
+        public const float CalloutSpeakerHeight = 28f;
+        public const float CalloutMarkerSize = 28f;
+        /// <summary>Bottom of the allowed callout region, as a fraction of safe height (clears World1.Prompt).</summary>
+        public const float CalloutPromptClearFrac = 0.14f;
+        /// <summary>Top of the allowed callout region, as a fraction of safe height (clears World1.Title).</summary>
+        public const float CalloutTopClearFrac = 0.88f;
+        public static readonly Vector2 CalloutDefaultAnchor = new Vector2(0.5f, 0.2f);
+
+        public struct CalloutBox
+        {
+            public Rect Rect;
+            public Vector2 SafeRef;
+            public Vector2 TailFrom;
+            public Vector2 TailTo;
+            public bool HasTail;
+            public float FontSize;
+            public float MaxWidth;
+        }
+
+        /// <summary>Layout helpers for Zelda-style shot callouts, in safe-area reference units.</summary>
+        public static class Callout
+        {
+            public const float FontSize = CalloutFontSize;
+            public const float FontSizeMax = CalloutFontSizeMax;
+            public const float MinFontSize = CalloutMinFontSize;
+            public const float MaxWidthFrac = CalloutMaxWidthFrac;
+            public const float SideMargin = CalloutSideMargin;
+            public const float PadX = CalloutPadX;
+            public const float PadY = CalloutPadY;
+            public const float SpeakerHeight = CalloutSpeakerHeight;
+            public const float MarkerSize = CalloutMarkerSize;
+            public const float PromptClearFrac = CalloutPromptClearFrac;
+            public const float TopClearFrac = CalloutTopClearFrac;
+
+            public static Vector2 SanitizeAnchor(Vector2 anchor)
+            {
+                if (float.IsNaN(anchor.x) || float.IsNaN(anchor.y) || float.IsInfinity(anchor.x) || float.IsInfinity(anchor.y)
+                    || anchor.x < 0f || anchor.x > 1f || anchor.y < 0f || anchor.y > 1f)
+                {
+                    return CalloutDefaultAnchor;
+                }
+
+                return anchor;
+            }
+
+            /// <summary>Stage-normalized (x right, y down) to safe-area units (origin bottom-left) through a 16:9 envelope stage.</summary>
+            public static Vector2 StageToSafe(Vector2 anchorYDown, Vector2 safeRef, int screenW, int screenH, Rect safePx)
+            {
+                anchorYDown = SanitizeAnchor(anchorYDown);
+                screenW = Mathf.Max(1, screenW);
+                screenH = Mathf.Max(1, screenH);
+                var stageW = Mathf.Max(screenW, screenH * (RefWidth / RefHeight));
+                var stageH = Mathf.Max(screenH, screenW * (RefHeight / RefWidth));
+                var stageX = (screenW - stageW) * 0.5f;
+                var stageY = (screenH - stageH) * 0.5f;
+                var sx = stageX + anchorYDown.x * stageW;
+                var sy = stageY + (1f - anchorYDown.y) * stageH;
+                var scale = Mathf.Max(0.0001f, ScaleFactor(screenW, screenH));
+                return new Vector2((sx - safePx.x) / scale, (sy - safePx.y) / scale);
+            }
+
+            public static float MaxWidth(Vector2 safeRef) => safeRef.x * MaxWidthFrac;
+
+            public static CalloutBox Place(
+                Vector2 safeRef,
+                Vector2 anchorYDown,
+                string text,
+                bool hasSpeaker,
+                bool hasMarker,
+                bool wantTail,
+                Vector2? tailAnchorYDown,
+                int screenW,
+                int screenH,
+                Rect safePx)
+            {
+                var font = FontSize;
+                var maxW = MaxWidth(safeRef);
+                var chars = string.IsNullOrEmpty(text) ? 1 : text.Length;
+                var natural = chars * font * 0.55f;
+                var innerW = Mathf.Clamp(natural, font * 3f, Mathf.Max(font * 3f, maxW - 2f * PadX));
+                var lines = Mathf.Max(1, Mathf.CeilToInt(natural / Mathf.Max(1f, innerW)));
+                var boxW = Mathf.Clamp(innerW + 2f * PadX, font * 4f, maxW);
+                var boxH = lines * font * 1.25f + 2f * PadY
+                           + (hasSpeaker ? SpeakerHeight : 0f)
+                           + (hasMarker ? MarkerSize * 0.45f : 0f);
+
+                var allowed = AllowedRect(safeRef);
+                var center = StageToSafe(anchorYDown, safeRef, screenW, screenH, safePx);
+                center.x = Mathf.Clamp(center.x, allowed.xMin + boxW * 0.5f, allowed.xMax - boxW * 0.5f);
+                center.y = Mathf.Clamp(center.y, allowed.yMin + boxH * 0.5f, allowed.yMax - boxH * 0.5f);
+                // If the box is larger than the allowed region, pin it inside as far as possible.
+                if (boxW > allowed.width) { boxW = allowed.width; center.x = allowed.center.x; }
+                if (boxH > allowed.height) { boxH = allowed.height; center.y = allowed.center.y; }
+
+                var rect = new Rect(center.x - boxW * 0.5f, center.y - boxH * 0.5f, boxW, boxH);
+                Vector2 tailFrom = center;
+                Vector2 tailTo = center;
+                bool hasTail = false;
+                if (wantTail && tailAnchorYDown.HasValue)
+                {
+                    tailTo = StageToSafe(tailAnchorYDown.Value, safeRef, screenW, screenH, safePx);
+                    tailFrom = ClosestPointOnRect(rect, tailTo);
+                    hasTail = (tailTo - tailFrom).sqrMagnitude > 4f;
+                }
+
+                return new CalloutBox
+                {
+                    Rect = rect,
+                    SafeRef = safeRef,
+                    TailFrom = tailFrom,
+                    TailTo = tailTo,
+                    HasTail = hasTail,
+                    FontSize = font,
+                    MaxWidth = maxW
+                };
+            }
+
+            /// <summary>The region a callout box must stay inside (safe area minus prompt and title bands).</summary>
+            public static Rect AllowedRect(Vector2 safeRef)
+            {
+                var yMin = PromptClearFrac * safeRef.y;
+                var yMax = TopClearFrac * safeRef.y;
+                return Rect.MinMaxRect(SideMargin, yMin, safeRef.x - SideMargin, yMax);
+            }
+
+            public static Vector2 ClosestPointOnRect(Rect rect, Vector2 point)
+            {
+                return new Vector2(Mathf.Clamp(point.x, rect.xMin, rect.xMax), Mathf.Clamp(point.y, rect.yMin, rect.yMax));
+            }
+
+            /// <summary>Convert a safe-area (origin bottom-left) rect's center to a center-anchored child's anchoredPosition.</summary>
+            public static Vector2 SafeCenterToAnchored(Rect rect, Vector2 safeRef)
+            {
+                return new Vector2(rect.center.x - safeRef.x * 0.5f, rect.center.y - safeRef.y * 0.5f);
+            }
+        }
     }
 }

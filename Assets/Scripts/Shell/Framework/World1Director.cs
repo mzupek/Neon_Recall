@@ -60,6 +60,8 @@ namespace NeonRecall.Shell.Framework
         private List<ExportShot> _shots = new List<ExportShot>();
         private int _shotIndex;
         private float _tapReadyAt;
+        private readonly ShotCalloutPlayback _callouts = new ShotCalloutPlayback();
+        private ShotCalloutView _calloutView;
         private bool _lockInLoopRunning;
         private IDisposable _missFeedback;
         private float _bannerUntil;
@@ -83,7 +85,21 @@ namespace NeonRecall.Shell.Framework
         public string StatusText => _status != null ? _status.text : "";
         public string TitleText => _title != null ? _title.text : "";
         public string BannerText => _banner != null ? _banner.text : "";
+        public string PromptText => _prompt != null ? _prompt.text : "";
         public bool IsBannerShowing => _banner != null && _banner.enabled;
+
+        /// <summary>
+        /// Tests only: if set when a World 1 cutscene begins, these callouts replace the first
+        /// shot's list on a copy of that shot (the loaded manifest is never written). Cleared after use.
+        /// </summary>
+        public static List<ExportCallout> PendingTestCallouts { get; set; }
+
+        public ShotCalloutPlayback Callouts => _callouts;
+        public ShotCalloutView CalloutView => _calloutView;
+        public string VisibleCalloutText => _callouts != null ? _callouts.VisibleText : "";
+        public bool CalloutMarkerVisible => _callouts != null && _callouts.ShowAdvanceMarker;
+        public int CalloutIndex => _callouts != null ? _callouts.Index : -1;
+        public int CalloutCount => _callouts != null ? _callouts.Count : 0;
 
         /// <summary>1-based lane marked as lit on screen, 0 when none is lit.</summary>
         public int LitLane
@@ -175,6 +191,15 @@ namespace NeonRecall.Shell.Framework
             if (_flow.State == World1FlowState.Cutscene)
             {
                 _tapReadyAt = Time.unscaledTime + TapDebounceSec;
+                var result = _callouts.Tap();
+                RefreshCalloutUi();
+                if (result == ShotCalloutPlayback.TapResult.CompletedLine
+                    || result == ShotCalloutPlayback.TapResult.NextCallout
+                    || result == ShotCalloutPlayback.TapResult.Ignored)
+                {
+                    return true;
+                }
+
                 if (_shotIndex + 1 < _shots.Count)
                 {
                     _shotIndex++;
@@ -182,6 +207,8 @@ namespace NeonRecall.Shell.Framework
                 }
                 else
                 {
+                    _callouts.Clear();
+                    _calloutView?.Hide();
                     _flow.CompleteCutscene();
                 }
 
@@ -226,6 +253,12 @@ namespace NeonRecall.Shell.Framework
             _lanePanel.gameObject.SetActive(state == World1FlowState.HoverRun);
             _padPanel.gameObject.SetActive(state == World1FlowState.LockIn || state == World1FlowState.LockInOutro);
             _continueTarget.gameObject.SetActive(state == World1FlowState.Cutscene || state == World1FlowState.LockInOutro);
+            if (state != World1FlowState.Cutscene)
+            {
+                _callouts.Clear();
+                _calloutView?.Hide();
+            }
+
             _tapReadyAt = Time.unscaledTime + TapDebounceSec;
             switch (state)
             {
@@ -278,10 +311,44 @@ namespace NeonRecall.Shell.Framework
         private void BeginCutscene(string sceneId)
         {
             _shots = FindShots(sceneId);
+            ApplyPendingTestCallouts();
             _shotIndex = 0;
             _title.text = SceneName(sceneId) ?? "";
             Debug.Log($"[World1] Step {_flow.StepIndex}: cutscene {SceneName(sceneId)} ({sceneId}) shots={_shots.Count}");
             ShowShot();
+        }
+
+        private void ApplyPendingTestCallouts()
+        {
+            var pending = PendingTestCallouts;
+            PendingTestCallouts = null;
+            if (pending == null || _shots.Count == 0) return;
+            _shots[0] = CopyShotWithCallouts(_shots[0], new List<ExportCallout>(pending));
+        }
+
+        /// <summary>Shallow copy so test injection cannot mutate the loaded manifest.</summary>
+        private static ExportShot CopyShotWithCallouts(ExportShot src, List<ExportCallout> callouts)
+        {
+            if (src == null) src = new ExportShot();
+            return new ExportShot
+            {
+                id = src.id,
+                name = src.name,
+                durationSec = src.durationSec,
+                notes = src.notes,
+                aspectRatio = src.aspectRatio,
+                backgroundImage = src.backgroundImage,
+                backgroundFile = src.backgroundFile,
+                backgroundVisualAssetId = src.backgroundVisualAssetId,
+                backgroundClipId = src.backgroundClipId,
+                layers = src.layers,
+                audioTrack = src.audioTrack,
+                audioBlocks = src.audioBlocks,
+                cameraTrack = src.cameraTrack,
+                effectsTrack = src.effectsTrack,
+                backgroundKeys = src.backgroundKeys,
+                callouts = callouts ?? new List<ExportCallout>()
+            };
         }
 
         private void ShowShot()
@@ -303,7 +370,48 @@ namespace NeonRecall.Shell.Framework
             _background.texture = tex;
             _background.color = tex != null ? Color.white : new Color(0.05f, 0.05f, 0.1f, 1f);
             if (tex == null) _status.text = _title.text;
-            SetPrompt("Tap to continue");
+            BeginShotCallouts();
+        }
+
+        private void BeginShotCallouts()
+        {
+            var src = _shotIndex < _shots.Count ? _shots[_shotIndex] : null;
+            var mapped = ForgeExportLoader.MapCallouts(src != null ? src.callouts : null);
+            _callouts.Begin(mapped);
+            RefreshCalloutUi();
+        }
+
+        private void RefreshCalloutUi()
+        {
+            if (_calloutView == null) return;
+            if (_callouts.CurrentPhase == ShotCalloutPlayback.Phase.Idle
+                || _callouts.CurrentPhase == ShotCalloutPlayback.Phase.Done
+                || _callouts.Current == null)
+            {
+                _calloutView.Hide();
+                if (_flow != null && _flow.State == World1FlowState.Cutscene) SetPrompt("Tap to continue");
+                return;
+            }
+
+            SetPrompt("");
+            var shot = _shotIndex < _shots.Count ? _shots[_shotIndex] : null;
+            _calloutView.Show(
+                _callouts.Current,
+                _callouts.VisibleText,
+                _callouts.ShowAdvanceMarker,
+                shot != null ? shot.layers : null,
+                SpeakerName(_callouts.Current.speakerCharacterId));
+        }
+
+        private string SpeakerName(string characterId)
+        {
+            if (string.IsNullOrEmpty(characterId) || _loader?.Manifest?.characters == null) return null;
+            foreach (var c in _loader.Manifest.characters)
+            {
+                if (c != null && c.id == characterId && !string.IsNullOrEmpty(c.name)) return c.name;
+            }
+
+            return null;
         }
 
         private void BeginHoverUi()
@@ -443,6 +551,11 @@ namespace NeonRecall.Shell.Framework
         {
             if (_flow == null) return;
             if (_banner != null && _banner.enabled && Time.unscaledTime > _bannerUntil) _banner.enabled = false;
+            if (_flow.State == World1FlowState.Cutscene && _callouts.CurrentPhase == ShotCalloutPlayback.Phase.Typing)
+            {
+                _callouts.Tick(Time.unscaledDeltaTime);
+                RefreshCalloutUi();
+            }
 
             RefreshInteractable();
 
@@ -533,6 +646,7 @@ namespace NeonRecall.Shell.Framework
             _banner.enabled = false;
             _status = MakeText(_safe, "Status", PhoneLayout.World1.Status, 56);
             _prompt = MakeText(_safe, "Prompt", PhoneLayout.World1.Prompt, 40);
+            _calloutView = ShotCalloutView.Create(_safe, _font);
 
             var controlsGo = new GameObject("Controls", typeof(RectTransform));
             controlsGo.transform.SetParent(_safe, false);

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using NeonRecall.Game.Modes;
+using NeonRecall.IndieForge;
 using NeonRecall.Shell;
 using NeonRecall.Shell.Framework;
 using NeonRecall.UI;
@@ -35,6 +36,7 @@ namespace NeonRecall.Tests.PlayMode
             InputContextService.ResetForTests();
             ProgressionService.ResetForTests();
             AdventureSessionService.ResetForTests();
+            World1Director.PendingTestCallouts = null;
 #if UNITY_EDITOR
             UnityEditor.SessionState.SetBool("NeonRecall.PresentationPass.Armed", false);
             UnityEditor.SessionState.SetBool("ShellFlowSmoke.Armed", false);
@@ -46,16 +48,19 @@ namespace NeonRecall.Tests.PlayMode
         public IEnumerator TearDown()
         {
             Time.timeScale = 1f;
+            World1Director.PendingTestCallouts = null;
             yield return null;
         }
 
         [UnityTest]
         public IEnumerator Tap_Title_Start_Through_Hover_Runs_LockIns_Mentor_TwoPhase_Gate_To_Results()
         {
-            yield return StartFromTitle();
+            yield return StartFromTitle(ThreeFixtureCallouts());
             var db = AdventureSessionService.Current.Content;
             var hover = db.FindEncounter("enc-hover-test");
             var gate = db.FindEncounter("enc-gate-drone");
+
+            yield return DriveIntroCallouts(new[] { "Callout one", "Callout two", "Callout three" });
 
             var stats = new WalkStats();
             yield return DriveWorld1ToBattle(stats);
@@ -289,8 +294,95 @@ namespace NeonRecall.Tests.PlayMode
             public int CueTaps;
         }
 
-        private static IEnumerator StartFromTitle()
+        /// <summary>
+        /// Fixture in the Forge 3.1 callout shape (EXPORT.md, 35ffa50 / 6b34b77): required
+        /// order (equals array index), id, kind, text, anchor; no startMs, durationMs or
+        /// calloutAdvance; unset optional keys left out. Generic text only — no story lines,
+        /// and no writes into Forge export files.
+        /// </summary>
+        private static List<ExportCallout> ThreeFixtureCallouts()
         {
+            return new List<ExportCallout>
+            {
+                new ExportCallout
+                {
+                    anchor = new ExportCalloutAnchor { x = 0.5f, y = 0.25f },
+                    id = "callout-1",
+                    kind = "bubble",
+                    order = 0,
+                    text = "Callout one"
+                },
+                new ExportCallout
+                {
+                    anchor = new ExportCalloutAnchor { x = 0.5f, y = 0.18f },
+                    id = "callout-2",
+                    kind = "caption",
+                    order = 1,
+                    text = "Callout two"
+                },
+                new ExportCallout
+                {
+                    anchor = new ExportCalloutAnchor { x = 0.55f, y = 0.3f },
+                    id = "callout-3",
+                    kind = "thought",
+                    order = 2,
+                    text = "Callout three"
+                }
+            };
+        }
+
+        /// <summary>
+        /// Tap through a 3-callout intro shot on the real continue target: one visible at a time,
+        /// text in order, and the shot index advances only after the last line.
+        /// </summary>
+        private static IEnumerator DriveIntroCallouts(string[] expected)
+        {
+            var d = World1Director.Active;
+            Assert.IsNotNull(d);
+            Assert.AreEqual(World1FlowState.Cutscene, d.Flow.State);
+            Assert.AreEqual(0, d.ShotIndex, "the intro starts on the first shot");
+            Assert.AreEqual(expected.Length, d.CalloutCount, "fixture callouts were injected on a copy of the intro shot");
+            var startShot = d.ShotIndex;
+            var shotCount = d.ShotCount;
+
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.AreEqual(startShot, d.ShotIndex, "the shot must not advance before the last callout");
+                Assert.AreEqual(World1FlowState.Cutscene, d.Flow.State);
+                Assert.IsNotNull(d.CalloutView);
+                Assert.IsTrue(d.CalloutView.Root.gameObject.activeInHierarchy, "exactly one callout view is showing");
+                if (d.Callouts.CurrentPhase == ShotCalloutPlayback.Phase.Typing)
+                {
+                    yield return Tap(d.ContinueTarget.gameObject, $"complete callout {i + 1} typewriter");
+                    yield return new WaitForSecondsRealtime(TapSettleSec);
+                }
+
+                Assert.AreEqual(expected[i], d.VisibleCalloutText, "callout text in fixture order");
+                Assert.AreEqual(expected[i], d.CalloutView.VisibleText);
+                Assert.IsTrue(d.CalloutMarkerVisible, "▼ after the line is complete");
+                Assert.AreEqual("", d.PromptText, "▼ replaces 'Tap to continue' while callouts remain");
+                Assert.AreEqual(startShot, d.ShotIndex);
+                yield return Tap(d.ContinueTarget.gameObject, i + 1 < expected.Length
+                    ? $"advance to callout {i + 2}"
+                    : "advance the shot after the last callout");
+                yield return new WaitForSecondsRealtime(TapSettleSec);
+            }
+
+            if (shotCount > 1)
+            {
+                Assert.AreEqual(startShot + 1, d.ShotIndex, "the intro shot advances only after the last callout");
+                Assert.AreEqual(World1FlowState.Cutscene, d.Flow.State);
+                Assert.AreEqual(0, d.CalloutCount, "later intro shots keep their authored (empty) callouts");
+            }
+            else
+            {
+                Assert.AreNotEqual(World1FlowState.Cutscene, d.Flow.State, "a one-shot cutscene completes after the last callout");
+            }
+        }
+
+        private static IEnumerator StartFromTitle(List<ExportCallout> introCallouts = null)
+        {
+            World1Director.PendingTestCallouts = introCallouts;
             var op = SceneManager.LoadSceneAsync(ShellScenes.Title);
             while (op != null && !op.isDone) yield return null;
             TitleMenuController title = null;

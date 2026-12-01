@@ -107,6 +107,43 @@ namespace NeonRecall.IndieForge
         public List<StoryboardCameraKey> cameraTrack = new List<StoryboardCameraKey>();
         public List<StoryboardEffectKey> effectsTrack = new List<StoryboardEffectKey>();
         public List<StoryboardBackgroundKey> backgroundKeys = new List<StoryboardBackgroundKey>();
+        public List<ExportCallout> callouts = new List<ExportCallout>();
+    }
+
+    /// <summary>
+    /// One comic callout on a shot (Forge storyboards[].shots[].callouts[]). Timed fields
+    /// (startMs/durationMs) may still appear in older packs and are tolerated but ignored.
+    /// Playback is Zelda-style and tap-only, ordered by <see cref="order"/>.
+    /// </summary>
+    [Serializable]
+    public class ExportCallout
+    {
+        public string id;
+        public string kind;
+        public string text;
+        public ExportCalloutAnchor anchor;
+        /// <summary>0-based playback order. Missing values fall back to array order.</summary>
+        public int? order;
+        public string speakerCharacterId;
+        public string fontRef;
+        public string paletteRef;
+        public string styleKey;
+        public string dialogueId;
+        public string lineId;
+        public string tailTargetKind;
+        public string tailTargetId;
+        public string tailLayerId;
+        /// <summary>Ignored. Kept so older exports still deserialize.</summary>
+        public float startMs;
+        /// <summary>Ignored. Kept so older exports still deserialize.</summary>
+        public float durationMs;
+    }
+
+    [Serializable]
+    public class ExportCalloutAnchor
+    {
+        public float x;
+        public float y;
     }
 
     /// <summary>
