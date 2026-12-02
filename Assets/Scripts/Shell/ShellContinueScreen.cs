@@ -79,6 +79,10 @@ namespace NeonRecall.Shell
         {
             _chosen = false;
             if (_root != null) _root.SetActive(true);
+            // The overlay CanvasScaler may still be at scale 1 on the same frame the
+            // canvas is created (card 780 / button 660 reference units then spill
+            // off a 640-wide Game view). Flush so buttons sit on screen before a tap.
+            Canvas.ForceUpdateCanvases();
             InputContextService.SetContext(InputContext.Menu);
             var es = EventSystem.current;
             if (es != null && _continue != null) es.SetSelectedGameObject(_continue.gameObject);

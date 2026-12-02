@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using AdventureLens.Core.Life;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace NeonRecall.Shell.Framework
@@ -66,7 +67,7 @@ namespace NeonRecall.Shell.Framework
             if (_overlay != null) _overlay.gameObject.SetActive(active);
             if (_viewport != null) _viewport.gameObject.SetActive(active);
             if (_heartRow != null) _heartRow.gameObject.SetActive(active);
-            if (_cam != null) _cam.enabled = active;
+            if (_cam != null) _cam.enabled = active && _rt != null && _rt.IsCreated();
         }
 
         public void Release()
@@ -116,8 +117,18 @@ namespace NeonRecall.Shell.Framework
             camGo.transform.localPosition = new Vector3(0f, 6.2f, -8.5f);
             camGo.transform.localRotation = Quaternion.Euler(28f, 0f, 0f);
 
-            _rt = new RenderTexture(960, 540, 16);
-            _cam.targetTexture = _rt;
+            // Batchmode -nographics has no GPU. Creating or enabling a target camera logs
+            // "RenderTexture.Create failed" every frame and breaks PlayMode LogAssert.
+            if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+            {
+                _rt = new RenderTexture(960, 540, 16);
+                if (_rt.Create()) _cam.targetTexture = _rt;
+                else
+                {
+                    Destroy(_rt);
+                    _rt = null;
+                }
+            }
 
             var groundColor = new Color(0.12f, 0.16f, 0.22f);
             var laneColors = new[]
@@ -353,7 +364,8 @@ namespace NeonRecall.Shell.Framework
         private void RefreshHearts()
         {
             IPlayerLife life = _run != null ? _run.Life : null;
-            var max = life != null ? Mathf.Clamp(life.MaxHearts, 0, _hearts.Count) : 0;
+            // GetHeart is indexed by current containers (Hearts), not the growth cap (MaxHearts).
+            var max = life != null ? Mathf.Clamp(life.Hearts, 0, _hearts.Count) : 0;
             for (int i = 0; i < _hearts.Count; i++)
             {
                 var img = _hearts[i];

@@ -136,24 +136,34 @@ namespace NeonRecall.Shell.Framework
         {
             if (!IsRunning || _finished) return;
             dt = Math.Max(0f, dt);
-            Distance += Speed * dt;
-            if (InvulnRemaining > 0f) InvulnRemaining = Math.Max(0f, InvulnRemaining - dt);
-            if (Pose != HoverPose.Ride)
+            // Never jump a whole hit window in one step (a hitch or a coarse test
+            // tick would otherwise skip shards and hazards).
+            var maxStep = World1HoverConfig.HitHalfDepth / Math.Max(0.01f, Speed) * 0.5f;
+            while (dt > 0f && IsRunning && !_finished)
             {
-                _poseTime -= dt;
-                if (_poseTime <= 0f) Pose = HoverPose.Ride;
-            }
+                var step = Math.Min(dt, maxStep);
+                dt -= step;
+                Distance += Speed * step;
+                if (InvulnRemaining > 0f) InvulnRemaining = Math.Max(0f, InvulnRemaining - step);
+                if (Pose != HoverPose.Ride)
+                {
+                    _poseTime -= step;
+                    if (_poseTime <= 0f) Pose = HoverPose.Ride;
+                }
 
-            ResolveHits();
-            if (_finished) return;
-            if (Distance >= EndZ && _collected.Count >= _required.Count)
-            {
-                Finish(true);
-            }
-            else if (Distance >= EndZ)
-            {
-                // A required shard was missed (passed the rider). Not a heart cost; the run fails.
-                Finish(false);
+                ResolveHits();
+                if (_finished) return;
+                if (Distance >= EndZ && _collected.Count >= _required.Count)
+                {
+                    Finish(true);
+                    return;
+                }
+                if (Distance >= EndZ)
+                {
+                    // A required shard was missed (passed the rider). Not a heart cost; the run fails.
+                    Finish(false);
+                    return;
+                }
             }
         }
 

@@ -30,6 +30,9 @@ namespace NeonRecall.Tests.PlayMode
     public class World1WalkthroughPlayModeTests
     {
         private const float TapSettleSec = 0.3f; // longer than the 0.25s tap debounce of cards and cues
+
+        /// <summary>Clamped so a hitch cannot burn a multi-minute guard in one frame.</summary>
+        private static float FrameDt => Mathf.Min(Mathf.Max(0f, Time.unscaledDeltaTime), 0.05f);
         private const int TestTimeoutMs = 180000;
 
         private static void UnpauseEditorIfNeeded()
@@ -70,6 +73,18 @@ namespace NeonRecall.Tests.PlayMode
         {
             UnpauseEditorIfNeeded();
             for (int i = 0; i < 3; i++) yield return null;
+        }
+
+        /// <summary>Wait real time (for cue debounce). Frame-capped so a hitch cannot skip the wait, and 3 frames cannot stand in for 0.25s at high batchmode fps.</summary>
+        private static IEnumerator WaitRealtime(float seconds)
+        {
+            float t = Mathf.Max(0f, seconds);
+            while (t > 0f)
+            {
+                UnpauseEditorIfNeeded();
+                t -= FrameDt;
+                yield return null;
+            }
         }
 
         [UnitySetUp]
@@ -239,6 +254,8 @@ namespace NeonRecall.Tests.PlayMode
             var screen = World1Director.Active.ContinueScreen;
             Assert.IsNotNull(screen);
             Assert.IsTrue(screen.IsShowing, "a lock-in miss shows Continue at World Start");
+            Canvas.ForceUpdateCanvases();
+            yield return null;
             yield return Tap(screen.ContinueButton.gameObject, "Continue button after lock-in miss");
 
             yield return WaitForScene(ShellScenes.World1, 15f);
@@ -490,7 +507,7 @@ namespace NeonRecall.Tests.PlayMode
             while ((title == null || title.StartButton == null) && wait > 0f)
             {
                 title = Object.FindFirstObjectByType<TitleMenuController>();
-                wait -= Time.unscaledDeltaTime;
+                wait -= FrameDt;
                 yield return null;
             }
 
@@ -500,7 +517,7 @@ namespace NeonRecall.Tests.PlayMode
             wait = 5f;
             while (GameStateService.Instance != null && GameStateService.Instance.IsLoading && wait > 0f)
             {
-                wait -= Time.unscaledDeltaTime;
+                wait -= FrameDt;
                 yield return null;
             }
 
@@ -516,7 +533,7 @@ namespace NeonRecall.Tests.PlayMode
             float wait = 5f;
             while ((World1Director.Active == null || World1Director.Active.Flow == null) && wait > 0f)
             {
-                wait -= Time.unscaledDeltaTime;
+                wait -= FrameDt;
                 yield return null;
             }
 
@@ -527,7 +544,7 @@ namespace NeonRecall.Tests.PlayMode
             float fade = 3f;
             while (GameStateService.Instance != null && GameStateService.Instance.IsLoading && fade > 0f)
             {
-                fade -= Time.unscaledDeltaTime;
+                fade -= FrameDt;
                 yield return null;
             }
 
@@ -675,7 +692,7 @@ namespace NeonRecall.Tests.PlayMode
                         break;
                 }
 
-                guard -= Time.unscaledDeltaTime;
+                guard -= FrameDt;
             }
 
             Assert.IsNotNull(flow);
@@ -699,7 +716,7 @@ namespace NeonRecall.Tests.PlayMode
                 var d = World1Director.Active;
                 if (d == null || d.Flow == null)
                 {
-                    guard -= Time.unscaledDeltaTime;
+                    guard -= FrameDt;
                     yield return null;
                     continue;
                 }
@@ -721,7 +738,7 @@ namespace NeonRecall.Tests.PlayMode
                     yield return null;
                 }
 
-                guard -= Time.unscaledDeltaTime;
+                guard -= FrameDt;
             }
 
             Assert.Fail("did not reach the restarted hover section");
@@ -737,7 +754,10 @@ namespace NeonRecall.Tests.PlayMode
             foreach (var b in overlay) Assert.IsNotNull(b, "hover overlay button");
             AssertControlsOnScreen(overlay, "hover overlay");
 
-            // Drive the auto-scroll here so PlayMode batchmode is not at the mercy of a 0 unscaledDeltaTime.
+            // Director.Update already advances the run with unscaledDeltaTime. An extra
+            // 0.12s Tick every yield overshoots the whole track at batchmode frame rates
+            // and misses every shard. Only pump if the editor clock is frozen, and never
+            // jump past the next cue (or the finish) so overlay taps can land.
             var cue = run.NextCue();
             if (cue != null && run.Distance + 0.5f >= cue.Z)
             {
@@ -757,8 +777,25 @@ namespace NeonRecall.Tests.PlayMode
 
             if (d.Flow.State == World1FlowState.HoverRun && d.Flow.HoverRun != null && d.Flow.HoverRun.IsRunning)
             {
-                d.Flow.HoverRun.Tick(0.12f);
-                if (d.HoverView != null) d.HoverView.Tick(0.12f);
+                var live = d.Flow.HoverRun;
+                if (Time.unscaledDeltaTime <= 0.00001f)
+                {
+                    float step = 0.02f;
+                    var next = live.NextCue();
+                    if (next != null)
+                    {
+                        float toCue = (next.Z - 0.25f - live.Distance) / Mathf.Max(0.01f, live.Speed);
+                        if (toCue > 0f) step = Mathf.Min(step, toCue);
+                    }
+                    else
+                    {
+                        float toEnd = (live.EndZ - 0.05f - live.Distance) / Mathf.Max(0.01f, live.Speed);
+                        if (toEnd > 0f) step = Mathf.Min(step, toEnd);
+                    }
+
+                    live.Tick(step);
+                    if (d.HoverView != null) d.HoverView.Tick(step);
+                }
             }
 
             yield return null;
@@ -769,7 +806,7 @@ namespace NeonRecall.Tests.PlayMode
             float wait = 8f;
             while (GateDroneEncounter.Active == null && wait > 0f)
             {
-                wait -= Time.unscaledDeltaTime;
+                wait -= FrameDt;
                 yield return null;
             }
 
@@ -781,7 +818,9 @@ namespace NeonRecall.Tests.PlayMode
                 var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
                 if (presenter != null && presenter.IsCuePlaying)
                 {
-                    yield return WaitDebounce();
+                    // CuePlayer's 0.25s debounce is unscaled real time. Three frames is
+                    // not enough at batchmode frame rates; wait the real debounce then tap.
+                    yield return WaitRealtime(CuePlayer.DefaultInputDebounceSec + 0.05f);
                     GameObject target = null;
                     foreach (var img in Object.FindObjectsByType<Image>(FindObjectsSortMode.None))
                     {
@@ -795,7 +834,7 @@ namespace NeonRecall.Tests.PlayMode
                         stats.CueTaps++;
                     }
 
-                    guard -= TapSettleSec;
+                    guard -= FrameDt;
                     continue;
                 }
 
@@ -816,11 +855,17 @@ namespace NeonRecall.Tests.PlayMode
                     yield return null;
                 }
 
-                guard -= Time.unscaledDeltaTime;
+                guard -= FrameDt;
             }
 
             Assert.IsNotNull(enc);
-            Assert.IsTrue(enc.Host.IsFinished, "the Gate finished");
+            var why = enc.Host == null ? "host missing" : "host.IsFinished=false";
+            if (enc.Host != null && !enc.Host.IsFinished)
+            {
+                var p = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
+                why += $" cue={p != null && p.IsCuePlaying} cueId={(p != null ? p.ActiveCueId : null)} pads={stats.PadTaps} cues={stats.CueTaps} hack={stats.SawHack} guard={guard:0.0}";
+            }
+            Assert.IsTrue(enc.Host != null && enc.Host.IsFinished, "the Gate finished: " + why);
             yield return null;
         }
 
@@ -829,7 +874,7 @@ namespace NeonRecall.Tests.PlayMode
             float t = timeout;
             while (SceneManager.GetActiveScene().name != name && t > 0f)
             {
-                t -= Time.unscaledDeltaTime;
+                t -= FrameDt;
                 yield return null;
             }
 

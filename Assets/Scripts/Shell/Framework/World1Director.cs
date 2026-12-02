@@ -638,8 +638,12 @@ namespace NeonRecall.Shell.Framework
             FlushPendingAdvance();
             if (_flow != null && _flow.State == World1FlowState.HoverRun && _flow.HoverRun != null && _flow.HoverRun.IsRunning)
             {
-                _flow.HoverRun.Tick(Time.unscaledDeltaTime);
-                _hoverView?.Tick(Time.unscaledDeltaTime);
+                // A hitch (or the first frame after starting the run) can deliver a
+                // multi-second unscaledDeltaTime. Simulating that in one go jumps
+                // past every shard window and fails the run before a tap can land.
+                var dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
+                _flow.HoverRun.Tick(dt);
+                _hoverView?.Tick(dt);
                 if (_flow.State == World1FlowState.HoverRun) RefreshHover(null);
             }
 
@@ -865,12 +869,16 @@ namespace NeonRecall.Shell.Framework
         private bool IsMentorStep => _flow != null && _flow.CurrentStep != null && _flow.CurrentStep.IsMentor;
 
         /// <summary>
-        /// Empty, clearly marked hooks after the mentor storyboard for Matt's mini-game lines.
-        /// No dialogue is written here.
+        /// Empty hooks after the mentor storyboard for Matt's future mini-game lines.
+        /// No dialogue is written here. Until those lines exist, this is false so the
+        /// 1-shot, 0-callout mentor storyboard advances on a single tap.
         /// </summary>
+        private static bool MentorSlotsHaveContent => false;
+
         private bool TryAdvanceMentorSlot()
         {
             if (!IsMentorStep) return false;
+            if (!MentorSlotsHaveContent) return false;
             if (_mentorSlotIndex < 0)
             {
                 _mentorSlotIndex = 0;
