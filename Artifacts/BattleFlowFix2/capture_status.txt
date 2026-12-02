@@ -1,0 +1,7 @@
+ARMED
+menuOk=True
+vs
+yourturn
+hit
+finisher
+DONE

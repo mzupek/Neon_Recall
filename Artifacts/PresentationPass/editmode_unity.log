@@ -1,0 +1,33 @@
+Unity Editor version:    6000.3.0f1 (d1870ce95baf)
+Branch:                  6000.3/staging
+Build type:              Release
+Batch mode:              YES
+macOS version:           Version 26.6.2 (Build 25G83)
+Darwin version:          25.6.0
+Architecture:            arm64
+Running under Rosetta:   NO
+Available memory:        49152 MB
+Date:                    2026-11-12T16:47:27Z
+[Licensing::Module] Trying to connect to existing licensing client channel...
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-mzupek" at "2026-11-12T16:47:27.14631Z"
+Launching external process: /Applications/Unity/Hub/Editor/6000.3.0f1/Unity.app/Contents/Resources/PackageManager/Server/UnityPackageManager
+
+COMMAND LINE ARGUMENTS:
+/Applications/Unity/Hub/Editor/6000.3.0f1/Unity.app/Contents/MacOS/Unity
+-batchmode
+-nographics
+-projectPath
+/Users/mzupek/Documents/Agencies/1182/Neon_Recall
+-runTests
+-testPlatform
+EditMode
+-assemblyNames
+NeonRecall.EditModeTests
+-testResults
+Artifacts/PresentationPass/editmode_results.xml
+-logFile
+Artifacts/PresentationPass/editmode_unity.log
+-quit
+Successfully changed project path to: /Users/mzupek/Documents/Agencies/1182/Neon_Recall
+/Users/mzupek/Documents/Agencies/1182/Neon_Recall
+[Package Manager] Server process was shutdown

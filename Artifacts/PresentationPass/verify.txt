@@ -1,0 +1,14 @@
+enc=True presenter=True
+fightersVisible=True
+yourTurn=True
+scene=Results
+won=True
+shot=Artifacts/PresentationPass/01_vs.png
+shot=Artifacts/PresentationPass/02_watch_chars.png
+shot=Artifacts/PresentationPass/03_your_turn.png
+shot=Artifacts/PresentationPass/04_hit.png
+shot=Artifacts/PresentationPass/05_miss.png
+shot=Artifacts/PresentationPass/06_finisher.png
+shot=Artifacts/PresentationPass/07_defeat.png
+shot=Artifacts/PresentationPass/08_results.png
+done=ok

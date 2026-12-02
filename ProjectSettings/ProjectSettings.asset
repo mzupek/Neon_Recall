@@ -808,7 +808,7 @@ PlayerSettings:
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
     Standalone: TMP_PRESENT
-    iPhone: TMP_PRESENT;SENTIS_ANALYTICS_ENABLED;APP_UI_EDITOR_ONLY
+    iPhone: TMP_PRESENT;APP_UI_EDITOR_ONLY
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend: {}

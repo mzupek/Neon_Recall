@@ -1,0 +1,10 @@
+ARMED
+EnteredPlayMode
+phase→1
+HIT_SFX=Gate Drone Laser Hit A - Blast Crunch musicClip=bb983f0c-8cda-4961-bc4a-e1a949383dfc battleMusic=True
+phase→2
+phase→3
+armed force miss
+MISS_SFX=Gate Drone Miss A - Laser Whoosh musicClip=bb983f0c-8cda-4961-bc4a-e1a949383dfc battleMusic=True
+phase→4
+DONE ok

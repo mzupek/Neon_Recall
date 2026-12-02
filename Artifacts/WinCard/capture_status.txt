@@ -1,10 +1,10 @@
 ARMED
 EnteredPlayMode
 phase→1
+shot win_mid_anim.png
 mid
+shot win_hold.png
 hold
 phase→2
-phase→3
-phase→4
-DONE ok
-tiltZ=6.7
+FAIL timeout win results
+DONE fail:timeout win results

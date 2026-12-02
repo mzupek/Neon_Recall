@@ -1,0 +1,8 @@
+CAMERA Main Camera depth=-1 clear=SolidColor active=True
+CANVAS BackgroundCanvas mode=ScreenSpaceCamera order=-50 active=True
+CANVAS MainMenuCanvas mode=ScreenSpaceOverlay order=0 active=True
+CANVAS LevelProgressionPanel mode=ScreenSpaceOverlay order=0 active=False
+CANVAS Canvas mode=ScreenSpaceOverlay order=0 active=True
+CANVAS AdventureHUD mode=ScreenSpaceOverlay order=0 active=True
+CANVAS Canvas HUD mode=ScreenSpaceOverlay order=0 active=True
+CANVAS GameOverCanvas mode=ScreenSpaceOverlay order=100 active=False

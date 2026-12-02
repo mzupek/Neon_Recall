@@ -1,0 +1,13 @@
+status=ok
+hitSfx=Gate Drone Laser Hit A - Blast Crunch
+missSfx=Gate Drone Miss A - Laser Whoosh
+battleMusic=bb983f0c-8cda-4961-bc4a-e1a949383dfc
+hitMusicOk=True
+missMusicOk=True
+videoAudioOk=True
+errors=0
+warnings=0
+rawErrors=0
+rawWarnings=1
+--- ERRORS ---
+--- WARNINGS ---

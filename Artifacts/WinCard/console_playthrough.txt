@@ -1,6 +1,5 @@
-status=ok
+status=fail:timeout win results
 errors=0
 warnings=0
-tiltZ=6.7
 --- ERRORS ---
 --- WARNINGS ---

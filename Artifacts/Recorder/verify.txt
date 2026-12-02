@@ -1,0 +1,9 @@
+ARMED
+RECORD_START path=/Users/mzupek/Documents/Agencies/1182/Neon_Recall/Recordings/NeonRecall_LongVerify
+ERRORS=0
+ENCODE_ERRORS=0
+SAW_BATTLE=True
+SAW_RESULTS=True
+FILE=/Users/mzupek/Documents/Agencies/1182/Neon_Recall/Recordings/NeonRecall_LongVerify.mp4
+SIZE=22087649
+RESULT=OK
