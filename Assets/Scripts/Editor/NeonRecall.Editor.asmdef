@@ -2,6 +2,7 @@
     "name": "NeonRecall.Editor",
     "rootNamespace": "NeonRecall",
     "references": [
+        "AdventureLens.Core",
         "NeonRecall",
         "Unity.TextMeshPro",
         "UnityEngine.UI",

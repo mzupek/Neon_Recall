@@ -1,4 +1,5 @@
 using System.Linq;
+using UnityEngine;
 using AdventureLens.Core.Life;
 using AdventureLens.Core.Puzzles;
 using AdventureLens.Core.Puzzles.MemoryPad;
@@ -185,6 +186,138 @@ namespace NeonRecall.Title.Tests
             Assert.IsTrue(module.ReplayWatch());
             Assert.AreEqual(MemoryPadPhase.Watch, module.Phase);
             Assert.AreEqual(0, module.InputIndex);
+        }
+
+        [Test]
+        public void Overlapping_Obstacle_Across_Many_Ticks_Costs_Exactly_One_Heart()
+        {
+            var life = FullLife();
+            var startPoints = life.Points;
+            var startHearts = CountFull(life);
+            var run = new HoverRunModule(0, new[] { 1, 2 });
+            run.Begin(new PuzzleContext { Life = life, Rng = new SeededRng(1) });
+            run.SetEventsForTests(new[]
+            {
+                new HoverTrackEvent { Z = 8f, Lane = 2, Kind = HoverEventKind.LaneBlock }
+            }, endZ: 80f);
+
+            const float step = 0.005f;
+            var ticks = 0;
+            while (run.IsRunning && run.Distance < 20f && ticks++ < 20000)
+            {
+                run.Tick(step);
+            }
+
+            Assert.AreEqual(1, run.DebrisHits, "one obstacle must only register once");
+            Assert.AreEqual(startPoints - life.PointsPerHeart, life.Points);
+            Assert.AreEqual(startHearts - 1, CountFull(life));
+            Assert.IsFalse(life.IsDepleted);
+        }
+
+        [Test]
+        public void Invulnerability_Expires_And_A_Later_Obstacle_Costs_One_More_Heart()
+        {
+            var life = FullLife();
+            var run = new HoverRunModule(0, new[] { 1, 2 });
+            run.Begin(new PuzzleContext { Life = life, Rng = new SeededRng(1) });
+            // Second obstacle is far enough that invuln (1.25s) expires in open space first.
+            var later = 8f + run.Speed * (World1HoverConfig.InvulnSec + 1.0f);
+            run.SetEventsForTests(new[]
+            {
+                new HoverTrackEvent { Z = 8f, Lane = 2, Kind = HoverEventKind.LaneBlock },
+                new HoverTrackEvent { Z = later, Lane = 2, Kind = HoverEventKind.LaneBlock }
+            }, endZ: later + 20f);
+
+            while (run.IsRunning && run.DebrisHits < 1) run.Tick(0.01f);
+            Assert.AreEqual(1, run.DebrisHits);
+            Assert.IsTrue(run.IsInvulnerable);
+            var afterFirst = life.Points;
+
+            var waited = 0f;
+            while (run.IsInvulnerable && waited < World1HoverConfig.InvulnSec + 0.5f)
+            {
+                var step = 0.02f;
+                run.Tick(step);
+                waited += step;
+            }
+
+            Assert.IsFalse(run.IsInvulnerable, "invuln must expire after " + World1HoverConfig.InvulnSec + "s");
+            Assert.AreEqual(afterFirst, life.Points, "no extra damage while invulnerable or in the gap");
+
+            while (run.IsRunning && run.Distance < later + World1HoverConfig.HitHalfDepth + 0.5f) run.Tick(0.01f);
+            Assert.AreEqual(2, run.DebrisHits);
+            Assert.AreEqual(afterFirst - life.PointsPerHeart, life.Points);
+        }
+
+        [Test]
+        public void Two_Stacked_Obstacles_During_Invuln_Still_Cost_One_Heart()
+        {
+            var life = FullLife();
+            var run = new HoverRunModule(0, new[] { 1, 2 });
+            run.Begin(new PuzzleContext { Life = life, Rng = new SeededRng(1) });
+            run.SetEventsForTests(new[]
+            {
+                new HoverTrackEvent { Z = 8f, Lane = 2, Kind = HoverEventKind.LowObstacle },
+                new HoverTrackEvent { Z = 8.4f, Lane = 2, Kind = HoverEventKind.HighObstacle }
+            }, endZ: 40f);
+
+            while (run.IsRunning && run.Distance < 16f) run.Tick(0.005f);
+            Assert.AreEqual(1, run.DebrisHits);
+            Assert.AreEqual(FullLife().Points - life.PointsPerHeart, life.Points);
+        }
+
+        [Test]
+        public void Lane_World_X_Matches_Obstacle_Spawn_X()
+        {
+            Assert.AreEqual(-World1HoverConfig.LaneWidth, World1HoverConfig.LaneWorldX(1), 0.0001f);
+            Assert.AreEqual(0f, World1HoverConfig.LaneWorldX(2), 0.0001f);
+            Assert.AreEqual(World1HoverConfig.LaneWidth, World1HoverConfig.LaneWorldX(3), 0.0001f);
+
+            var canvas = new GameObject("HoverLaneXCanvas", typeof(Canvas));
+            var safe = new GameObject("Safe", typeof(RectTransform)).GetComponent<RectTransform>();
+            safe.SetParent(canvas.transform, false);
+            HoverRunView view = null;
+            try
+            {
+                var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                view = HoverRunView.Create(safe, font, _ => { });
+                var run = new HoverRunModule(0, new[] { 1, 2, 3 });
+                run.Begin(new PuzzleContext { Life = FullLife(), Rng = new SeededRng(1) });
+                run.SetEventsForTests(new[]
+                {
+                    new HoverTrackEvent { Z = 10f, Lane = 1, Kind = HoverEventKind.LowObstacle },
+                    new HoverTrackEvent { Z = 14f, Lane = 2, Kind = HoverEventKind.Shard, Symbol = 1 },
+                    new HoverTrackEvent { Z = 18f, Lane = 3, Kind = HoverEventKind.HighObstacle }
+                }, endZ: 40f);
+                view.Bind(run);
+                run.Tick(0.02f);
+                view.Tick(0.02f);
+
+                Assert.AreEqual(3, view.SpawnedEvents.Count);
+                for (int i = 0; i < run.Events.Count; i++)
+                {
+                    var e = run.Events[i];
+                    var pos = view.SpawnedEvents[i].transform.localPosition;
+                    Assert.AreEqual(World1HoverConfig.LaneWorldX(e.Lane), pos.x, 0.0001f, "event " + i + " lane " + e.Lane);
+                    Assert.AreEqual(e.Z - run.Distance, pos.z, 0.05f);
+                }
+            }
+            finally
+            {
+                if (view != null) Object.DestroyImmediate(view.gameObject);
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        private static int CountFull(PlayerLife life)
+        {
+            int n = 0;
+            for (int i = 0; i < life.Hearts; i++)
+            {
+                if (life.GetHeart(i) == HeartState.Full) n++;
+            }
+
+            return n;
         }
 
         private static HoverRunModule BeginRun(int runIndex)

@@ -300,10 +300,30 @@ namespace NeonRecall.Shell.Framework
             if (IsInvulnerable) return;
             DebrisHits++;
             Misses++;
-            if (_life != null) _life.Damage(World1HoverConfig.DebrisDamage);
+            if (_life != null)
+            {
+                // Always one heart, even if the baked pointsPerHeart is not 20.
+                var dmg = _life.PointsPerHeart > 0 ? _life.PointsPerHeart : World1HoverConfig.DebrisDamage;
+                _life.Damage(dmg);
+            }
+
             InvulnRemaining = World1HoverConfig.InvulnSec;
             DebrisHit?.Invoke();
             if (_life != null && _life.IsDepleted) Finish(false);
+        }
+
+        /// <summary>EditMode: replace the track so invuln can expire in open space, or two obstacles can overlap.</summary>
+        public void SetEventsForTests(System.Collections.Generic.IEnumerable<HoverTrackEvent> events, float endZ)
+        {
+            _events.Clear();
+            _cues.Clear();
+            if (events != null)
+            {
+                foreach (var e in events) _events.Add(e);
+            }
+
+            EndZ = endZ;
+            RefreshTargetLane();
         }
 
         private void Finish(bool won)
