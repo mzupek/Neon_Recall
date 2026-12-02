@@ -39,14 +39,15 @@ namespace NeonRecall.Shell.Framework
         private IPlayerLife _hoverLife;
         private int _seed = 1;
 
-        public World1Flow(AdventureSession session, string worldIdOrKey = null, string difficultyKey = null)
+        /// <param name="steps">A subset to play (one map node, or the world intro). Null = the whole World 1 sequence.</param>
+        public World1Flow(AdventureSession session, string worldIdOrKey = null, string difficultyKey = null, IReadOnlyList<World1Step> steps = null)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _db = session.Content;
             _difficultyKey = difficultyKey ?? NeonRecallContent.DifficultyKey;
             var world = _db?.FindWorld(worldIdOrKey) ?? _db?.FindWorld(_db?.header?.startWorldId);
             WorldId = world?.id ?? worldIdOrKey;
-            Steps = World1Sequence.Build(_db, WorldId);
+            Steps = steps ?? World1Sequence.Build(_db, WorldId);
             IsReplay = session.IsWorldStartReplay;
         }
 

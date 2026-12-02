@@ -459,10 +459,10 @@ namespace NeonRecall.UI
             {
                 _primaryButton.onClick.AddListener(() =>
                 {
-                    Debug.Log("[ResultsController] NEXT → Title");
+                    Debug.Log("[ResultsController] NEXT → world map");
                     Time.timeScale = 1f;
                     GameStateService.Instance?.DisarmFadeRaycasts();
-                    flow.ReturnToTitle();
+                    flow.ReturnToMap();
                 });
             }
             else

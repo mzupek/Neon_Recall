@@ -45,8 +45,9 @@ namespace NeonRecall.Shell
         private bool _flourishStarted;
         private Vector2 _logoBasePos;
 
+        /// <summary>A thin world-map save exists on disk (or the legacy prefs marker is set).</summary>
         public static bool HasContinueSave =>
-            PlayerPrefs.GetInt(HasContinueSaveKey, 0) == 1;
+            NeonRecall.Shell.Framework.WorldMapSave.Exists || PlayerPrefs.GetInt(HasContinueSaveKey, 0) == 1;
 
         public Button StartButton => _start;
         public Button ContinueButton => _continue;
@@ -491,7 +492,7 @@ namespace NeonRecall.Shell
 
         private void OnStart()
         {
-            Debug.Log("[TitleMenuController] Start → World 1 (intro, hover runs, lock-ins, mentor, Gate)");
+            Debug.Log("[TitleMenuController] Start → World 1 intro, then the world map");
             Time.timeScale = 1f;
             GameStateService.Instance?.DisarmFadeRaycasts();
             GameFlowManager.Instance.StartNewGame();
@@ -504,9 +505,9 @@ namespace NeonRecall.Shell
                 Debug.Log("[TitleMenuController] Continue ignored (no save)");
                 return;
             }
-            Debug.Log("[TitleMenuController] Continue → new World 1 run (no save yet)");
+            Debug.Log("[TitleMenuController] Continue → saved world map");
             GameStateService.Instance?.DisarmFadeRaycasts();
-            GameFlowManager.Instance.StartNewGame();
+            GameFlowManager.Instance.ContinueSavedGame();
         }
 
         private void OnSettings()

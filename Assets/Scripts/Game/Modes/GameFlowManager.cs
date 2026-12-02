@@ -146,16 +146,25 @@ namespace NeonRecall.Game.Modes
             ResetRunState();
             NeonRecall.Shell.Framework.AdventureSessionService.StartNew();
             NeonRecall.Shell.Framework.GateDroneBootFlags.MarkFreshStart();
-            // Shell flow: Title → World 1 (intro, hover runs + lock-ins, mentor) → Gate (Battle) → Results.
-            // Backstory/Walk are skipped (Walk stays in project, unrouted).
+            // Title → the start world's intro (first entry) → Adventure_WorldMap. Each map node plays on Adventure_World1
+            // and returns to the map; the Gate node loads Battle → Results → map. Backstory/Walk stay unrouted.
             var db = NeonRecall.Title.NeonRecallContent.Database;
             var target = AdventureLens.Core.Flow.WorldStart.Resolve(db, db != null && db.header != null ? db.header.startWorldId : null);
             NeonRecall.Shell.Framework.World1Director.PendingWorldId = target.WorldId;
-            LogTimestamp($"[GameFlowManager] Shell route → {ShellScenes.World1} (world {target.WorldId}, entry scene {target.SceneId ?? "-"})");
-            GameStateService.Instance.GoWorld(fade: true);
+            LogTimestamp($"[GameFlowManager] New game → world {target.WorldId}: intro then {ShellScenes.WorldMap}");
+            NeonRecall.Shell.Framework.WorldMapService.StartNewGame();
         }
 
-        /// <summary>Resets HP/score/encounter index without loading a scene.</summary>
+        /// <summary>Title Continue: the thin save reopens its world map. No save → a new game.</summary>
+        public void ContinueSavedGame()
+        {
+            ResetRunState();
+            NeonRecall.Shell.Framework.GateDroneBootFlags.MarkRetry();
+            if (NeonRecall.Shell.Framework.WorldMapService.ContinueFromSave()) return;
+            Debug.Log("[GameFlowManager] No readable save → new game");
+            StartNewGame();
+        }
+
         public void ResetRunState()
         {
             PlayerHP = PlayerMaxHP;
@@ -204,6 +213,8 @@ namespace NeonRecall.Game.Modes
 
             if (success)
             {
+                // A battle won inside a map node (the Gate) clears that node; Results NEXT then opens the map.
+                NeonRecall.Shell.Framework.WorldMapService.OnBattleWon();
                 Score += 100;
                 CurrentEncounterIndex++;
                 Debug.Log($"[GameFlowManager] Encounter won. Index now: {CurrentEncounterIndex}");
@@ -359,6 +370,8 @@ namespace NeonRecall.Game.Modes
             // The intro comic shows once per save: the replay goes straight to the encounter.
             NeonRecall.Shell.Framework.GateDroneBootFlags.MarkRetry();
             NeonRecall.Shell.Framework.World1Director.PendingWorldId = target.WorldId;
+            // On the map: the failure restarts inside the same node (hover from run 1, the Gate from its approach).
+            if (NeonRecall.Shell.Framework.WorldMapService.RestartActiveNode()) return;
             LogTimestamp($"[GameFlowManager] Continue → world start {ShellScenes.World1} (world {target.WorldId}, entry scene {target.SceneId ?? "-"}; cleared encounters skipped)");
             GameStateService.Instance.GoWorld(fade: true);
         }
@@ -366,9 +379,10 @@ namespace NeonRecall.Game.Modes
         /// <summary>Quit from the continue screen: to the world map, or Title until the map exists. Same save either way.</summary>
         public void QuitToMap()
         {
-            if (NeonRecall.Shell.Framework.StageMapService.IsAvailable)
+            if (NeonRecall.Shell.Framework.WorldMapService.IsAvailable)
             {
-                NeonRecall.Shell.Framework.StageMapService.OpenStage(null);
+                ResetRunState();
+                NeonRecall.Shell.Framework.WorldMapService.QuitToMap();
                 return;
             }
 
@@ -384,6 +398,22 @@ namespace NeonRecall.Game.Modes
             GameStateService.Instance.GoBattle(fade: true);
         }
         
+        /// <summary>Results NEXT after a node win: back to the world map (Title when no map run is active).</summary>
+        public void ReturnToMap()
+        {
+            ResetRunState();
+            if (Time.timeScale <= 0f) Time.timeScale = 1f;
+            GameStateService.Instance.Resume();
+            if (NeonRecall.Shell.Framework.WorldMapService.IsAvailable)
+            {
+                Debug.Log("[GameFlowManager] NEXT → world map");
+                NeonRecall.Shell.Framework.WorldMapService.OpenMap();
+                return;
+            }
+
+            ReturnToTitle();
+        }
+
         public void ReturnToTitle()
         {
             Debug.Log("[GameFlowManager] Quit → Title");

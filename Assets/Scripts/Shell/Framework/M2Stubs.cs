@@ -62,11 +62,10 @@ namespace NeonRecall.Shell.Framework
         }
     }
 
-    /// <summary>M2 stub — node/top-down map.</summary>
+    /// <summary>Older name for the world map entry point; forwards to <see cref="WorldMapService"/>.</summary>
     public static class StageMapService
     {
-        public static bool IsAvailable => false;
-        public static void OpenStage(string stageId) =>
-            Debug.LogWarning($"[StageMapService:stub] OpenStage({stageId}) — M2 node map not built");
+        public static bool IsAvailable => WorldMapService.IsAvailable;
+        public static void OpenStage(string stageId) => WorldMapService.QuitToMap();
     }
 }

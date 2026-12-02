@@ -39,6 +39,7 @@ namespace NeonRecall.Shell.Framework
         private static bool _hooked;
 
         private World1Flow _flow;
+        private World1RunMode _runMode = World1RunMode.FullWorld;
         private ForgeExportLoader _loader;
         private Font _font;
         private Canvas _canvas;
@@ -74,6 +75,9 @@ namespace NeonRecall.Shell.Framework
         private Text _mentorSlotLabel;
 
         public World1Flow Flow => _flow;
+
+        /// <summary>Intro (then map), one map node (then map), or the whole pre-map sequence.</summary>
+        public World1RunMode RunMode => _runMode;
         public ShellContinueScreen ContinueScreen { get; private set; }
         public int ShotIndex => _shotIndex;
         public int ShotCount => _shots.Count;
@@ -191,9 +195,23 @@ namespace NeonRecall.Shell.Framework
             }
 
             BuildUi();
-            _flow = new World1Flow(AdventureSessionService.Current, PendingWorldId);
+            _runMode = WorldMapService.PendingRunMode;
+            WorldMapService.PendingRunMode = World1RunMode.FullWorld;
+            IReadOnlyList<World1Step> steps = null;
+            if (_runMode == World1RunMode.Intro)
+            {
+                steps = WorldMapService.Current.IntroSteps();
+            }
+            else if (_runMode == World1RunMode.Node)
+            {
+                var node = WorldMapService.ActiveNode;
+                if (node != null) steps = node.Steps;
+                else _runMode = World1RunMode.FullWorld;
+            }
+
+            _flow = new World1Flow(AdventureSessionService.Current, PendingWorldId, null, steps);
             _flow.StateChanged += OnStateChanged;
-            Debug.Log($"[World1] {(_flow.IsReplay ? "Continue (world-start replay)" : "New game")} world={_flow.WorldId} steps: {string.Join(" > ", _flow.Steps)}");
+            Debug.Log($"[World1] {_runMode}{(_runMode == World1RunMode.Node ? " " + WorldMapService.ActiveNodeId : "")} {(_flow.IsReplay ? "(continue)" : "")} world={_flow.WorldId} steps: {string.Join(" > ", _flow.Steps)}");
             _flow.Start();
         }
 
@@ -352,12 +370,35 @@ namespace NeonRecall.Shell.Framework
                     ContinueScreen.Show();
                     break;
                 case World1FlowState.Done:
-                    Debug.Log("[World1] Sequence done without a battle step → Results");
-                    GameFlowManager.Instance.CompleteEncounter(true);
+                    SetPrompt(null);
+                    if (_runMode == World1RunMode.Intro)
+                    {
+                        Debug.Log("[World1] Intro done → world map");
+                        StartCoroutine(WhenRouterIdle(WorldMapService.OnIntroFinished));
+                    }
+                    else if (_runMode == World1RunMode.Node)
+                    {
+                        Debug.Log($"[World1] Node {WorldMapService.ActiveNodeId} done → world map");
+                        StartCoroutine(WhenRouterIdle(WorldMapService.OnNodeFinished));
+                    }
+                    else
+                    {
+                        Debug.Log("[World1] Sequence done without a battle step → Results");
+                        GameFlowManager.Instance.CompleteEncounter(true);
+                    }
+
                     break;
             }
 
             RefreshInteractable();
+        }
+
+        /// <summary>Runs a route once the fade into this scene has finished (a node can end on its first frame).</summary>
+        private static IEnumerator WhenRouterIdle(Action route)
+        {
+            var router = GameStateService.Instance;
+            while (router != null && router.IsLoading) yield return null;
+            route?.Invoke();
         }
 
         /// <summary>The router drops a fade route while the previous one (the fade into this scene) is still running.</summary>
