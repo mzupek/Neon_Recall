@@ -13,11 +13,10 @@ using UnityEngine.UI;
 namespace NeonRecall.Shell.Framework
 {
     /// <summary>
-    /// Runs World 1 in the Adventure_World1 scene: Forge cutscenes (tap only), hover runs and their comm
-    /// lock-ins, then hands the Gate to Adventure_Puzzle. Logic lives in <see cref="World1Flow"/>; this only
-    /// draws it. Touch is the primary input (Neon Recall is a mobile game): every step completes by tapping an
-    /// on-screen uGUI control inside the safe area (the full-screen continue target, the lanes, the pads).
-    /// Keys (Space/Return, 1-9, arrows) are editor and development-build shortcuts only; no key hint is shown.
+    /// Runs World 1 in the Adventure_World1 scene: Forge cutscenes (tap only), the Mentor line-slot hook,
+    /// 3-lane hover runs and their comm lock-ins, the Gate approach, then the Gate. Logic lives in
+    /// <see cref="World1Flow"/>; this only draws it. Touch is the primary input: overlay Left/Right/Jump/Duck,
+    /// pads, the continue target, and the optional approach shard. Keys are editor/development-build only.
     /// Attached automatically when the scene loads, like ShellBootstrap does for the battle.
     /// </summary>
     public sealed class World1Director : MonoBehaviour
@@ -59,18 +58,28 @@ namespace NeonRecall.Shell.Framework
         private readonly Dictionary<int, Image> _padImages = new Dictionary<int, Image>();
         private List<ExportShot> _shots = new List<ExportShot>();
         private int _shotIndex;
+        /// <summary>PlayMode walkthroughs skip the 0.25s debounce so they can pump frames without waiting.</summary>
+        public static bool SkipTapDebounceForTests;
         private float _tapReadyAt;
+        private enum PendingAdvance { None, CompleteCutscene, CompleteGateApproach, CompleteLockInOutro }
+        private PendingAdvance _pendingAdvance;
         private readonly ShotCalloutPlayback _callouts = new ShotCalloutPlayback();
         private ShotCalloutView _calloutView;
         private bool _lockInLoopRunning;
         private IDisposable _missFeedback;
         private float _bannerUntil;
+        private HoverRunView _hoverView;
+        private Button _approachShard;
+        private int _mentorSlotIndex = -1;
+        private Text _mentorSlotLabel;
 
         public World1Flow Flow => _flow;
         public ShellContinueScreen ContinueScreen { get; private set; }
         public int ShotIndex => _shotIndex;
         public int ShotCount => _shots.Count;
-        public bool IsAwaitingTap => _flow != null && (_flow.State == World1FlowState.Cutscene || _flow.State == World1FlowState.LockInOutro);
+        public bool IsAwaitingTap => _flow != null && (_flow.State == World1FlowState.Cutscene || _flow.State == World1FlowState.LockInOutro || _flow.State == World1FlowState.GateApproach);
+        public bool InMentorLineHook => _mentorSlotIndex >= 0;
+        public int MentorSlotIndex => _mentorSlotIndex;
         public bool IsWatching { get; private set; }
         public bool IsLockInAwaitingPress => _flow?.LockIn != null && _flow.State == World1FlowState.LockIn && _flow.LockIn.Phase == CommBoardPhase.YourTurn;
 
@@ -81,6 +90,12 @@ namespace NeonRecall.Shell.Framework
 
         public IReadOnlyList<Button> LaneButtons => _laneButtons;
         public IReadOnlyDictionary<int, Button> PadButtons => _padButtons;
+        public Button HoverLeftButton => _hoverView != null ? _hoverView.LeftButton : null;
+        public Button HoverRightButton => _hoverView != null ? _hoverView.RightButton : null;
+        public Button HoverJumpButton => _hoverView != null ? _hoverView.JumpButton : null;
+        public Button HoverDuckButton => _hoverView != null ? _hoverView.DuckButton : null;
+        public Button ApproachShardButton => _approachShard;
+        public HoverRunView HoverView => _hoverView;
         public RectTransform SafeRoot => _safe;
         public string StatusText => _status != null ? _status.text : "";
         public string TitleText => _title != null ? _title.text : "";
@@ -187,7 +202,7 @@ namespace NeonRecall.Shell.Framework
         /// <summary>Tap: next cutscene shot, or dismiss the lock-in result card.</summary>
         public bool Tap()
         {
-            if (_flow == null || Time.unscaledTime < _tapReadyAt) return false;
+            if (_flow == null || (!SkipTapDebounceForTests && Time.unscaledTime < _tapReadyAt)) return false;
             if (_flow.State == World1FlowState.Cutscene)
             {
                 _tapReadyAt = Time.unscaledTime + TapDebounceSec;
@@ -205,22 +220,34 @@ namespace NeonRecall.Shell.Framework
                     _shotIndex++;
                     ShowShot();
                 }
+                else if (TryAdvanceMentorSlot())
+                {
+                    return true;
+                }
                 else
                 {
                     _callouts.Clear();
                     _calloutView?.Hide();
-                    _flow.CompleteCutscene();
+                    EndMentorSlots();
+                    // Defer the step change so it does not run inside a UI pointer-click
+                    // (PlayMode test coroutines can fail to resume after a mid-event Advance).
+                    _pendingAdvance = PendingAdvance.CompleteCutscene;
                 }
 
+                return true;
+            }
+
+            if (_flow.State == World1FlowState.GateApproach)
+            {
+                _tapReadyAt = Time.unscaledTime + TapDebounceSec;
+                _pendingAdvance = PendingAdvance.CompleteGateApproach;
                 return true;
             }
 
             if (_flow.State == World1FlowState.LockInOutro)
             {
                 _tapReadyAt = Time.unscaledTime + TapDebounceSec;
-                var won = _flow.LockIn != null && _flow.LockIn.Phase == CommBoardPhase.Won;
-                _flow.CompleteLockInOutro();
-                if (won && _flow.LastPadsUnlocked.Count > 0) ShowBanner($"PAD {string.Join(", ", _flow.LastPadsUnlocked)} UNLOCKED");
+                _pendingAdvance = PendingAdvance.CompleteLockInOutro;
                 return true;
             }
 
@@ -230,11 +257,37 @@ namespace NeonRecall.Shell.Framework
         public bool PressLane(int lane)
         {
             if (_flow?.State != World1FlowState.HoverRun || _flow.HoverRun == null) return false;
-            var run = _flow.HoverRun;
-            var passed = run.PressLane(lane);
-            if (_flow.State == World1FlowState.HoverRun) RefreshHover(passed ? null : "Wrong lane: tap the lit lane");
+            var passed = _flow.HoverRun.PressLane(lane);
+            if (_flow.State == World1FlowState.HoverRun) RefreshHover(null);
             RefreshInteractable();
             return passed;
+        }
+
+        public bool PressHover(HoverSteer action)
+        {
+            if (_flow?.State != World1FlowState.HoverRun || _flow.HoverRun == null) return false;
+            var run = _flow.HoverRun;
+            bool ok;
+            switch (action)
+            {
+                case HoverSteer.Left: ok = run.SteerLeft(); break;
+                case HoverSteer.Right: ok = run.SteerRight(); break;
+                case HoverSteer.Jump: ok = run.Jump(); break;
+                case HoverSteer.Duck: ok = run.Duck(); break;
+                default: ok = false; break;
+            }
+
+            if (_flow.State == World1FlowState.HoverRun) RefreshHover(null);
+            RefreshInteractable();
+            return ok;
+        }
+
+        public void CollectApproachShard()
+        {
+            if (_flow == null || _flow.State != World1FlowState.GateApproach) return;
+            _flow.CollectApproachShard();
+            if (_approachShard != null) _approachShard.gameObject.SetActive(false);
+            SetPrompt("Tap to continue");
         }
 
         public CommPressResult PressPad(int pad)
@@ -250,9 +303,12 @@ namespace NeonRecall.Shell.Framework
 
         private void OnStateChanged(World1FlowState state)
         {
-            _lanePanel.gameObject.SetActive(state == World1FlowState.HoverRun);
+            _lanePanel.gameObject.SetActive(false);
+            _hoverView?.SetOverlayActive(state == World1FlowState.HoverRun);
+            if (_approachShard != null) _approachShard.gameObject.SetActive(state == World1FlowState.GateApproach);
+            if (_mentorSlotLabel != null) _mentorSlotLabel.gameObject.SetActive(false);
             _padPanel.gameObject.SetActive(state == World1FlowState.LockIn || state == World1FlowState.LockInOutro);
-            _continueTarget.gameObject.SetActive(state == World1FlowState.Cutscene || state == World1FlowState.LockInOutro);
+            _continueTarget.gameObject.SetActive(state == World1FlowState.Cutscene || state == World1FlowState.LockInOutro || state == World1FlowState.GateApproach);
             if (state != World1FlowState.Cutscene)
             {
                 _callouts.Clear();
@@ -269,7 +325,11 @@ namespace NeonRecall.Shell.Framework
                     BeginHoverUi();
                     break;
                 case World1FlowState.LockIn:
+                    _hoverView?.SetOverlayActive(false);
                     BeginLockInUi();
+                    break;
+                case World1FlowState.GateApproach:
+                    BeginGateApproachUi();
                     break;
                 case World1FlowState.LockInOutro:
                     _missFeedback?.Dispose();
@@ -420,32 +480,35 @@ namespace NeonRecall.Shell.Framework
             _background.color = new Color(0.04f, 0.06f, 0.12f, 1f);
             _title.text = $"Hover run {IndexOfSet() + 1}/{_flow.Chain.Hover.lockInSetIds.Count}";
             SetPrompt(null);
-            var lanes = Mathf.Clamp(_flow.HoverRun.Lanes, 1, _laneButtons.Count);
-            LayoutLanes(lanes);
+            _hoverView?.Bind(_flow.HoverRun);
+            _hoverView?.SetOverlayActive(true);
             RefreshHover(null);
+            Debug.Log($"[World1] Hover run {IndexOfSet() + 1} speed={_flow.HoverRun.Speed} endZ={_flow.HoverRun.EndZ} testTrack={World1HoverConfig.UseTestTrack}");
         }
 
         private void RefreshHover(string note)
         {
             var run = _flow.HoverRun;
             if (run == null) return;
-            // TargetLane is 0 only after the last checkpoint (the state has moved on by then).
-            var lit = run.TargetLane;
-            _status.text = $"Checkpoint {Mathf.Min(run.Passed + 1, run.Checkpoints)}/{run.Checkpoints}\nTap Lane {lit}" + (note != null ? "\n" + note : "");
-            for (int i = 0; i < _laneButtons.Count; i++)
-            {
-                var isLit = i + 1 == lit;
-                _laneButtons[i].GetComponent<Image>().color = isLit ? LaneLit : LaneDim;
-                _laneLitMarkers[i].SetActive(isLit);
-                _laneButtons[i].GetComponentInChildren<Text>().color = isLit ? new Color(0.02f, 0.08f, 0.12f) : Color.white;
-            }
+            var next = run.Passed < run.Checkpoints ? World1HoverConfig.Symbol(run.Required[run.Passed]).Label : "-";
+            _status.text = $"Shards {run.Passed}/{run.Checkpoints}   next {next}" + (note != null ? "\n" + note : "");
         }
 
         private void BeginLockInUi()
         {
             _title.text = $"Lock-in {IndexOfSet() + 1}/{_flow.Chain.Hover.lockInSetIds.Count}";
             var pads = _flow.LockIn.Pads ?? new List<int>();
-            foreach (var kv in _padButtons) kv.Value.gameObject.SetActive(pads.Contains(kv.Key));
+            foreach (var kv in _padButtons)
+            {
+                var on = pads.Contains(kv.Key);
+                kv.Value.gameObject.SetActive(on);
+                if (!on) continue;
+                var sym = World1HoverConfig.Symbol(((kv.Key - 1) % World1HoverConfig.StartingSymbolCount) + 1);
+                var label = kv.Value.GetComponentInChildren<Text>();
+                if (label != null) label.text = sym.Label;
+                var face = kv.Value.GetComponent<Image>();
+                if (face != null) face.color = Color.Lerp(PadFace, sym.Color, 0.55f);
+            }
             try
             {
                 _missFeedback = CommMissFeedbackPlayer.Attach(_flow.LockIn, AdventureSessionService.Current.Content);
@@ -547,8 +610,39 @@ namespace NeonRecall.Shell.Framework
 
         // ---------- per-frame ----------
 
+        private void FlushPendingAdvance()
+        {
+            var pending = _pendingAdvance;
+            _pendingAdvance = PendingAdvance.None;
+            if (pending == PendingAdvance.None || _flow == null) return;
+            if (pending == PendingAdvance.CompleteCutscene)
+            {
+                _flow.CompleteCutscene();
+                return;
+            }
+            if (pending == PendingAdvance.CompleteGateApproach)
+            {
+                _flow.CompleteGateApproach();
+                return;
+            }
+            if (pending == PendingAdvance.CompleteLockInOutro)
+            {
+                var won = _flow.LockIn != null && _flow.LockIn.Phase == CommBoardPhase.Won;
+                _flow.CompleteLockInOutro();
+                if (won && _flow.LastPadsUnlocked.Count > 0) ShowBanner($"PAD {string.Join(", ", _flow.LastPadsUnlocked)} UNLOCKED");
+            }
+        }
+
         private void Update()
         {
+            FlushPendingAdvance();
+            if (_flow != null && _flow.State == World1FlowState.HoverRun && _flow.HoverRun != null && _flow.HoverRun.IsRunning)
+            {
+                _flow.HoverRun.Tick(Time.unscaledDeltaTime);
+                _hoverView?.Tick(Time.unscaledDeltaTime);
+                if (_flow.State == World1FlowState.HoverRun) RefreshHover(null);
+            }
+
             if (_flow == null) return;
             if (_banner != null && _banner.enabled && Time.unscaledTime > _bannerUntil) _banner.enabled = false;
             if (_flow.State == World1FlowState.Cutscene && _callouts.CurrentPhase == ShotCalloutPlayback.Phase.Typing)
@@ -579,6 +673,12 @@ namespace NeonRecall.Shell.Framework
             {
                 if (_laneButtons[i].interactable != lanesLive) _laneButtons[i].interactable = lanesLive;
             }
+
+            var overlay = new[] { HoverLeftButton, HoverRightButton, HoverJumpButton, HoverDuckButton };
+            for (int i = 0; i < overlay.Length; i++)
+            {
+                if (overlay[i] != null && overlay[i].interactable != lanesLive) overlay[i].interactable = lanesLive;
+            }
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -593,14 +693,10 @@ namespace NeonRecall.Shell.Framework
 
             if (_flow.State == World1FlowState.HoverRun)
             {
-                for (int lane = 1; lane <= 9; lane++)
-                {
-                    if (Input.GetKeyDown(KeyCode.Alpha0 + lane) || Input.GetKeyDown(KeyCode.Keypad0 + lane)) PressLane(lane);
-                }
-
-                if (Input.GetKeyDown(KeyCode.LeftArrow)) PressLane(1);
-                if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)) PressLane(2);
-                if (Input.GetKeyDown(KeyCode.RightArrow)) PressLane(3);
+                if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) PressHover(HoverSteer.Left);
+                if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) PressHover(HoverSteer.Right);
+                if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.Space)) PressHover(HoverSteer.Jump);
+                if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) PressHover(HoverSteer.Duck);
             }
             else if (IsLockInAwaitingPress)
             {
@@ -694,6 +790,18 @@ namespace NeonRecall.Shell.Framework
             _lanePanel.gameObject.SetActive(false);
             _padPanel.gameObject.SetActive(false);
 
+            _hoverView = HoverRunView.Create(_safe, _font, action => PressHover(action));
+
+            var shardGo = MakeButton(_safe, World1HoverConfig.ApproachShardName, "SHARD", 48, CollectApproachShard);
+            SetNormRect((RectTransform)shardGo.transform, PhoneLayout.World1.ApproachShard);
+            shardGo.GetComponent<Image>().color = new Color(0.2f, 0.95f, 1f, 0.85f);
+            _approachShard = shardGo.GetComponent<Button>();
+            shardGo.SetActive(false);
+
+            _mentorSlotLabel = MakeText(_safe, "MentorLineHook", PhoneLayout.World1.Status, 40);
+            _mentorSlotLabel.color = new Color(0.7f, 0.85f, 1f, 0.9f);
+            _mentorSlotLabel.gameObject.SetActive(false);
+
             // Last, so it sits on top: a transparent full-screen button for "Tap to continue".
             var tapGo = new GameObject(ContinueTargetName, typeof(RectTransform));
             tapGo.transform.SetParent(root, false);
@@ -752,6 +860,71 @@ namespace NeonRecall.Shell.Framework
         private void SetPrompt(string text)
         {
             _prompt.text = text ?? "";
+        }
+
+        private bool IsMentorStep => _flow != null && _flow.CurrentStep != null && _flow.CurrentStep.IsMentor;
+
+        /// <summary>
+        /// Empty, clearly marked hooks after the mentor storyboard for Matt's mini-game lines.
+        /// No dialogue is written here.
+        /// </summary>
+        private bool TryAdvanceMentorSlot()
+        {
+            if (!IsMentorStep) return false;
+            if (_mentorSlotIndex < 0)
+            {
+                _mentorSlotIndex = 0;
+                ShowMentorSlot();
+                return true;
+            }
+
+            _mentorSlotIndex++;
+            if (_mentorSlotIndex < World1HoverConfig.MentorLineSlotCount)
+            {
+                ShowMentorSlot();
+                return true;
+            }
+
+            EndMentorSlots();
+            return false;
+        }
+
+        private void ShowMentorSlot()
+        {
+            _callouts.Clear();
+            _calloutView?.Hide();
+            if (_mentorSlotLabel != null)
+            {
+                _mentorSlotLabel.gameObject.name = World1HoverConfig.MentorSlotPrefix + _mentorSlotIndex;
+                _mentorSlotLabel.gameObject.SetActive(true);
+                // Marker only — no story text.
+                _mentorSlotLabel.text = "";
+            }
+
+            _title.text = World1HoverConfig.MentorSlotPrefix + " " + (_mentorSlotIndex + 1) + "/" + World1HoverConfig.MentorLineSlotCount;
+            SetPrompt("Tap to continue");
+        }
+
+        private void EndMentorSlots()
+        {
+            _mentorSlotIndex = -1;
+            if (_mentorSlotLabel != null) _mentorSlotLabel.gameObject.SetActive(false);
+        }
+
+        private void BeginGateApproachUi()
+        {
+            _background.texture = null;
+            _background.color = new Color(0.05f, 0.07f, 0.1f, 1f);
+            _title.text = "Gate approach";
+            _status.text = "";
+            SetPrompt("Tap to continue");
+            if (_approachShard != null)
+            {
+                // Sit above the full-screen continue target so the optional shard is tappable.
+                _approachShard.transform.SetParent(_canvas.transform, true);
+                _approachShard.transform.SetAsLastSibling();
+                _approachShard.gameObject.SetActive(true);
+            }
         }
 
         private Text MakeText(Transform parent, string name, PhoneLayout.NormRect rect, int fontSize)

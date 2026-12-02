@@ -144,6 +144,16 @@ namespace AdventureLens.Core.Puzzles.MemoryPad
             OnYourTurn?.Invoke();
         }
 
+        /// <summary>Pattern Echo: replay the current lock's pattern from Watch (no miss, no damage).</summary>
+        public bool ReplayWatch()
+        {
+            if (Phase != MemoryPadPhase.YourTurn) return false;
+            InputIndex = 0;
+            SetPhase(MemoryPadPhase.Watch);
+            WatchStarted?.Invoke(_pattern, LocksOpened);
+            return true;
+        }
+
         public MemoryPadPressResult Press(int button)
         {
             if (_aborted || Phase != MemoryPadPhase.YourTurn) return MemoryPadPressResult.Ignored;

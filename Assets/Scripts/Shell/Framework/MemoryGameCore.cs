@@ -93,6 +93,9 @@ namespace NeonRecall.Shell.Framework
         /// <summary>Call when Watch playback visuals finish. Enters YOUR TURN with no timeout.</summary>
         public void FinishWatch() => _module.FinishWatch();
 
+        /// <summary>Pattern Echo: replay the current lock's pattern from Watch.</summary>
+        public bool ReplayWatch() => _module.ReplayWatch();
+
         public MemoryPressResult Press(int button) => (MemoryPressResult)(int)_module.Press(button);
 
         /// <summary>After miss presentation, replay the same pattern (opened locks unchanged).</summary>

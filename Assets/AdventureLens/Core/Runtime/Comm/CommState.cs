@@ -69,6 +69,49 @@ namespace AdventureLens.Core.Comm
             MirrorPads();
         }
 
+        /// <summary>
+        /// A failed hover encounter that is not yet cleared: board back to starting pads, hover sets
+        /// unlocked so the chain restarts at run 1. Callers who already cleared the hover should not
+        /// call this (a later Gate loss keeps the unlocked pads).
+        /// </summary>
+        public void ResetHoverAttempt(System.Collections.Generic.IEnumerable<string> setIds)
+        {
+            if (setIds == null) return;
+            foreach (var raw in setIds)
+            {
+                var set = _db != null ? _db.FindShardSet(raw) : null;
+                if (set == null) continue;
+                _lockedSets.Remove(set.id);
+                if (set.shardIds == null) continue;
+                foreach (var sid in set.shardIds)
+                {
+                    if (_lockedShards.Remove(sid))
+                    {
+                        if (_flags != null && _flags.IsDeclared(ShardsLockedFlagKey)
+                            && _flags.Declaration(ShardsLockedFlagKey).type == FlagType.Int)
+                        {
+                            _flags.Inc(ShardsLockedFlagKey, -1);
+                        }
+
+                        ClearShardFlag(_db.FindShard(sid)?.lockedFlagId);
+                    }
+
+                    if (_collected.Remove(sid))
+                    {
+                        ClearShardFlag(_db.FindShard(sid)?.collectedFlagId);
+                    }
+                }
+            }
+
+            ResetPads();
+        }
+
+        private void ClearShardFlag(string flagId)
+        {
+            if (_flags == null || string.IsNullOrEmpty(flagId) || !_flags.IsDeclared(flagId)) return;
+            _flags.Clear(flagId);
+        }
+
         /// <summary>addPad {count}: the lowest locked indexes first, up to maxPadCount. Returns the pads unlocked.</summary>
         public List<int> AddPads(int count)
         {

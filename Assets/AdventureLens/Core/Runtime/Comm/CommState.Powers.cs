@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using AdventureLens.Core.Content;
 using AdventureLens.Core.Puzzles.CommBoard;
+using AdventureLens.Core.Puzzles.MemoryPad;
 
 namespace AdventureLens.Core.Comm
 {
@@ -96,6 +97,15 @@ namespace AdventureLens.Core.Comm
         {
             var echo = EchoPower;
             if (echo == null || module == null || module.Phase != CommBoardPhase.YourTurn) return false;
+            if (!TryUsePower(echo.id)) return false;
+            return module.ReplayWatch();
+        }
+
+        /// <summary>Pattern Echo during a memory_pad phase (Gate phase 1): replay the current lock once.</summary>
+        public bool TryEcho(MemoryPadModule module)
+        {
+            var echo = EchoPower;
+            if (echo == null || module == null || module.Phase != MemoryPadPhase.YourTurn) return false;
             if (!TryUsePower(echo.id)) return false;
             return module.ReplayWatch();
         }

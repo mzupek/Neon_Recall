@@ -105,7 +105,29 @@ namespace AdventureLens.Core.Flow
 
             Continues++;
             IsWorldStartReplay = true;
+            ResetIncompleteHoverProgress();
             return WorldStart.Resolve(Content, worldId);
+        }
+
+        /// <summary>
+        /// If the hover encounter was not cleared, the hover section restarts: pads back to 4 and
+        /// hover lock-in sets unlocked. A Gate-loss continue after a passed hover keeps pads at 8.
+        /// </summary>
+        private void ResetIncompleteHoverProgress()
+        {
+            if (Content?.encounters == null) return;
+            EncounterRecord hover = null;
+            foreach (var e in Content.encounters)
+            {
+                if (e != null && e.moduleId == "hover_test")
+                {
+                    hover = e;
+                    break;
+                }
+            }
+
+            if (hover == null || IsCleared(hover.id)) return;
+            Comm?.ResetHoverAttempt(hover.lockInSetIds);
         }
 
         /// <summary>Called by the runner once an encounter has been briefed.</summary>

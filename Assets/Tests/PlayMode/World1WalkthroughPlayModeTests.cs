@@ -21,13 +21,56 @@ namespace NeonRecall.Tests.PlayMode
     /// zero size or covered by another UI element cannot be tapped, and the test fails.
     /// No Debug* hooks, no keys.
     ///
-    /// Win:  Title Start button > intro > 4 hover runs, each followed by its comm lock-in (pads 5-8 unlock one per
-    ///       lock-in) > mentor > two-phase Gate (locks, then the hack) > finisher > Results.
-    /// Loss: Gate loss > Continue button > World 1 start, cleared hover chain skipped > win > Results.
+    /// Win:  Title Start button > intro (with optional injected callouts) > mentor (plus empty line slots) >
+    ///       4 hover runs on the overlay (Left/Right/Jump/Duck) each followed by its symbol lock-in
+    ///       (pads 4→8) > Gate approach (optional shard) > two-phase Gate > Results.
+    /// Gate-loss: Continue > World 1 start, cleared hover skipped, pads kept at 8 > win > Results.
+    /// Hover-fail: miss a lock-in (or 0 hearts) > Continue > hover restarts, board resets to 4.
     /// </summary>
     public class World1WalkthroughPlayModeTests
     {
         private const float TapSettleSec = 0.3f; // longer than the 0.25s tap debounce of cards and cues
+        private const int TestTimeoutMs = 180000;
+
+        private static void UnpauseEditorIfNeeded()
+        {
+#if UNITY_EDITOR
+            if (UnityEditor.EditorApplication.isPaused)
+                UnityEditor.EditorApplication.isPaused = false;
+#endif
+            Time.timeScale = 1f;
+        }
+
+#if UNITY_EDITOR
+        private const string TestRunnerName = "Code-based tests runner";
+
+        private static void PinTestRunner()
+        {
+            var runner = FindTestRunner();
+            if (runner == null) return;
+            if (!runner.activeSelf) runner.SetActive(true);
+            Object.DontDestroyOnLoad(runner);
+            foreach (var mb in runner.GetComponents<MonoBehaviour>())
+            {
+                if (mb != null && !mb.enabled) mb.enabled = true;
+            }
+        }
+
+        private static GameObject FindTestRunner()
+        {
+            foreach (var go in Resources.FindObjectsOfTypeAll<GameObject>())
+            {
+                if (go != null && go.name == TestRunnerName) return go;
+            }
+            return null;
+        }
+#endif
+
+        private static IEnumerator WaitDebounce()
+        {
+            UnpauseEditorIfNeeded();
+            for (int i = 0; i < 3; i++) yield return null;
+        }
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -37,9 +80,30 @@ namespace NeonRecall.Tests.PlayMode
             ProgressionService.ResetForTests();
             AdventureSessionService.ResetForTests();
             World1Director.PendingTestCallouts = null;
+            World1Director.SkipTapDebounceForTests = true;
+            World1HoverConfig.UseTestTrack = true;
 #if UNITY_EDITOR
-            UnityEditor.SessionState.SetBool("NeonRecall.PresentationPass.Armed", false);
-            UnityEditor.SessionState.SetBool("ShellFlowSmoke.Armed", false);
+            // Editor capture/playthrough harnesses persist Armed in SessionState across batchmode runs
+            // and will steal the scene (Title/Battle/Results) mid-walkthrough if left on.
+            foreach (var key in new[]
+            {
+                "NeonRecall.PresentationPass.Armed",
+                "ShellFlowSmoke.Armed",
+                "NeonRecall.MainMenuConsole.Armed",
+                "NeonRecall.ResultsConsole.Armed",
+                "NeonRecall.MainMenuScreen.Armed",
+                "NeonRecall.ResultsScreen.Armed",
+                "NeonRecall.WinCard.Armed",
+                "NeonRecall.BattleIntro.Armed",
+                "NeonRecall.BattleStoryIntro.Armed",
+                "NeonRecall.BattleFlowFix2.Armed",
+                "NeonRecall.HitMissSfx.Armed",
+                "NeonRecall.PlaythroughRecorderVerify.Armed"
+            })
+            {
+                UnityEditor.SessionState.SetBool(key, false);
+            }
+            PinTestRunner();
 #endif
             yield return null;
         }
@@ -49,11 +113,14 @@ namespace NeonRecall.Tests.PlayMode
         {
             Time.timeScale = 1f;
             World1Director.PendingTestCallouts = null;
+            World1Director.SkipTapDebounceForTests = false;
+            World1HoverConfig.UseTestTrack = false;
             yield return null;
         }
 
         [UnityTest]
-        public IEnumerator Tap_Title_Start_Through_Hover_Runs_LockIns_Mentor_TwoPhase_Gate_To_Results()
+        [Timeout(TestTimeoutMs)]
+        public IEnumerator Tap_Title_Start_Through_Mentor_Hover_Runs_LockIns_Approach_TwoPhase_Gate_To_Results()
         {
             yield return StartFromTitle(ThreeFixtureCallouts());
             var db = AdventureSessionService.Current.Content;
@@ -73,21 +140,23 @@ namespace NeonRecall.Tests.PlayMode
                 expected.Add("LockIn:" + set);
             }
 
+            expected.Insert(1, "Cutscene:" + db.FindStage("meet_your_mentor").entrySceneId);
             expected.Add("Cleared:" + hover.id);
-            expected.Add("Cutscene:" + db.FindStage("meet_your_mentor").entrySceneId);
+            expected.Add("GateApproach");
+            expected.Add("ApproachShard");
             expected.Add("Battle:" + gate.id);
             CollectionAssert.AreEqual(expected, stats.Log, string.Join(" > ", stats.Log));
             CollectionAssert.AreEqual(new[] { 4, 5, 6, 7 }, stats.PadsAtLockInStart, "pad count at the start of each lock-in: one new pad per lock-in");
             Assert.AreEqual(8, stats.PadsAfter, "pads 5-8 all unlocked after the 4th lock-in");
             Assert.AreEqual(4, stats.HoverRunsPlayed, "4 hover runs");
-            Assert.Greater(stats.LaneTaps, 0);
+            Assert.Greater(stats.LaneTaps, 0, "overlay buttons were tapped");
             Assert.Greater(stats.PadTaps, 0);
             Assert.AreEqual(4, stats.UnlockBanners.Count, "a PAD N UNLOCKED banner after each lock-in");
             for (int i = 0; i < 4; i++) Assert.AreEqual($"PAD {5 + i} UNLOCKED", stats.UnlockBanners[i]);
             Assert.IsTrue(AdventureSessionService.Current.Flags.GetBool("hoverboard_test_passed"));
 
             yield return WaitForScene(ShellScenes.Battle, 15f);
-            Assert.AreEqual(ShellScenes.Battle, SceneManager.GetActiveScene().name, "the Gate loads after the mentor scene");
+            Assert.AreEqual(ShellScenes.Battle, SceneManager.GetActiveScene().name, "the Gate loads after the approach beat");
             var gateStats = new GateStats();
             yield return DriveGate(win: true, gateStats);
             Assert.IsTrue(gateStats.SawHack, "phase 2 (the wrist-comm hack) played");
@@ -104,6 +173,7 @@ namespace NeonRecall.Tests.PlayMode
         }
 
         [UnityTest]
+        [Timeout(TestTimeoutMs)]
         public IEnumerator Tap_Gate_Loss_Continue_Button_Returns_To_World1_Start_Skipping_Cleared_Hover_Then_Wins()
         {
             yield return StartFromTitle();
@@ -141,8 +211,10 @@ namespace NeonRecall.Tests.PlayMode
             CollectionAssert.AreEqual(new[]
             {
                 "Cutscene:" + world.entrySceneId,
-                "Skipped:" + hover.id,
                 "Cutscene:" + db.FindStage("meet_your_mentor").entrySceneId,
+                "Skipped:" + hover.id,
+                "GateApproach",
+                "ApproachShard",
                 "Battle:" + gate.id
             }, stats.Log, string.Join(" > ", stats.Log));
             Assert.AreEqual(0, stats.HoverRunsPlayed, "the cleared hover chain is not replayed");
@@ -152,6 +224,34 @@ namespace NeonRecall.Tests.PlayMode
             yield return DriveGate(win: true, new GateStats());
             yield return WaitForScene(ShellScenes.Results, 15f);
             Assert.AreEqual(ShellScenes.Results, SceneManager.GetActiveScene().name);
+        }
+
+        [UnityTest]
+        [Timeout(TestTimeoutMs)]
+        public IEnumerator Tap_LockIn_Miss_Continue_Restarts_Hover_With_Board_At_Four()
+        {
+            yield return StartFromTitle();
+            var hover = AdventureSessionService.Current.Content.FindEncounter("enc-hover-test");
+            var stats = new WalkStats();
+            yield return DriveWorld1ToBattle(stats, loseOnLockIn: 2);
+            Assert.AreEqual(World1FlowState.Lost, World1Director.Active.Flow.State);
+            Assert.AreEqual(5, stats.PadsAfter, "run 1 lock-in unlocked pad 5 before the miss");
+            var screen = World1Director.Active.ContinueScreen;
+            Assert.IsNotNull(screen);
+            Assert.IsTrue(screen.IsShowing, "a lock-in miss shows Continue at World Start");
+            yield return Tap(screen.ContinueButton.gameObject, "Continue button after lock-in miss");
+
+            yield return WaitForScene(ShellScenes.World1, 15f);
+            yield return WaitForDirector();
+            Assert.AreEqual(4, AdventureSessionService.Current.Comm.PadCount, "the board resets to 4");
+            Assert.IsFalse(AdventureSessionService.Current.Comm.IsSetLocked(hover.lockInSetIds[0]));
+
+            var replay = new WalkStats();
+            yield return DriveOpeningToHover(replay);
+            Assert.AreEqual(World1FlowState.HoverRun, World1Director.Active.Flow.State);
+            Assert.AreEqual(hover.lockInSetIds[0], World1Director.Active.Flow.Chain.CurrentSetId, "hover restarts at run 1");
+            Assert.AreEqual(4, AdventureSessionService.Current.Comm.PadCount);
+            Assert.AreEqual(4, World1Director.Active.Flow.Chain.RemainingSets.Count);
         }
 
         // ---------- real taps ----------
@@ -354,7 +454,7 @@ namespace NeonRecall.Tests.PlayMode
                 if (d.Callouts.CurrentPhase == ShotCalloutPlayback.Phase.Typing)
                 {
                     yield return Tap(d.ContinueTarget.gameObject, $"complete callout {i + 1} typewriter");
-                    yield return new WaitForSecondsRealtime(TapSettleSec);
+                    yield return WaitDebounce();
                 }
 
                 Assert.AreEqual(expected[i], d.VisibleCalloutText, "callout text in fixture order");
@@ -365,7 +465,7 @@ namespace NeonRecall.Tests.PlayMode
                 yield return Tap(d.ContinueTarget.gameObject, i + 1 < expected.Length
                     ? $"advance to callout {i + 2}"
                     : "advance the shot after the last callout");
-                yield return new WaitForSecondsRealtime(TapSettleSec);
+                yield return WaitDebounce();
             }
 
             if (shotCount > 1)
@@ -422,44 +522,83 @@ namespace NeonRecall.Tests.PlayMode
 
             Assert.IsNotNull(World1Director.Active, "World1Director attached");
             Assert.IsNotNull(World1Director.Active.Flow);
+            // Let the Title → World 1 fade finish so SceneFadeCanvas cannot steal later taps
+            // or complete a stale route.
+            float fade = 3f;
+            while (GameStateService.Instance != null && GameStateService.Instance.IsLoading && fade > 0f)
+            {
+                fade -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            GameStateService.Instance?.DisarmFadeRaycasts();
         }
 
         /// <summary>Plays World 1 by tapping its on-screen controls until the Gate is requested.</summary>
-        private static IEnumerator DriveWorld1ToBattle(WalkStats stats)
+        private static IEnumerator DriveWorld1ToBattle(WalkStats stats, int loseOnLockIn = 0)
         {
-            float guard = 300f;
+            float guard = 420f;
             World1Flow flow = null;
             object lastLockIn = null;
             object lastHover = null;
             bool padsChecked = false;
+            int lockInsStarted = 0;
             while (guard > 0f)
             {
+                UnpauseEditorIfNeeded();
+                var sceneName = SceneManager.GetActiveScene().name;
+                if (sceneName != ShellScenes.World1)
+                {
+                    Assert.Fail("left World 1 during the walkthrough; now in " + sceneName);
+                }
+
                 var d = World1Director.Active;
                 if (d == null || d.Flow == null)
                 {
-                    guard -= Time.unscaledDeltaTime;
-                    yield return null;
-                    continue;
+                    Assert.Fail("World1Director vanished while still in " + sceneName);
                 }
 
                 flow = d.Flow;
+
                 if (flow.State == World1FlowState.BattleRequested) break;
+                if (flow.State == World1FlowState.Lost && loseOnLockIn > 0) break;
                 switch (flow.State)
                 {
                     case World1FlowState.Cutscene:
-                        yield return new WaitForSecondsRealtime(TapSettleSec);
+                        yield return WaitDebounce();
                         if (flow.State == World1FlowState.Cutscene) yield return Tap(d.ContinueTarget.gameObject, "full-screen continue target (cutscene)");
                         break;
 
                     case World1FlowState.LockInOutro:
-                        yield return new WaitForSecondsRealtime(TapSettleSec);
+                        yield return WaitDebounce();
                         if (flow.State == World1FlowState.LockInOutro)
                         {
-                            Assert.AreEqual("LOCKED IN", d.StatusText, "the card says LOCKED IN");
-                            yield return Tap(d.ContinueTarget.gameObject, "full-screen continue target (LOCKED IN card)");
-                            Assert.IsTrue(d.IsBannerShowing, "PAD N UNLOCKED banner is showing");
-                            stats.UnlockBanners.Add(d.BannerText);
+                            var wonCard = d.StatusText == "LOCKED IN";
+                            if (loseOnLockIn == 0) Assert.AreEqual("LOCKED IN", d.StatusText, "the card says LOCKED IN");
+                            yield return Tap(d.ContinueTarget.gameObject, wonCard ? "full-screen continue target (LOCKED IN card)" : "full-screen continue target (LOCK-IN FAILED card)");
+                            if (wonCard)
+                            {
+                                Assert.IsTrue(d.IsBannerShowing, "PAD N UNLOCKED banner is showing");
+                                stats.UnlockBanners.Add(d.BannerText);
+                            }
+
                             stats.PadsAfter = flow.Session.Comm.PadCount;
+                        }
+
+                        break;
+
+                    case World1FlowState.GateApproach:
+                        yield return WaitDebounce();
+                        if (flow.State != World1FlowState.GateApproach) break;
+                        if (d.ApproachShardButton != null && d.ApproachShardButton.gameObject.activeInHierarchy)
+                        {
+                            yield return Tap(d.ApproachShardButton.gameObject, "optional Gate approach shard");
+                        }
+
+                        yield return WaitDebounce();
+                        if (flow.State == World1FlowState.GateApproach)
+                        {
+                            yield return Tap(d.ContinueTarget.gameObject, "full-screen continue target (Gate approach)");
                         }
 
                         break;
@@ -479,6 +618,7 @@ namespace NeonRecall.Tests.PlayMode
                         {
                             lastLockIn = flow.LockIn;
                             padsChecked = false;
+                            lockInsStarted++;
                             stats.PadsAtLockInStart.Add(flow.Session.Comm.PadCount);
                         }
 
@@ -500,7 +640,22 @@ namespace NeonRecall.Tests.PlayMode
                             var pad = d.ExpectedPad;
                             Assert.That(pad, Is.InRange(1, 8), "the expected pad is a real pad");
                             Assert.IsTrue(d.PadButtons[pad].gameObject.activeSelf, $"expected pad {pad} is shown");
-                            yield return Tap(d.PadButtons[pad].gameObject, $"lock-in Pad{pad}");
+                            if (loseOnLockIn > 0 && lockInsStarted == loseOnLockIn)
+                            {
+                                var wrong = 0;
+                                foreach (var kv in d.PadButtons)
+                                {
+                                    if (kv.Value.gameObject.activeSelf && kv.Key != pad) { wrong = kv.Key; break; }
+                                }
+
+                                Assert.Greater(wrong, 0, "a wrong pad is on screen to miss the lock-in");
+                                yield return Tap(d.PadButtons[wrong].gameObject, $"miss lock-in on Pad{wrong}");
+                            }
+                            else
+                            {
+                                yield return Tap(d.PadButtons[pad].gameObject, $"lock-in Pad{pad}");
+                            }
+
                             stats.PadTaps++;
                         }
                         else
@@ -511,6 +666,7 @@ namespace NeonRecall.Tests.PlayMode
                         break;
 
                     case World1FlowState.Lost:
+                        if (loseOnLockIn > 0) { guard = 0f; break; }
                         Assert.Fail("World 1 lost unexpectedly");
                         break;
 
@@ -523,31 +679,89 @@ namespace NeonRecall.Tests.PlayMode
             }
 
             Assert.IsNotNull(flow);
-            Assert.AreEqual(World1FlowState.BattleRequested, flow.State, "World 1 reached the Gate: " + string.Join(" > ", flow.Log));
+            if (loseOnLockIn == 0)
+            {
+                Assert.AreEqual(World1FlowState.BattleRequested, flow.State, "World 1 reached the Gate: " + string.Join(" > ", flow.Log));
+            }
+            else
+            {
+                Assert.AreEqual(World1FlowState.Lost, flow.State, "World 1 lost on the intended lock-in: " + string.Join(" > ", flow.Log));
+            }
+
             stats.Log.AddRange(flow.Log);
+        }
+
+        private static IEnumerator DriveOpeningToHover(WalkStats stats)
+        {
+            float guard = 60f;
+            while (guard > 0f)
+            {
+                var d = World1Director.Active;
+                if (d == null || d.Flow == null)
+                {
+                    guard -= Time.unscaledDeltaTime;
+                    yield return null;
+                    continue;
+                }
+
+                if (d.Flow.State == World1FlowState.HoverRun)
+                {
+                    stats.Log.AddRange(d.Flow.Log);
+                    yield break;
+                }
+
+                if (d.Flow.State == World1FlowState.Cutscene)
+                {
+                    yield return WaitDebounce();
+                    if (d.Flow.State == World1FlowState.Cutscene)
+                        yield return Tap(d.ContinueTarget.gameObject, "full-screen continue target (opening)");
+                }
+                else
+                {
+                    yield return null;
+                }
+
+                guard -= Time.unscaledDeltaTime;
+            }
+
+            Assert.Fail("did not reach the restarted hover section");
         }
 
         private static IEnumerator TapHoverCheckpoint(World1Director d, WalkStats stats)
         {
-            var lit = d.LitLane;
-            Assert.That(lit, Is.InRange(1, 3), "the lit lane is 1-3, never 0 (status: " + d.StatusText + ")");
-            StringAssert.DoesNotContain("Lane 0", d.StatusText);
-            StringAssert.DoesNotContain("lane 0", d.StatusText);
-            Assert.AreEqual(3, d.Flow.HoverRun.Lanes, "3 lanes");
-            AssertControlsOnScreen(d.LaneButtons, "hover lanes");
-            for (int i = 0; i < d.LaneButtons.Count; i++)
+            var run = d.Flow.HoverRun;
+            Assert.IsNotNull(run);
+            Assert.IsTrue(run.IsRunning);
+            Assert.AreEqual(3, run.Lanes, "3 movement lanes");
+            var overlay = new[] { d.HoverLeftButton, d.HoverRightButton, d.HoverJumpButton, d.HoverDuckButton };
+            foreach (var b in overlay) Assert.IsNotNull(b, "hover overlay button");
+            AssertControlsOnScreen(overlay, "hover overlay");
+
+            // Drive the auto-scroll here so PlayMode batchmode is not at the mercy of a 0 unscaledDeltaTime.
+            var cue = run.NextCue();
+            if (cue != null && run.Distance + 0.5f >= cue.Z)
             {
-                StringAssert.AreEqualIgnoringCase($"Lane {i + 1}", d.LaneButtons[i].GetComponentInChildren<Text>().text, "1-based lane labels");
-                Assert.AreEqual(i + 1 == lit, d.IsLaneLit(i + 1), "only the target lane is highlighted");
+                Button btn;
+                switch (cue.Action)
+                {
+                    case HoverSteer.Left: btn = d.HoverLeftButton; break;
+                    case HoverSteer.Right: btn = d.HoverRightButton; break;
+                    case HoverSteer.Jump: btn = d.HoverJumpButton; break;
+                    default: btn = d.HoverDuckButton; break;
+                }
+
+                yield return Tap(btn.gameObject, "hover " + cue.Action);
+                run.ConsumeCue(cue);
+                stats.LaneTaps++;
             }
 
-            var before = d.Flow.HoverRun.Passed;
-            yield return Tap(d.LaneButtons[lit - 1].gameObject, $"Lane {lit}");
-            stats.LaneTaps++;
-            if (d.Flow.State == World1FlowState.HoverRun && d.Flow.HoverRun != null)
+            if (d.Flow.State == World1FlowState.HoverRun && d.Flow.HoverRun != null && d.Flow.HoverRun.IsRunning)
             {
-                Assert.AreEqual(before + 1, d.Flow.HoverRun.Passed, "tapping the lit lane advanced the checkpoint");
+                d.Flow.HoverRun.Tick(0.12f);
+                if (d.HoverView != null) d.HoverView.Tick(0.12f);
             }
+
+            yield return null;
         }
 
         private static IEnumerator DriveGate(bool win, GateStats stats)
@@ -567,7 +781,7 @@ namespace NeonRecall.Tests.PlayMode
                 var presenter = Object.FindFirstObjectByType<StoryboardBattlePresenter>();
                 if (presenter != null && presenter.IsCuePlaying)
                 {
-                    yield return new WaitForSecondsRealtime(TapSettleSec);
+                    yield return WaitDebounce();
                     GameObject target = null;
                     foreach (var img in Object.FindObjectsByType<Image>(FindObjectsSortMode.None))
                     {

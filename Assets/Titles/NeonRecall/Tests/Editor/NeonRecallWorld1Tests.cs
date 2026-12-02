@@ -13,7 +13,7 @@ using UnityEngine;
 namespace NeonRecall.Title.Tests
 {
     /// <summary>
-    /// World 1 routing (Title Start → intro → hover runs + lock-ins → mentor → two-phase Gate → Results), driven
+    /// World 1 routing (Title Start → intro → mentor → hover runs + lock-ins → Gate approach → two-phase Gate → Results), driven
     /// through the same World1Flow the Adventure_World1 scene runs, on the real baked content.
     /// </summary>
     public class NeonRecallWorld1Tests
@@ -30,11 +30,13 @@ namespace NeonRecall.Title.Tests
             _db = NeonRecallContent.Database;
             Assert.IsNotNull(_db, "baked NeonRecallContent.asset not reachable");
             AdventureSessionService.ResetForTests();
+            World1HoverConfig.UseTestTrack = true;
         }
 
         [TearDown]
         public void TearDown()
         {
+            World1HoverConfig.UseTestTrack = false;
             AdventureSessionService.ResetForTests();
         }
 
@@ -45,25 +47,30 @@ namespace NeonRecall.Title.Tests
             Assert.IsNotNull(world, "start world");
             var steps = World1Sequence.Build(_db, world.id);
             CollectionAssert.AreEqual(
-                new[] { World1StepKind.Cutscene, World1StepKind.HoverChain, World1StepKind.Cutscene, World1StepKind.Battle },
+                new[] { World1StepKind.Cutscene, World1StepKind.Cutscene, World1StepKind.HoverChain, World1StepKind.GateApproach, World1StepKind.Battle },
                 steps.Select(s => s.Kind).ToArray(), string.Join(" > ", steps));
             Assert.AreEqual(world.entrySceneId, steps[0].SceneId, "the world entry scene (Intro) first");
             StringAssert.StartsWith("2e254fb5", steps[0].SceneId);
-            Assert.AreEqual(_db.FindEncounter(HoverKey).id, steps[1].EncounterId);
-            Assert.AreEqual(_db.FindStage("meet_your_mentor").entrySceneId, steps[2].SceneId, "mentor placeholder scene");
-            StringAssert.StartsWith("726c72b9", steps[2].SceneId);
-            Assert.AreEqual(_db.FindEncounter(NeonRecallContent.GateDroneEncounterKey).id, steps[3].EncounterId, "the two-phase Gate last");
+            Assert.AreEqual(_db.FindStage("meet_your_mentor").entrySceneId, steps[1].SceneId, "mentor before the hover chain");
+            StringAssert.StartsWith("726c72b9", steps[1].SceneId);
+            Assert.IsTrue(steps[1].IsMentor);
+            Assert.AreEqual(_db.FindEncounter(HoverKey).id, steps[2].EncounterId);
+            Assert.AreEqual(World1Sequence.GateApproachLabel, steps[3].Label);
+            Assert.AreEqual(_db.FindEncounter(NeonRecallContent.GateDroneEncounterKey).id, steps[4].EncounterId, "the two-phase Gate last");
             Assert.AreEqual(2, _db.FindEncounter(NeonRecallContent.GateDroneEncounterKey).phases.Count);
         }
 
         [Test]
-        public void New_Game_Plays_Intro_Four_Hover_Runs_Each_Unlocking_One_Pad_Then_Mentor_Then_Gate()
+        public void New_Game_Plays_Intro_Mentor_Four_Hover_Runs_Each_Unlocking_One_Pad_Then_Approach_Then_Gate()
         {
             var session = AdventureSessionService.StartNew();
             var flow = new World1Flow(session);
             Assert.IsFalse(flow.IsReplay);
             flow.Start();
             Assert.AreEqual(World1FlowState.Cutscene, flow.State);
+            flow.CompleteCutscene();
+            Assert.AreEqual(World1FlowState.Cutscene, flow.State, "mentor before hover");
+            Assert.AreEqual(_db.FindStage("meet_your_mentor").entrySceneId, flow.CurrentStep.SceneId);
             flow.CompleteCutscene();
 
             var hover = _db.FindEncounter(HoverKey);
@@ -84,19 +91,20 @@ namespace NeonRecall.Title.Tests
                 Assert.AreEqual(5 + i, session.Comm.PadCount);
             }
 
-            Assert.AreEqual(World1FlowState.Cutscene, flow.State, "mentor scene after the hover chain");
-            Assert.AreEqual(_db.FindStage("meet_your_mentor").entrySceneId, flow.CurrentStep.SceneId);
+            Assert.AreEqual(World1FlowState.GateApproach, flow.State, "Gate approach after the hover chain");
             Assert.IsTrue(session.IsCleared(hover.id));
             Assert.IsTrue(session.Flags.GetBool("hoverboard_test_passed"), "hover onWin ran through the effect engine");
+            Assert.IsTrue(session.Comm.IsPowerAvailable(session.Comm.EchoPower.id), "Pattern Echo unlocks with the hover flag");
 
-            flow.CompleteCutscene();
+            flow.CollectApproachShard();
+            flow.CompleteGateApproach();
             Assert.AreEqual(World1FlowState.BattleRequested, flow.State);
             Assert.AreEqual(_db.FindEncounter(NeonRecallContent.GateDroneEncounterKey).id, flow.CurrentStep.EncounterId);
 
             var log = flow.Log.Select(l => l.Split(':')[0]).ToArray();
             CollectionAssert.AreEqual(new[]
             {
-                "Cutscene", "HoverRun", "LockIn", "HoverRun", "LockIn", "HoverRun", "LockIn", "HoverRun", "LockIn", "Cleared", "Cutscene", "Battle"
+                "Cutscene", "Cutscene", "HoverRun", "LockIn", "HoverRun", "LockIn", "HoverRun", "LockIn", "HoverRun", "LockIn", "Cleared", "GateApproach", "ApproachShard", "Battle"
             }, log, string.Join(" > ", flow.Log));
         }
 
@@ -133,12 +141,14 @@ namespace NeonRecall.Title.Tests
             Assert.AreEqual(World1FlowState.Cutscene, replay.State);
             Assert.AreEqual(target.SceneId, replay.CurrentStep.SceneId);
             replay.CompleteCutscene();
-            Assert.AreEqual(World1FlowState.Cutscene, replay.State, "cleared hover chain skipped: straight to the mentor scene");
+            Assert.AreEqual(World1FlowState.Cutscene, replay.State, "cleared hover chain skipped: mentor still plays");
             Assert.AreEqual(_db.FindStage("meet_your_mentor").entrySceneId, replay.CurrentStep.SceneId);
-            Assert.Contains("Skipped:" + _db.FindEncounter(HoverKey).id, replay.Log.ToList());
             replay.CompleteCutscene();
+            Assert.Contains("Skipped:" + _db.FindEncounter(HoverKey).id, replay.Log.ToList());
+            Assert.AreEqual(World1FlowState.GateApproach, replay.State);
+            replay.CompleteGateApproach();
             Assert.AreEqual(World1FlowState.BattleRequested, replay.State);
-            Assert.AreEqual(8, session.Comm.PadCount, "pads earned before the loss are kept");
+            Assert.AreEqual(8, session.Comm.PadCount, "pads earned before the Gate loss are kept");
 
             // The Gate was not won, so the replay plays it again.
             RunGate(session, win: true, out var began);
@@ -146,31 +156,34 @@ namespace NeonRecall.Title.Tests
         }
 
         [Test]
-        public void LockIn_Loss_Continue_Replays_From_World_Start_With_Locked_Sets_Kept()
+        public void LockIn_Loss_Continue_Restarts_Hover_And_Resets_Board_To_Four()
         {
             var session = AdventureSessionService.StartNew();
             var hover = _db.FindEncounter(HoverKey);
             var flow = new World1Flow(session);
             flow.Start();
-            flow.CompleteCutscene();
+            CompleteOpeningCutscenes(flow);
             DriveHoverRun(flow);
             DriveLockIn(flow, win: true);
             DriveHoverRun(flow);
             DriveLockIn(flow, win: false);
             Assert.AreEqual(World1FlowState.Lost, flow.State);
             Assert.AreEqual(LockInKey, flow.LostEncounterKey);
-            Assert.AreEqual(5, session.Comm.PadCount);
+            Assert.AreEqual(5, session.Comm.PadCount, "the successful first lock-in still shows until Continue");
 
             AdventureSessionService.RecordLoss(flow.LostEncounterKey);
             var target = AdventureSessionService.ContinueToWorldStart(AdventureSessionService.LastLostEncounterKey);
             Assert.AreEqual(_db.FindWorld(_db.header.startWorldId).entrySceneId, target.SceneId);
+            Assert.AreEqual(4, session.Comm.PadCount, "hover fail Continue resets the board to 4");
+            Assert.IsFalse(session.Comm.IsSetLocked(hover.lockInSetIds[0]), "successful hover sets unlock so the chain restarts");
 
             var replay = new World1Flow(AdventureSessionService.Current);
             replay.Start();
-            replay.CompleteCutscene();
+            CompleteOpeningCutscenes(replay);
             Assert.AreEqual(World1FlowState.HoverRun, replay.State, "the uncleared hover chain plays again");
-            Assert.AreEqual(hover.lockInSetIds[1], replay.Chain.CurrentSetId, "the locked first set is not replayed");
-            Assert.AreEqual(3, replay.Chain.RemainingSets.Count);
+            Assert.AreEqual(hover.lockInSetIds[0], replay.Chain.CurrentSetId, "the hover section restarts at run 1");
+            Assert.AreEqual(4, replay.Chain.RemainingSets.Count);
+            Assert.AreEqual(4, session.Comm.PadCount);
         }
 
         [Test]
@@ -191,7 +204,7 @@ namespace NeonRecall.Title.Tests
                 Assert.IsTrue(run.IsRunning);
             };
             flow.Start();
-            flow.CompleteCutscene();
+            CompleteOpeningCutscenes(flow);
             Assert.AreEqual(World1FlowState.HoverRun, flow.State);
             DriveHoverRun(flow);
             DriveLockIn(flow, win: true);
@@ -204,14 +217,16 @@ namespace NeonRecall.Title.Tests
             var session = AdventureSessionService.StartNew();
             var flow = new World1Flow(session);
             flow.Start();
-            flow.CompleteCutscene();
+            CompleteOpeningCutscenes(flow);
             var run = flow.HoverRun;
-            var guard = 50;
-            while (flow.State == World1FlowState.HoverRun && guard-- > 0)
+            var guard = 4000;
+            while (flow.State == World1FlowState.HoverRun && run.IsRunning && guard-- > 0)
             {
-                Assert.That(run.TargetLane, Is.InRange(1, 3));
-                run.PressLane(run.TargetLane);
+                if (run.TargetLane != 0) Assert.That(run.TargetLane, Is.InRange(1, 3));
+                ApplyCue(run);
+                run.Tick(0.02f);
             }
+            Assert.IsTrue(run.IsWon);
         }
 
         // ---------- phone layout: 1920x1080 landscape, 1080x2400 portrait, 2400x1080 landscape phone, with and without a notch ----------
@@ -340,6 +355,7 @@ namespace NeonRecall.Title.Tests
 
         private static void PlayToBattle(World1Flow flow)
         {
+            World1HoverConfig.UseTestTrack = true;
             flow.Start();
             var guard = 100;
             while (flow.State != World1FlowState.BattleRequested && guard-- > 0)
@@ -349,6 +365,7 @@ namespace NeonRecall.Title.Tests
                     case World1FlowState.Cutscene: flow.CompleteCutscene(); break;
                     case World1FlowState.HoverRun: DriveHoverRun(flow); break;
                     case World1FlowState.LockIn: DriveLockIn(flow, true); break;
+                    case World1FlowState.GateApproach: flow.CompleteGateApproach(); break;
                     default: Assert.Fail("unexpected " + flow.State); break;
                 }
             }
@@ -356,14 +373,41 @@ namespace NeonRecall.Title.Tests
             Assert.AreEqual(World1FlowState.BattleRequested, flow.State);
         }
 
+        private static void CompleteOpeningCutscenes(World1Flow flow)
+        {
+            var guard = 8;
+            while (flow.State == World1FlowState.Cutscene && guard-- > 0) flow.CompleteCutscene();
+        }
+
         private static void DriveHoverRun(World1Flow flow)
         {
+            World1HoverConfig.UseTestTrack = true;
             Assert.AreEqual(World1FlowState.HoverRun, flow.State);
             var run = flow.HoverRun;
-            Assert.IsFalse(run.PressLane(run.TargetLane % run.Lanes + 1), "a wrong lane does not pass");
-            var guard = 50;
-            while (flow.State == World1FlowState.HoverRun && guard-- > 0) Assert.IsTrue(run.PressLane(run.TargetLane));
-            Assert.IsTrue(run.IsWon);
+            var guard = 4000;
+            while (flow.State == World1FlowState.HoverRun && run.IsRunning && guard-- > 0)
+            {
+                ApplyCue(run);
+                run.Tick(0.02f);
+            }
+
+            Assert.IsTrue(run.IsWon, $"run ended Distance={run.Distance} EndZ={run.EndZ} shards={run.Passed}/{run.Checkpoints} hits={run.DebrisHits}");
+        }
+
+        private static void ApplyCue(HoverRunModule run)
+        {
+            HoverInputCue cue;
+            while ((cue = run.NextCue()) != null && run.Distance + 0.25f >= cue.Z)
+            {
+                switch (cue.Action)
+                {
+                    case HoverSteer.Left: run.SteerLeft(); break;
+                    case HoverSteer.Right: run.SteerRight(); break;
+                    case HoverSteer.Jump: run.Jump(); break;
+                    case HoverSteer.Duck: run.Duck(); break;
+                }
+                run.ConsumeCue(cue);
+            }
         }
 
         private static void DriveLockIn(World1Flow flow, bool win)

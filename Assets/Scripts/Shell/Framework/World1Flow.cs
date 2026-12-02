@@ -4,6 +4,7 @@ using AdventureLens.Core.Comm;
 using AdventureLens.Core.Content;
 using AdventureLens.Core.Effects;
 using AdventureLens.Core.Flow;
+using AdventureLens.Core.Life;
 using AdventureLens.Core.Puzzles;
 using AdventureLens.Core.Puzzles.CommBoard;
 using NeonRecall.Title;
@@ -17,6 +18,7 @@ namespace NeonRecall.Shell.Framework
         HoverRun,
         LockIn,
         LockInOutro,
+        GateApproach,
         BattleRequested,
         Lost,
         Done
@@ -24,10 +26,8 @@ namespace NeonRecall.Shell.Framework
 
     /// <summary>
     /// World 1 as plain logic (no Unity objects), so EditMode tests drive the same code the scene runs.
-    /// Walks <see cref="World1Sequence"/>: cutscenes wait for a tap; a hover chain plays one hover run and one
-    /// comm lock-in (enc lockInEncounterId) per remaining lock-in set, each lock-in unlocking its pad through
-    /// the set's own onLockIn; then the battle step hands off to the Adventure_Puzzle scene.
-    /// A world-start replay (after a continue) skips encounters already cleared.
+    /// Play order is <see cref="World1Sequence"/>: Intro, Mentor, hover runs 1-4 with lock-ins, Gate
+    /// approach, then the Gate. Hearts are shared across the hover encounter (not refilled per lock-in).
     /// </summary>
     public sealed class World1Flow
     {
@@ -36,6 +36,7 @@ namespace NeonRecall.Shell.Framework
         private readonly string _difficultyKey;
         private readonly List<string> _log = new List<string>();
         private EncounterRecord _hover;
+        private IPlayerLife _hoverLife;
         private int _seed = 1;
 
         public World1Flow(AdventureSession session, string worldIdOrKey = null, string difficultyKey = null)
@@ -66,6 +67,8 @@ namespace NeonRecall.Shell.Framework
         public EncounterRunner LockInRunner { get; private set; }
         public CommBoardModule LockIn { get; private set; }
         public LockInReport LastLockIn { get; private set; }
+        public IPlayerLife HoverLife => _hoverLife;
+        public bool ApproachShardCollected { get; private set; }
 
         /// <summary>Pads the last lock-in unlocked (the set's unlocksOn pads and its onLockIn addPad effects).</summary>
         public IReadOnlyList<int> LastPadsUnlocked { get; private set; } = new List<int>();
@@ -82,11 +85,25 @@ namespace NeonRecall.Shell.Framework
             Advance();
         }
 
-        /// <summary>The cutscene's last shot was tapped through.</summary>
+        /// <summary>The cutscene's last shot (and any mentor line slots) was tapped through.</summary>
         public void CompleteCutscene()
         {
             Require(World1FlowState.Cutscene);
             Advance();
+        }
+
+        /// <summary>The Gate approach beat finished (the exploration shard is optional).</summary>
+        public void CompleteGateApproach()
+        {
+            Require(World1FlowState.GateApproach);
+            Advance();
+        }
+
+        public void CollectApproachShard()
+        {
+            if (State != World1FlowState.GateApproach) return;
+            ApproachShardCollected = true;
+            _log.Add("ApproachShard");
         }
 
         /// <summary>The lock-in's win or lose card was tapped through.</summary>
@@ -97,9 +114,7 @@ namespace NeonRecall.Shell.Framework
             var outcome = LockInRunner.Outcome;
             if (!outcome.Won)
             {
-                LostEncounterKey = LockInRunner.Encounter?.key ?? outcome.EncounterId;
-                _log.Add("Lost:" + LostEncounterKey);
-                SetState(World1FlowState.Lost);
+                Lose(LockInRunner.Encounter?.key ?? outcome.EncounterId);
                 return;
             }
 
@@ -150,6 +165,7 @@ namespace NeonRecall.Shell.Framework
                         // A hover chain is an encounter being played: a later battle is no longer skipped on replay.
                         _session.EndReplayWindow();
                         _hover = _db.FindEncounter(step.EncounterId);
+                        _hoverLife = NeonRecallLife.CreateForEncounter(_db, _difficultyKey);
                         Chain = new HoverLockInChain(_session.Comm, _hover);
                         if (Chain.IsComplete)
                         {
@@ -158,6 +174,12 @@ namespace NeonRecall.Shell.Framework
                         }
 
                         StartHoverRun();
+                        return;
+
+                    case World1StepKind.GateApproach:
+                        _log.Add("GateApproach");
+                        ApproachShardCollected = false;
+                        SetState(World1FlowState.GateApproach);
                         return;
 
                     case World1StepKind.Battle:
@@ -173,25 +195,40 @@ namespace NeonRecall.Shell.Framework
         private void StartHoverRun()
         {
             var set = Chain.CurrentSet;
-            var checkpoints = set != null && set.sequenceLength > 0 ? set.sequenceLength : (set?.sequence?.Count ?? 1);
-            HoverRun = new HoverRunModule(checkpoints);
+            var runIndex = CurrentRunIndex();
+            var required = World1HoverConfig.RequiredSymbolsForRun(runIndex, set?.sequence);
+            HoverRun = new HoverRunModule(runIndex, required);
             HoverRun.Finished += _ => OnHoverRunFinished();
             LockIn = null;
             LockInRunner = null;
             _log.Add("HoverRun:" + Chain.CurrentSetId);
-            // Begin first: it sets the lane count and the first lit lane. The state change makes the screen draw
-            // the lanes, so it must see lanes 1..3, never the pre-Begin lane 0.
             HoverRun.Begin(new PuzzleContext
             {
                 EncounterId = _hover?.id,
+                Life = _hoverLife,
                 Params = new ModuleParams(_hover?.moduleParams),
                 Rng = new SeededRng(_seed++)
             });
             SetState(World1FlowState.HoverRun);
         }
 
+        private int CurrentRunIndex()
+        {
+            var all = Chain?.Hover?.lockInSetIds;
+            var id = Chain?.CurrentSetId;
+            if (all == null || id == null) return 0;
+            var i = all.IndexOf(id);
+            return i >= 0 ? i : 0;
+        }
+
         private void OnHoverRunFinished()
         {
+            if (HoverRun == null || !HoverRun.IsWon)
+            {
+                Lose(_hover?.key ?? _hover?.id);
+                return;
+            }
+
             Chain.RunWon();
             BeginLockIn();
         }
@@ -200,9 +237,10 @@ namespace NeonRecall.Shell.Framework
         {
             var lockIn = _db.FindEncounter(Chain.LockInEncounterId);
             if (lockIn == null) throw new InvalidOperationException($"Lock-in encounter \"{Chain.LockInEncounterId}\" is not in the baked content");
-            var set = Chain.CurrentSet;
             var difficulty = _db.FindDifficulty(_difficultyKey);
-            LockInRunner = new EncounterRunner(_session, () => NeonRecallLife.CreateForEncounter(_db, _difficultyKey));
+            var collected = new List<int>(HoverRun.Collected);
+            // Same life for every lock-in in this hover encounter; do not refill mid-chain.
+            LockInRunner = new EncounterRunner(_session, () => _hoverLife);
             LockInRunner.StateChanged += s =>
             {
                 if (s == EncounterRunnerState.Outro) SetState(World1FlowState.LockInOutro);
@@ -210,7 +248,13 @@ namespace NeonRecall.Shell.Framework
             _log.Add("LockIn:" + Chain.CurrentSetId);
             LockInRunner.Begin(lockIn.id, life =>
             {
-                var setup = CommBoardSetupFactory.FromEncounter(lockIn, null, difficulty, _session.Comm.UnlockedPadList(), set?.sequence);
+                var setup = CommBoardSetupFactory.FromEncounter(lockIn, null, difficulty, _session.Comm.UnlockedPadList(), collected);
+                setup.Pattern = null;
+                setup.BaseSequence = collected;
+                if (setup.Settings == null) setup.Settings = CommBoardSettings.CreateDefaults();
+                setup.Settings.sequenceLengths = new[] { Math.Max(1, collected.Count) };
+                setup.Settings.missSpendsLife = false;
+                setup.Settings.retryAttempts = 1;
                 LockIn = new CommBoardModule(setup, life);
                 return LockIn;
             }, _seed++);
@@ -225,6 +269,13 @@ namespace NeonRecall.Shell.Framework
             new EffectRunner(_session.Flags, _session.Comm).Run(_hover.onWin);
             _session.MarkCleared(_hover.id);
             _log.Add("Cleared:" + _hover.id);
+        }
+
+        private void Lose(string key)
+        {
+            LostEncounterKey = key;
+            _log.Add("Lost:" + LostEncounterKey);
+            SetState(World1FlowState.Lost);
         }
 
         private void Require(World1FlowState s)

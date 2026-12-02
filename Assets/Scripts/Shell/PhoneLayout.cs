@@ -158,6 +158,15 @@ namespace NeonRecall.Shell
             public static readonly NormRect Controls = new NormRect(0.03f, 0.14f, 0.94f, 0.48f);
             public static readonly NormRect Prompt = new NormRect(0.03f, 0.04f, 0.94f, 0.08f);
 
+            // Touch overlay (fractions of the safe area). Sized for thumbs on a phone at 1920x1080.
+            public static readonly NormRect HoverLeft = new NormRect(0.02f, 0.02f, 0.22f, 0.20f);
+            public static readonly NormRect HoverRight = new NormRect(0.26f, 0.02f, 0.22f, 0.20f);
+            public static readonly NormRect HoverDuck = new NormRect(0.54f, 0.02f, 0.20f, 0.16f);
+            public static readonly NormRect HoverJump = new NormRect(0.76f, 0.02f, 0.22f, 0.20f);
+            public static readonly NormRect HoverHearts = new NormRect(0.03f, 0.84f, 0.50f, 0.06f);
+            public static readonly NormRect EchoButton = new NormRect(0.72f, 0.86f, 0.25f, 0.10f);
+            public static readonly NormRect ApproachShard = new NormRect(0.35f, 0.40f, 0.30f, 0.22f);
+
             public const float LaneGap = 0.02f;
             public const int PadColumns = 4;
             public const float PadColGap = 0.02f;

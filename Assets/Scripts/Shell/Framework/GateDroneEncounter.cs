@@ -63,6 +63,8 @@ namespace NeonRecall.Shell.Framework
         private bool _completed;
         private bool _abortWatch;
         private bool _chromeHiddenForCue;
+        private Button _echoButton;
+        private Text _echoLabel;
 
         public string EncounterId => _config?.EncounterId ?? "enc-gate-drone";
         public string TypeId => "battle";
@@ -71,6 +73,7 @@ namespace NeonRecall.Shell.Framework
 
         /// <summary>SW10 phase 2: the comm hack is on YOUR TURN and taking pad presses.</summary>
         public bool IsHackWaitingForInput => _hackActive && _acceptingInput && _hack != null && _hack.IsWaitingForInput;
+        public Button PatternEchoButton => _echoButton;
 
         /// <summary>The hero's one life (baked Forge settings.playerLife), shared by core, hero and HUD.</summary>
         public IPlayerLife Life => _life;
@@ -327,6 +330,66 @@ namespace NeonRecall.Shell.Framework
             _locks = LockStripView.Create(padSafe, _export);
             _pad = GatePadView.Create(padSafe, _export);
             _pad.OnButtonPressed += HandlePad;
+            BuildEchoButton(padSafe);
+        }
+
+        private void BuildEchoButton(RectTransform safe)
+        {
+            var go = new GameObject(World1HoverConfig.EchoButtonName, typeof(RectTransform));
+            go.transform.SetParent(safe, false);
+            var rt = (RectTransform)go.transform;
+            var r = NeonRecall.Shell.PhoneLayout.World1.EchoButton;
+            rt.anchorMin = new Vector2(r.X, r.Y);
+            rt.anchorMax = new Vector2(r.X + r.W, r.Y + r.H);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            var img = go.AddComponent<Image>();
+            img.color = new Color(0.35f, 0.2f, 0.85f, 0.72f);
+            _echoButton = go.AddComponent<Button>();
+            _echoButton.targetGraphic = img;
+            _echoButton.onClick.AddListener(TryUsePatternEcho);
+            var tGo = new GameObject("Label", typeof(RectTransform));
+            tGo.transform.SetParent(go.transform, false);
+            var tr = (RectTransform)tGo.transform;
+            tr.anchorMin = Vector2.zero;
+            tr.anchorMax = Vector2.one;
+            tr.offsetMin = Vector2.zero;
+            tr.offsetMax = Vector2.zero;
+            _echoLabel = tGo.AddComponent<Text>();
+            _echoLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _echoLabel.fontSize = 36;
+            _echoLabel.alignment = TextAnchor.MiddleCenter;
+            _echoLabel.color = Color.white;
+            _echoLabel.raycastTarget = false;
+            _echoLabel.resizeTextForBestFit = true;
+            _echoLabel.resizeTextMinSize = 22;
+            _echoLabel.resizeTextMaxSize = 40;
+            _echoLabel.text = "ECHO";
+            go.SetActive(false);
+        }
+
+        private void TryUsePatternEcho()
+        {
+            var comm = AdventureSessionService.Current != null ? AdventureSessionService.Current.Comm : null;
+            if (comm == null) return;
+            var used = _hackActive
+                ? comm.TryEcho(_hack)
+                : (_core != null && _core.Module != null && comm.TryEcho(_core.Module));
+            if (used) Debug.Log("[Gate] Pattern Echo");
+            RefreshEchoButton();
+        }
+
+        private void RefreshEchoButton()
+        {
+            if (_echoButton == null) return;
+            var comm = AdventureSessionService.Current != null ? AdventureSessionService.Current.Comm : null;
+            var echo = comm != null ? comm.EchoPower : null;
+            var charges = echo != null && comm != null ? comm.PowerCharges(echo.id) : 0;
+            var available = echo != null && comm != null && comm.IsPowerAvailable(echo.id) && charges > 0;
+            var yourTurn = IsWaitingForInput;
+            _echoButton.gameObject.SetActive(available);
+            _echoButton.interactable = available && yourTurn;
+            if (_echoLabel != null) _echoLabel.text = available ? "ECHO x" + charges : "ECHO";
         }
 
         private static void FixWideCamera()
@@ -350,6 +413,7 @@ namespace NeonRecall.Shell.Framework
                 _presenter.OnInputExpected();
                 _acceptingInput = true;
                 _pad.SetInputEnabled(true);
+                RefreshEchoButton();
             };
             _core.CorrectPress += (tile, index) => _presenter.OnCorrect(tile, index);
             _core.Missed += (expected, actual, hp) =>
@@ -535,6 +599,7 @@ namespace NeonRecall.Shell.Framework
             _hud.SetHeroHp(_core.HeroHp, _life != null ? _life.MaxPoints : _config.Memory.heroMaxHp);
             _hud.SetRound(Mathf.Min(_core.LocksOpened + 1, _config.Memory.lockCount), _config.Memory.lockCount);
             _hud.SetLocksOpened(_core.LocksOpened);
+            RefreshEchoButton();
         }
 
         private void Finish(bool won)
