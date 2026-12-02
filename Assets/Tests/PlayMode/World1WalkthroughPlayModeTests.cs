@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NeonRecall.Game.Modes;
 using NeonRecall.IndieForge;
 using NeonRecall.Shell;
@@ -21,11 +22,12 @@ namespace NeonRecall.Tests.PlayMode
     /// zero size or covered by another UI element cannot be tapped, and the test fails.
     /// No Debug* hooks, no keys.
     ///
-    /// Win:  Title Start button > intro (with optional injected callouts) > mentor (plus empty line slots) >
-    ///       4 hover runs on the overlay (Left/Right/Jump/Duck) each followed by its symbol lock-in
-    ///       (pads 4→8) > Gate approach (optional shard) > two-phase Gate > Results.
-    /// Gate-loss: Continue > World 1 start, cleared hover skipped, pads kept at 8 > win > Results.
-    /// Hover-fail: miss a lock-in (or 0 hearts) > Continue > hover restarts, board resets to 4.
+    /// Win:  Title Start button > intro (with optional injected callouts) > world map > Meet Your Mentor (plus empty
+    ///       line slots) > map > Hover Runs: 4 hover runs on the overlay (Left/Right/Jump/Duck) each followed by its
+    ///       symbol lock-in (pads 4→8) > map > The Gate: approach (optional shard) > two-phase Gate > Results > NEXT > map.
+    /// Gate-loss: Continue > the Gate node restarts (approach, Gate), pads kept at 8 > win > Results.
+    /// Hover-fail: miss a lock-in (or 0 hearts) > Continue > the Hover Runs node restarts, board resets to 4.
+    /// Continue: Title Continue > saved map (no intro) > Replay Intro > map.
     /// </summary>
     public class World1WalkthroughPlayModeTests
     {
@@ -97,6 +99,10 @@ namespace NeonRecall.Tests.PlayMode
             World1Director.PendingTestCallouts = null;
             World1Director.SkipTapDebounceForTests = true;
             World1HoverConfig.UseTestTrack = true;
+            WorldMapService.ResetState();
+            // Never touch the real save in persistentDataPath.
+            WorldMapSave.PathOverride = System.IO.Path.Combine(Application.temporaryCachePath, "nr_walkthrough_save.json");
+            WorldMapSave.Clear();
 #if UNITY_EDITOR
             // Editor capture/playthrough harnesses persist Armed in SessionState across batchmode runs
             // and will steal the scene (Title/Battle/Results) mid-walkthrough if left on.
@@ -130,6 +136,9 @@ namespace NeonRecall.Tests.PlayMode
             World1Director.PendingTestCallouts = null;
             World1Director.SkipTapDebounceForTests = false;
             World1HoverConfig.UseTestTrack = false;
+            WorldMapSave.Clear();
+            WorldMapSave.PathOverride = null;
+            WorldMapService.ResetState();
             yield return null;
         }
 
@@ -185,11 +194,30 @@ namespace NeonRecall.Tests.PlayMode
             var results = Object.FindFirstObjectByType<ResultsController>();
             Assert.IsNotNull(results, "Results screen");
             AssertTappable(results.TitleButton.gameObject, "Results TITLE button");
+
+            // Map checks along the way: first visit only the Mentor open, the others locked but drawn.
+            Assert.AreEqual(3, stats.MapVisits, "intro → map, Mentor → map, Hover Runs → map, then The Gate");
+            Assert.AreEqual("Open,Locked,Locked", stats.MapStates[0]);
+            Assert.AreEqual("Cleared,Open,Locked", stats.MapStates[1]);
+            Assert.AreEqual("Cleared,Cleared,Open", stats.MapStates[2]);
+            Assert.IsTrue(stats.LockedTapIgnored, "a locked node's button is not interactable");
+            Assert.IsTrue(AdventureSessionService.Current.Flags.GetBool("has_hoverboard"), "the Mentor grants the hoverboard");
+
+            // Results NEXT returns to the map with every World 1 node cleared, and the save exists for Title Continue.
+            AssertTappable(results.PrimaryButton.gameObject, "Results NEXT button");
+            yield return WaitDebounce();
+            yield return Tap(results.PrimaryButton.gameObject, "Results NEXT button");
+            yield return WaitForScene(ShellScenes.WorldMap, 15f);
+            yield return WaitForMap();
+            var map = WorldMapDirector.Active;
+            foreach (var n in map.Definition.Nodes) Assert.AreEqual(WorldMapNodeState.Cleared, map.StateOf(n.Id), n.Label + " cleared");
+            Assert.IsTrue(WorldMapSave.Exists, "thin save written");
+            Assert.IsTrue(WorldMapSave.TryRead().progress.HasSeenIntro(map.Definition.WorldId));
         }
 
         [UnityTest]
         [Timeout(TestTimeoutMs)]
-        public IEnumerator Tap_Gate_Loss_Continue_Button_Returns_To_World1_Start_Skipping_Cleared_Hover_Then_Wins()
+        public IEnumerator Tap_Gate_Loss_Continue_Button_Restarts_The_Gate_Node_Then_Wins()
         {
             yield return StartFromTitle();
             var db = AdventureSessionService.Current.Content;
@@ -215,23 +243,21 @@ namespace NeonRecall.Tests.PlayMode
             yield return Tap(cont.gameObject, "Continue button");
 
             yield return WaitForScene(ShellScenes.World1, 15f);
-            Assert.AreEqual(ShellScenes.World1, SceneManager.GetActiveScene().name, "Continue goes back to the World 1 start");
+            Assert.AreEqual(ShellScenes.World1, SceneManager.GetActiveScene().name, "Continue restarts inside the node");
             Assert.AreEqual(1, AdventureSessionService.Current.Continues);
             yield return WaitForDirector();
-            Assert.IsTrue(World1Director.Active.Flow.IsReplay);
+            Assert.AreEqual(World1RunMode.Node, World1Director.Active.RunMode);
+            Assert.AreEqual("The Gate", WorldMapService.ActiveNode.Label, "the Gate node restarts (approach, then the Gate)");
 
             var stats = new WalkStats();
             yield return DriveWorld1ToBattle(stats);
-            var world = db.FindWorld(db.header.startWorldId);
             CollectionAssert.AreEqual(new[]
             {
-                "Cutscene:" + world.entrySceneId,
-                "Cutscene:" + db.FindStage("meet_your_mentor").entrySceneId,
-                "Skipped:" + hover.id,
                 "GateApproach",
                 "ApproachShard",
                 "Battle:" + gate.id
             }, stats.Log, string.Join(" > ", stats.Log));
+            Assert.IsTrue(AdventureSessionService.Current.IsCleared(hover.id));
             Assert.AreEqual(0, stats.HoverRunsPlayed, "the cleared hover chain is not replayed");
             Assert.AreEqual(8, AdventureSessionService.Current.Comm.PadCount, "pads kept across the continue");
 
@@ -260,6 +286,8 @@ namespace NeonRecall.Tests.PlayMode
 
             yield return WaitForScene(ShellScenes.World1, 15f);
             yield return WaitForDirector();
+            Assert.AreEqual(World1RunMode.Node, World1Director.Active.RunMode, "Continue restarts inside the Hover Runs node");
+            Assert.AreEqual("Hover Runs", WorldMapService.ActiveNode.Label);
             Assert.AreEqual(4, AdventureSessionService.Current.Comm.PadCount, "the board resets to 4");
             Assert.IsFalse(AdventureSessionService.Current.Comm.IsSetLocked(hover.lockInSetIds[0]));
 
@@ -269,6 +297,120 @@ namespace NeonRecall.Tests.PlayMode
             Assert.AreEqual(hover.lockInSetIds[0], World1Director.Active.Flow.Chain.CurrentSetId, "hover restarts at run 1");
             Assert.AreEqual(4, AdventureSessionService.Current.Comm.PadCount);
             Assert.AreEqual(4, World1Director.Active.Flow.Chain.RemainingSets.Count);
+        }
+
+        [UnityTest]
+        [Timeout(TestTimeoutMs)]
+        public IEnumerator Title_Continue_Reopens_The_Saved_Map_And_Replay_Intro_Returns_To_It()
+        {
+            // A save after the intro and the Mentor (what a player has after one node).
+            var session = AdventureSessionService.StartNew();
+            var def = WorldMapDefinition.Build(session.Content, session.Content.header.startWorldId);
+            var progress = new WorldMapProgress { currentWorldId = def.WorldId };
+            progress.MarkIntroSeen(def.WorldId);
+            def.MarkCleared(def.Nodes[0], progress, session);
+            WorldMapSave.Write(session, progress);
+            AdventureSessionService.ResetForTests();
+
+            var op = SceneManager.LoadSceneAsync(ShellScenes.Title);
+            while (op != null && !op.isDone) yield return null;
+            TitleMenuController title = null;
+            float wait = 10f;
+            while ((title == null || title.ContinueButton == null) && wait > 0f)
+            {
+                title = Object.FindFirstObjectByType<TitleMenuController>();
+                wait -= FrameDt;
+                yield return null;
+            }
+
+            Assert.IsNotNull(title?.ContinueButton, "Title Continue button");
+            Assert.IsTrue(title.ContinueButton.interactable, "Continue is enabled when a save exists");
+            wait = 5f;
+            while (GameStateService.Instance.IsLoading && wait > 0f) { wait -= FrameDt; yield return null; }
+            yield return Tap(title.ContinueButton.gameObject, "Title Continue button");
+            yield return WaitForScene(ShellScenes.WorldMap, 15f);
+            Assert.AreEqual(ShellScenes.WorldMap, SceneManager.GetActiveScene().name, "Continue reopens the map (no intro)");
+            yield return WaitForMap();
+            var map = WorldMapDirector.Active;
+            Assert.AreEqual(WorldMapNodeState.Cleared, map.StateOf(def.Nodes[0].Id));
+            Assert.AreEqual(WorldMapNodeState.Open, map.StateOf(def.Nodes[1].Id));
+            Assert.AreEqual(WorldMapNodeState.Locked, map.StateOf(def.Nodes[2].Id));
+            Assert.IsTrue(AdventureSessionService.Current.Flags.GetBool("has_hoverboard"), "flags come back from the save");
+            Assert.IsFalse(map.NodeButtons[def.Nodes[2].Id].interactable, "locked Gate is not tappable");
+
+            Assert.IsNotNull(map.ReplayIntroButton, "later entries offer Replay Intro");
+            yield return Tap(map.ReplayIntroButton.gameObject, "Replay Intro button");
+            yield return WaitForScene(ShellScenes.World1, 15f);
+            yield return WaitForDirector();
+            Assert.AreEqual(World1RunMode.Intro, World1Director.Active.RunMode);
+            float guard = 60f;
+            while (SceneManager.GetActiveScene().name == ShellScenes.World1 && guard > 0f)
+            {
+                var d = World1Director.Active;
+                if (d != null && d.Flow != null && d.Flow.State == World1FlowState.Cutscene)
+                {
+                    yield return WaitDebounce();
+                    if (d.Flow.State == World1FlowState.Cutscene) yield return Tap(d.ContinueTarget.gameObject, "intro continue target");
+                }
+                else yield return null;
+                guard -= FrameDt;
+            }
+
+            yield return WaitForScene(ShellScenes.WorldMap, 15f);
+            Assert.AreEqual(ShellScenes.WorldMap, SceneManager.GetActiveScene().name, "the replayed intro returns to the map");
+        }
+
+        // ---------- map ----------
+
+        private static IEnumerator WaitForMap()
+        {
+            float wait = 5f;
+            while (WorldMapDirector.Active == null || WorldMapDirector.Active.Definition == null)
+            {
+                wait -= FrameDt;
+                if (wait <= 0f) break;
+                yield return null;
+            }
+
+            Assert.IsNotNull(WorldMapDirector.Active, "WorldMapDirector attached");
+            float fade = 3f;
+            while (GameStateService.Instance != null && GameStateService.Instance.IsLoading && fade > 0f)
+            {
+                fade -= FrameDt;
+                yield return null;
+            }
+
+            GameStateService.Instance?.DisarmFadeRaycasts();
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+        }
+
+        /// <summary>On the map: record node states, check a locked node cannot be tapped, then tap the next open node for real.</summary>
+        private static IEnumerator TapNextMapNode(WalkStats stats)
+        {
+            yield return WaitForMap();
+            var map = WorldMapDirector.Active;
+            var def = map.Definition;
+            stats.MapVisits++;
+            stats.MapStates.Add(string.Join(",", def.Nodes.Select(n => map.StateOf(n.Id).ToString())));
+            foreach (var n in def.Nodes)
+            {
+                if (map.StateOf(n.Id) == WorldMapNodeState.Locked)
+                {
+                    Assert.IsTrue(map.NodeButtons[n.Id].gameObject.activeInHierarchy, n.Label + " is drawn while locked");
+                    Assert.IsFalse(map.NodeButtons[n.Id].interactable, n.Label + " cannot be tapped while locked");
+                    stats.LockedTapIgnored = true;
+                }
+            }
+
+            var next = def.NextOpenNode(WorldMapService.Progress, AdventureSessionService.Current);
+            Assert.IsNotNull(next, "an open node to enter: " + stats.MapStates[stats.MapStates.Count - 1]);
+            yield return Tap(map.NodeButtons[next.Id].gameObject, "map node " + next.Label);
+            yield return WaitForScene(ShellScenes.World1, 15f);
+            Assert.AreEqual(ShellScenes.World1, SceneManager.GetActiveScene().name, "tapping " + next.Label + " enters the node");
+            yield return WaitForDirector(); // the fade into the node must finish before its first tap
+            Assert.AreEqual(World1RunMode.Node, World1Director.Active.RunMode);
+            Assert.AreEqual(next.Id, WorldMapService.ActiveNodeId);
         }
 
         // ---------- real taps ----------
@@ -402,6 +544,9 @@ namespace NeonRecall.Tests.PlayMode
             public int LaneTaps;
             public int PadTaps;
             public List<string> UnlockBanners = new List<string>();
+            public int MapVisits;
+            public List<string> MapStates = new List<string>();
+            public bool LockedTapIgnored;
         }
 
         private sealed class GateStats
@@ -564,18 +709,34 @@ namespace NeonRecall.Tests.PlayMode
             {
                 UnpauseEditorIfNeeded();
                 var sceneName = SceneManager.GetActiveScene().name;
+                if (sceneName == ShellScenes.WorldMap)
+                {
+                    // A node (or the intro) ended: its log is done; pick the next node on the map.
+                    if (flow != null) stats.Log.AddRange(flow.Log);
+                    flow = null;
+                    yield return TapNextMapNode(stats);
+                    guard -= FrameDt;
+                    continue;
+                }
+
                 if (sceneName != ShellScenes.World1)
                 {
-                    Assert.Fail("left World 1 during the walkthrough; now in " + sceneName);
+                    Assert.Fail("left World 1 / the map during the walkthrough; now in " + sceneName);
                 }
 
                 var d = World1Director.Active;
-                if (d == null || d.Flow == null)
+                if (d == null || d.Flow == null || (flow != null && !ReferenceEquals(flow, d.Flow) && flow.State == World1FlowState.Done))
                 {
-                    Assert.Fail("World1Director vanished while still in " + sceneName);
+                    guard -= FrameDt;
+                    yield return null;
+                    continue;
                 }
 
-                flow = d.Flow;
+                if (!ReferenceEquals(flow, d.Flow))
+                {
+                    if (flow != null) stats.Log.AddRange(flow.Log);
+                    flow = d.Flow;
+                }
 
                 if (flow.State == World1FlowState.BattleRequested) break;
                 if (flow.State == World1FlowState.Lost && loseOnLockIn > 0) break;

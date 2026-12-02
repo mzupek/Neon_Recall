@@ -109,7 +109,7 @@ namespace NeonRecall.Tests.PlayMode
             host.ReportLoss();
             yield return null;
 
-            // No world map yet, so Quit to map goes to Title.
+            // No map run is active (the battle was loaded directly), so Quit to map falls back to Title.
             host.ContinueScreen.QuitToMap();
             yield return WaitForScene(ShellScenes.Title);
 
