@@ -611,16 +611,67 @@ namespace AdventureLens.Core.Editor.Import
                 if (map == null || !map.IsObject) return;
                 if (rec.id != null) _worldMaps[rec.id] = map;
                 rec.mapStartNodeId = OptString(map, "startNodeId");
+                rec.mapBackgroundAssetId = OptString(map, "backgroundAssetId");
                 foreach (var n in Items(map.Get("nodes")))
                 {
                     if (!n.IsObject) continue;
-                    rec.mapNodes.Add(new MapNodeRecord
+                    var node = new MapNodeRecord
                     {
                         id = OptString(n, "id"),
                         stageId = OptString(n, "stageId"),
-                        sceneId = OptRef(n, "sceneId", "scenes")
-                    });
+                        sceneId = OptRef(n, "sceneId", "scenes"),
+                        label = OptString(n, "label")
+                    };
+                    var hidden = n.Get("hidden");
+                    node.hidden = hidden != null && hidden.IsBool && hidden.BoolValue;
+                    if (TryReadPoint(n.Get("pos"), out var px, out var py))
+                    {
+                        node.hasPos = true;
+                        node.posX = px;
+                        node.posY = py;
+                    }
+
+                    rec.mapNodes.Add(node);
                 }
+
+                foreach (var p in Items(map.Get("paths")))
+                {
+                    if (!p.IsObject) continue;
+                    var path = new MapPathRecord { id = OptString(p, "id"), from = OptString(p, "from"), to = OptString(p, "to") };
+                    foreach (var wp in Items(p.Get("waypoints")))
+                    {
+                        if (TryReadPoint(wp, out var wx, out var wy))
+                        {
+                            path.waypoints.Add(wx);
+                            path.waypoints.Add(wy);
+                        }
+                    }
+
+                    rec.mapPaths.Add(path);
+                }
+            }
+
+            /// <summary>A Forge point: [x, y] (or {"x":..,"y":..}), numbers in 0..1 image space.</summary>
+            private static bool TryReadPoint(JsonNode v, out float x, out float y)
+            {
+                x = 0f;
+                y = 0f;
+                if (v == null) return false;
+                if (v.IsArray && v.Count >= 2 && v[0] != null && v[0].IsNumber && v[1] != null && v[1].IsNumber)
+                {
+                    x = (float)v[0].NumberValue;
+                    y = (float)v[1].NumberValue;
+                    return true;
+                }
+
+                if (v.IsObject && v.Get("x") is JsonNode jx && jx.IsNumber && v.Get("y") is JsonNode jy && jy.IsNumber)
+                {
+                    x = (float)jx.NumberValue;
+                    y = (float)jy.NumberValue;
+                    return true;
+                }
+
+                return false;
             }
 
             // ---------------- encounters ----------------

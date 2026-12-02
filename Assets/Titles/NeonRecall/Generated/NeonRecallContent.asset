@@ -178,12 +178,37 @@ MonoBehaviour:
     - id: n-intro
       stageId: e6be1bd1-9eb0-4ab9-908d-500b8ce51bf6
       sceneId: 2e254fb5-6db5-40c3-9f44-9e1ddce673e2
+      label: 
+      hidden: 0
+      hasPos: 1
+      posX: 0.047822956
+      posY: 0.94852924
     - id: n-the_gate
       stageId: 41f22efa-b53c-428a-84af-33f3d874561f
       sceneId: 9272113e-6dd2-48cd-a437-35c5a2659720
+      label: 
+      hidden: 0
+      hasPos: 1
+      posX: 0.33262148
+      posY: 0.8216438
     - id: n-meet_your_mentor
       stageId: 7339ad2e-41ba-4afc-bbbb-3016fce2c49e
       sceneId: 726c72b9-61d7-4f1b-b8e8-e94d6d708b95
+      label: 
+      hidden: 0
+      hasPos: 1
+      posX: 0.16476636
+      posY: 0.8415194
+    mapBackgroundAssetId: df22e7b0-4146-41f9-94c9-b006c40cebfc
+    mapPaths:
+    - id: p-n-intro-n-meet_your_mentor
+      from: n-intro
+      to: n-meet_your_mentor
+      waypoints: []
+    - id: p-n-meet_your_mentor-n-the_gate
+      from: n-meet_your_mentor
+      to: n-the_gate
+      waypoints: []
   stages:
   - id: 41f22efa-b53c-428a-84af-33f3d874561f
     key: the_gate

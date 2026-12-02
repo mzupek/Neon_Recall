@@ -117,6 +117,12 @@ namespace AdventureLens.Core.Content
 
         /// <summary>worlds[].map.nodes[]: id, stageId and the export-derived sceneId (3.1).</summary>
         public List<MapNodeRecord> mapNodes = new List<MapNodeRecord>();
+
+        /// <summary>worlds[].map.backgroundAssetId (a visualAssets id). Empty when the map has no backdrop.</summary>
+        public string mapBackgroundAssetId;
+
+        /// <summary>worlds[].map.paths[]: the drawn links between nodes (from/to node ids, optional waypoints).</summary>
+        public List<MapPathRecord> mapPaths = new List<MapPathRecord>();
     }
 
     [Serializable]
@@ -126,6 +132,32 @@ namespace AdventureLens.Core.Content
         public string stageId;
         /// <summary>Derived at export from the stage's entrySceneId (3.1). Never authored.</summary>
         public string sceneId;
+
+        /// <summary>Optional authored node label. Empty means use the stage name.</summary>
+        public string label;
+
+        /// <summary>Authored hidden node: not drawn until it unlocks.</summary>
+        public bool hidden;
+
+        /// <summary>True when the node carries an authored pos.</summary>
+        public bool hasPos;
+
+        /// <summary>pos[0], 0..1 across the backdrop (left to right).</summary>
+        public float posX;
+
+        /// <summary>pos[1], 0..1 down the backdrop (image space: 0 is the top).</summary>
+        public float posY;
+    }
+
+    [Serializable]
+    public sealed class MapPathRecord
+    {
+        public string id;
+        public string from;
+        public string to;
+
+        /// <summary>Optional bend points, flattened x0,y0,x1,y1... in the same 0..1 image space as node pos.</summary>
+        public List<float> waypoints = new List<float>();
     }
 
     [Serializable]
